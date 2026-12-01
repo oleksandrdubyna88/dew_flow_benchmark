@@ -16,7 +16,7 @@
          second stray dashboard on a random port. The SDK version lives in hosts/AppHost/AppHost.csproj. -->
     <!-- 13.6.5 (2026-11-11): the fix of GHSA-f7vh-h5g3-7jrh (CVE-2026-120006, Aspire elevation of privilege; Aspire.Hosting
          and Aspire.Hosting.AppHost < 13.6.5). MIT, Microsoft. -->
-    <PackageVersion Include="Aspire.Hosting.PostgreSQL" Version="13.6.5" />
+    <PackageVersion Include="Aspire.Hosting.PostgreSQL" Version="17.0.0" />
     <!-- Serilog: the one logging stack, per .claude/rules/common/logging-serilog.md. AspNetCore brings
          Serilog itself plus the console and file sinks. Apache-2.0. -->
     <PackageVersion Include="Serilog.AspNetCore" Version="10.0.0" />
