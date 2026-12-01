@@ -71,8 +71,8 @@ updates:
     commit-message:
       prefix: "ci(deps)"
 
-  # The shared rules mount (.agents/conventions): follows `branch = release` in .gitmodules. The PR is merged by
-  # .github/workflows/conventions-autobump.yml once its guard and this repository's required checks pass.
+  # The shared rules mount (.agents/conventions): follows `branch = release` in .gitmodules. The PR is merged by a
+  # person until the conventions autobump workflow is installed (not yet; its template is being fixed).
   - package-ecosystem: "gitsubmodule"
     directory: "/"
     schedule:
