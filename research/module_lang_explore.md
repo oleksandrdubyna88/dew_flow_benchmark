@@ -601,6 +601,49 @@ Stories document section 5, "one pre-registration", PR 5 (the tools; PR 6 writes
 | `the harness folders of commit <hex> have the identity <hex>, not the <hex> the dated line names: nothing was taken` | the line's 12 hex is not the identity of that commit's harness folders | nothing changed; correct the line on `main` |
 | `a data session has left planned in the series ...` / `the first data plan of the series ... froze the harness identity ...` | the instrument is frozen | start a new series |
 
+## The tools outside the harness identity (F3.S2, bench PR 7; `research/lang-v2/tools/`)
+
+Stories document section 3 ("The tools outside the harness identity") and section 6, PR 7. The pilot's GO table and the read-back are tools that read what the frozen harness stored and write separate artefacts. They merge after the tag, so no harness folder changes: no file under a folder of `STAGE_HARNESS_DIRS` and no registered file is touched by their pull request. PRs 12 and 13 (the adjudication, the record tools) reuse the shared part. Nothing here launches a session, calls a model, pays or writes a dated line.
+
+**What each tool reads and writes**
+
+| Tool | Reads | Writes |
+|---|---|---|
+| `pilot-verdicts.mjs` | at the tag's commit: `pilot-rules.json` (bound to its sha256), `manifest.json`, the registry of G-17 (`memory-limit.json`, `packages.json`, `heldout-frozen.json`, `specs.d/spec-states.json`) and, for G-4, the smoke fixture of the pinned CLI with the price file and the policy; in force in the checkout the tool runs in (the amendable inputs): `quiet.json`, the policy and the two caps of `explore.json` (the rest of that file is read at the tag); in the series: `run-map.json`, `ledger.ndjson`, `aliases.json`, `inputs.json`, `pairs/p0-cpu.ndjson` and each session's folder (through v1's `loadSessionDir`); the dated lines (`--amendments <file>`, else the checkout's registered `amendments.md`); the free rehearsal series of step T (G-14); the private package run the registry row of each task was written from (G-17, found by content) | `<series>/derived/pilot-verdicts.json` (rewritten at each run) and `<series>/derived/pilot-verdicts-<12 hex>.json` (the same bytes, immutable, never overwritten) |
+| `readback.mjs` | at the tag's commit: `pilot-rules.json` (its `readback` section, bound to its sha256), `manifest.json`, `schedule.json`, `prompts-lang.json`, `stacks-lang.json`, `cache-snapshots-lang.json`, `memory-limit.json`, `specs.d/spec-states.json`; in force in the checkout: the two caps of `explore.json`; in the series: `argv.json`, `harness/settings.json`, `plan.json`, `stage-facts.json` and `score/passes/*` of both sessions of the slot, `readback/p<slot>-<utc>.json`, `inputs.json`, `run-map.json`; the dated lines | `<series>/derived/readback-<slot>-<utc>.json`, once |
+
+- **`pilot-verdicts.mjs --series <dir> [--amendments <file>] [--rehearsal <dir>] [--who <name>]`.** Interprets `pilot-rules.json` row by row. v1's rule functions are called where they fit the facts as they are (`SESSION_ROWS`, `g4`, `g7`, `g9`, `g10`, `g13`; `smokeEvidence` for G-4); the tool states the rows the rules file states alone (G-12 at the cap of explore.json, G-14, G-16, G-17, G-18 and the sessions a row is asked of). Exit 0 GO, 2 NO GO or STOP, 4 a refusal. The table prints one line per row, then the longest quiet gap and the longest wall of the pilot (for the one `caps` line), then the verdict. **The GO line, `YYYY-MM-DD | pilot | GO | verdicts:<12 hex> | <who>`, is printed only when every row passes and the artefact and its immutable copy were written**; the 12 hex are the sha256 of the copy. A NO GO, a STOP and a refusal never print it, and the tool writes no line itself.
+- **`readback.mjs --series <dir> --pair <slot> [--amendments <file>]`.** Prints, for both sessions of the slot (the last attempt of each stack), the eight fields of `readback.fields` row by row (`=` where the stored value is the registered one, `!` where it differs) and, for a read-back slot of the schedule, the dated lines the gate still waits for. It refuses a slot that is not scored, and a stored field it needs and does not find, naming each (never a blank): a field the harness stored as `{ known: false }`, a file that cannot be read, the launch's read-back file. It decides nothing; the judge writes the `G-1` lines. Exit 0 printed, 4 a refusal.
+- **`boundary.mjs`**, built once for every tool: `HARNESS_IMPORTS` (per tool, the whole transitive list of harness files it imports), `importsProblem()`, `treeProblem()`, `artefactHead()` and `writeDerived()`.
+
+**The five conditions and where each is kept**
+
+1. *The tagged contract resolves every consequential choice.* Loading (`pilot-rules.mjs`, `readback-rules.mjs`, `tag-inputs.mjs`): every row id the tool does not know, every row or field the file leaves open (a missing or empty field, a `mode`, `notExercised` or `stopsWhenRefuted` the tool was not built for) and every figure the table needs and the registered inputs do not state is a refusal naming it. Nothing is defaulted: v1's `?? 5000` for the sampler interval is not read, and the cap is explore.json's $50, not v1's $6. The tool also holds the sha256 of the `pilot-rules.json` it implements: other bytes at the tag are a refusal naming both hashes. The amendable inputs (`quiet.json`, the crosscheck policy and the two caps of `explore.json`, by the harness's own `withWallAndStall`) are read in force in the checkout and named `checkout:<path>` in the artefact; everything else, `explore.json`'s other fields included, at the tag. A malformed stored file is a refusal sentence (exit 4) found where the file is read, an unexpected exception is logged and rethrown (non-zero, with the stack), a link among the inputs is refused before it is read, and a sampler line that does not parse is a refusal naming the line.
+2. *Launch, scoring, scheduling and every enforcement stay in the harness, and the harness never imports a tool.* A test scans every file under `spikes/` for an import of `research/`. A tool changes no record, run-map entry or ledger line: a test hashes the fixture series' other files before and after. `writeDerived()` is the one writer: it refuses a path outside `<series>/derived/`, `<series>/adjudication/` and `<series>/adjudication-packets/`, a link anywhere on the way (v1's `linkOnWay` and `placeFile` from `safe-place.mjs`), a link at the target and a real destination outside the series, and it publishes an immutable copy once (`publishOnce`). Every artefact starts with `artefactHead()`: the tool's name and the blob ids of its own files, the tag and its commit, the sha256 of the rule file and the fingerprint of everything the run read.
+3. *No harness file changes; the imports are declared and checked.* `HARNESS_IMPORTS` is generated from the tools' real imports (`node research/lang-v2/tools/test/make-imports.mjs`); a test holds it equal to a fresh walk. At run time `importsProblem()` refuses when one of the listed files at the tool's checkout is not the tag's blob (one `git ls-tree`).
+4. *Tested on synthetic fixtures against the registered rules, and once over the free rehearsal series.* `research/lang-v2/tools/test/` builds its series in a temp home and a temp repository tagged like the real one; the rules are the repository's own `pilot-rules.json` and registry, so no private file is read. The rehearsal run is in `research/module_tests.md`.
+5. *The record says it plainly:* the adjudication's code is written after the data collection ends; its complete rules were registered before the first paid session. (PR 12's tool and the report carry the sentence.)
+
+**Commands** (from a checkout whose harness files are the tag's blobs; each exits 4 and writes nothing when they are not):
+
+```bash
+LOW="node .agents/conventions/tools/low-priority.mjs taskset -c 0-5"
+node research/lang-v2/tools/pilot-verdicts.mjs --series ~/rsd/lang-v2/explore/<series> [--amendments <the pull request's amendments.md>]
+node research/lang-v2/tools/readback.mjs --series ~/rsd/lang-v2/explore/<series> --pair <slot>
+$LOW node --test --test-concurrency=1 research/lang-v2/tools/test/
+```
+
+| The tool says | Meaning |
+|---|---|
+| `refuses: ... leaves open what the tool needs` | the registered file leaves a row, a field or a figure open: nothing is read further and nothing is written |
+| `refuses: N harness file(s) the tool imports are not the blob of the tag` | the checkout's harness is not the registered one: run from a checkout at the tag's harness |
+| `refuses: slot N is not scored yet` / `lacks <field> (...)` | the read-back is done on a scored slot, and only on what the harness stored |
+| `rows that do not pass: ...` / `VERDICT: NO GO` | a row is refuted, a session or a by-hand line is missing, or a `not exercised` row has no replacing evidence |
+| `VERDICT: STOP` | G-2, G-8 or G-12 is refuted, or G-7 by alias drift |
+| `N rehearsal series qualify for G-14` | name the one with `--rehearsal` (the registered rules do not choose) |
+
+The decisions the code settled are in the plan, `todo/PLAN_lang_comparison_v2_E9_F3.md`, "What the code settled (PR 7 built ...)".
+
 ## Data
 
 - Private, outside every git tree (mode 0700): `~/rsd/lang-v2/explore/` — `package-NN/<run>/` (a package's records, `s.json`), `refs-NN/<stack>/` (the two references), `heldout/` and `heldout-NN/` (generator, cases,

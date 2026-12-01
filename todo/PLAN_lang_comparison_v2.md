@@ -412,6 +412,9 @@ Narrowed: no — no epic, story, task, outcome, metric, Definition of Done item,
 
 > Epoch 11 · approved 2026-11-20 · by reviewers · state: open
 
+- 11.1 · 2026-12-01 · reviewer · contract — F3 PR 7's coai plan round (finding 2, accepted 2026-12-01): the pilot's GO tool also writes an immutable copy of its verdict file, `<series>/derived/pilot-verdicts-<12 hex>.json`, created once and never overwritten, and the GO line's `verdicts:<12 hex>` names that copy; the brief says the tool is read only but for its one artefact
+  (Counted under "in doubt, it is a change". The copy holds the same bytes as `pilot-verdicts.json`, so the hash the GO line carries is the one the brief names; the copy only keeps the evidence of an earlier GO line when the tool runs again. The other accepted findings of PR 7's rounds make the tools do what the registered rules and the brief already say and are not counted.)
+
 ## Operative plan for epoch 9 (2026-11-07): Stage 1, one bare series on six tasks
 
 **This part is the revision for epoch 9; from the epoch 9 line on, it is the plan in force.** Until that line, the stop stands
