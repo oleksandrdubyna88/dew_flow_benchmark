@@ -1,0 +1,38 @@
+// The rows of the GO table that v1's exported rule functions state (F3.S2, PR 7): G-1 to G-3, G-5, G-6, G-8 and G-11 (`SESSION_ROWS`), G-4, G-7, G-9, G-10 and G-13 (`aa-rules-twins.mjs`), called as they are over the contexts of
+// `pilot-context.mjs`. Where the rules file says something v1 does not (a series that lacks a session is `not exercised`, fewer than two twins refute G-7, G-9 is recorded and never `not exercised`), this module says it. A row is
+// `{ id, title, verdict, observed, replacing, stopIfRefuted }` with v1's words.
+import { SESSION_ROWS } from '../../../spikes/minigit-bench/lib/aa-rules.mjs';
+import { g10, g13, g4, g7, g9 } from '../../../spikes/minigit-bench/lib/aa-rules-twins.mjs';
+
+/** v1's row in this tool's one shape. */
+const normalize = ({ id, title, verdict, observed, replacing, stopIfRefuted, recorded, t3Rule }) => ({
+  id, title, verdict, observed: observed || '(nothing observed)', replacing: replacing ?? null, stopIfRefuted: Boolean(stopIfRefuted), ...(recorded === undefined ? {} : { recorded }), ...(t3Rule === undefined ? {} : { t3Rule }),
+});
+
+/** A row a session the series lacks keeps from standing: it is `not exercised`, with no replacing evidence, and names what is missing (a row that is already refuted stays refuted). */
+export const withMissing = (row, sentences) => (sentences.length > 0 && row.verdict !== 'refuted' ? { ...row, verdict: 'not exercised', replacing: null, observed: sentences.join('; ') } : row);
+
+/** G-7 as the rules file says it: fewer than two twins is refuted (NO GO), not a stop. */
+const g7Row = ctx => (ctx.aa.length < 2
+  ? { id: 'G-7', title: 'the same record kinds for each twin; aliases per D12', verdict: 'refuted', observed: `the A/A needs two twins, found ${ctx.aa.length}`, stopIfRefuted: false }
+  : g7(ctx));
+
+/** G-9 as the rules file says it: the spread is recorded, or recorded as missing; it is never `not exercised` and never gates. */
+function g9Row(ctx) {
+  const row = g9(ctx);
+  return row.verdict === 'recorded' ? row : { ...row, verdict: 'recorded', observed: `recorded as missing: ${row.observed}` };
+}
+
+const ASKED = Object.freeze({
+  'G-1': SESSION_ROWS['G-1'], 'G-2': SESSION_ROWS['G-2'], 'G-3': SESSION_ROWS['G-3'], 'G-4': g4, 'G-5': SESSION_ROWS['G-5'], 'G-6': SESSION_ROWS['G-6'], 'G-7': g7Row, 'G-8': SESSION_ROWS['G-8'], 'G-9': g9Row,
+  'G-10': g10, 'G-11': SESSION_ROWS['G-11'], 'G-13': g13,
+});
+
+/** The sessions each row asks about, by what the series lacks: the six, the twins, or (G-10) one twin and the four pilot sessions. */
+const lacksFor = (id, missing) => ({ 'G-4': missing.twins, 'G-7': missing.twins, 'G-9': [], 'G-10': missing.g10 })[id] ?? missing.six;
+
+/** The v1 rows, in the table's order: `[row]`. `contexts` is `{ last, every, missing }`; a row whose rule says `stopsWhenRefuted: true` is asked of every attempt. */
+export function v1Rows({ rules, contexts }) {
+  const ctxOf = id => (rules.rowOf(id).stopsWhenRefuted === true ? contexts.every : contexts.last);
+  return Object.entries(ASKED).map(([id, rule]) => withMissing(normalize(rule(ctxOf(id))), lacksFor(id, contexts.missing)));
+}
