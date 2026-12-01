@@ -141,7 +141,7 @@ public sealed class ArmChildEnvironmentTests
         child.Should().Contain(new KeyValuePair<string, string>(name, "kept-value"), $"{name} is neither the socket's whole name nor a GIT_ prefix");
     }
 
-    /// <summary>The drift guard (<c>common.security</c> — enumerate the sites mechanically, leave the scan behind): the socket's name and the prefix are spelled in ONE file of the module (every <c>.cs</c> under <c>tools/model-arms</c>, the adapters included), so a fourth spelling is red here while every behaviour test stays green.
+    /// <summary>The drift guard (<c>common.one-road-in</c> — enumerate the sites mechanically, leave the scan behind): the socket's name and the prefix are spelled in ONE file of the module (every <c>.cs</c> under <c>tools/model-arms</c>, the adapters included), so a fourth spelling is red here while every behaviour test stays green.
     /// The allow-list is the one file; no other file of the module spells either quoted literal today (<c>ArmGit</c>'s own pins spell whole names such as <c>"GIT_NO_LAZY_FETCH"</c>, which are no hit). The companion asserts EACH literal separately at the sanctioned site.</summary>
     [Fact]
     public void The_agent_socket_and_the_git_prefix_are_spelled_in_one_file_of_the_module()

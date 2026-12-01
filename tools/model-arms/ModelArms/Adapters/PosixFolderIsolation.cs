@@ -13,7 +13,7 @@ namespace ModelArms.Adapters;
 /// the first mode changes, by the verb.
 /// </para>
 /// <para>
-/// <b>The verification is the observation</b> (<c>common.security</c>): after the apply, EVERY entry is tried by its path as an arm would — a folder is opened for listing (<c>EACCES</c> expected; no name is ever enumerated), a closed folder is probed for traversal, a closed file is opened for reading — and a descriptor that comes back is a sentence. Root, <c>CAP_DAC_OVERRIDE</c> and a file system that ignores modes (a Windows drive under WSL, M-8) all
+/// <b>The verification is the observation</b> (<c>common.one-road-in</c>): after the apply, EVERY entry is tried by its path as an arm would — a folder is opened for listing (<c>EACCES</c> expected; no name is ever enumerated), a closed folder is probed for traversal, a closed file is opened for reading — and a descriptor that comes back is a sentence. Root, <c>CAP_DAC_OVERRIDE</c> and a file system that ignores modes (a Windows drive under WSL, M-8) all
 /// show as such a sentence.
 /// </para>
 /// <para>

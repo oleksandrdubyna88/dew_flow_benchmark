@@ -173,8 +173,10 @@ jobs:
 
       # Every submodule pin must equal its remote's tip — "a rule change and the pin bumps are one
       # task" is a check now, not a habit (see .agents/conventions/README.md, Editing discipline).
+      # `--warn`: a lagging pin is reported here, not failed — a Dependabot bump PR is usually on its way;
+      # the weekly conventions-pin-schedule workflow runs the strict check.
       - name: Pin check
-        run: node .agents/conventions/tools/pin-check.mjs
+        run: node .agents/conventions/tools/pin-check.mjs --warn
 
       # The Claude host adapter is present, wired and byte-identical to the family's reference: a session
       # whose SessionStart hook is missing starts without this repository's rules (story 3.B of the
