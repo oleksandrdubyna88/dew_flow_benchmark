@@ -54,14 +54,14 @@ const pairKey = (p, own) => `${placeholder(p.host, own)} -> ${placeholder(p.box,
 /** The folders a bind outside the session's own folder may be: the pinned CLI copy and the pinned toolchain folders. */
 const pinnedHosts = ({ inputs, home }) => [path.join(home, ...inputs.explore.cli.pathParts), ...Object.values(inputs.stacks.directories).map(dir => path.join(home, ...inputs.stacks.storeRoot, dir))];
 
-/** The real path of a folder, or the path as it is when it cannot be resolved (the session folder was read, so it is there). */
+/** The real path of a folder or file, or the path as it is when it cannot be resolved (a bind host that cannot be resolved was refused before the comparison, `readback-absent.mjs`). */
 const realOrSame = folder => { try { return realpathSync(folder); } catch { return folder; } };
 
 export function bindsField({ session, partner, inputs, home, series }) {
   const own = realOrSame(path.join(series, 's', session.rid));
   const pairs = session.facts.agent.binds.value;
   const pinned = pinnedHosts({ inputs, home });
-  const stray = pairs.filter(p => !insideOwn(p.host, own)).filter(p => p.host !== p.box || !pinned.includes(p.host)).map(p => pairKey(p, own));
+  const stray = pairs.filter(p => !insideOwn(realOrSame(p.host), own)).filter(p => p.host !== p.box || !pinned.includes(p.host)).map(p => pairKey(p, own));
   const theirs = partner.facts.agent.binds.value.map(p => pairKey(p, realOrSame(path.join(series, 's', partner.rid))));
   return [
     row('binds outside the session\'s own folder that are not the same path inside and the pinned CLI copy or a pinned toolchain folder', stray, []),

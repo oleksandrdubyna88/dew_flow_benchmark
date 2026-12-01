@@ -39,13 +39,14 @@ export function isMainModule(metaUrl) {
 }
 
 /**
- * Run a tool's work and turn what a malformed stored file makes the rules throw into the tool's refusal: a sentence naming the tool's edge, never a stack. A refusal that comes back as a value is not touched. (This is the tool's one detached
- * edge; every expected failure inside it is already a value.)
+ * Run a tool's work and let an unexpected failure through: it is logged with the exception first (`log`, the standard error by default) and rethrown, so the command ends non-zero with the stack. Malformed stored files are not this: they are
+ * values at the place a file is read (`readback-absent.mjs`, `shapeProblems` of `session-facts.mjs`), so they end in a refusal sentence long before anything throws.
  */
-export async function guarded(tool, work) {
+export async function loggedRethrow(tool, work, log = line => process.stderr.write(`${line}\n`)) {
   try {
     return await work();
   } catch (e) {
-    return refusalOf(tool, `a stored file is malformed, so a row cannot be read: ${e.message}`);
+    log(`${tool} failed unexpectedly: ${e?.stack ?? e}`);
+    throw e;
   }
 }

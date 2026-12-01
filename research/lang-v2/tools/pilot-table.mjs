@@ -6,7 +6,7 @@ import { g14Facts, g14Row, qualifies, rehearsalCandidates } from './pilot-g14.mj
 import { exploreRoot } from '../../../spikes/lang-explore/lib/paths.mjs';
 import { g17Problems, gatedFromTaskRepo, packageRuns } from './pilot-g17.mjs';
 import { fingerprintsOf, linkProblem } from './reads.mjs';
-import { pilotEntries, samplersOf, sessionReadPaths } from './session-facts.mjs';
+import { pilotEntries, samplersOf, sessionReadPaths, shapeProblems } from './session-facts.mjs';
 import { v1Rows, withMissing } from './pilot-rows.mjs';
 import { g12Row, g16Row, g18Row, pilotFigures } from './pilot-rows-own.mjs';
 import { smokeAtTag } from './smoke-at-tag.mjs';
@@ -73,15 +73,26 @@ function seriesInputs({ series, loaded, readSampler }) {
   return samplers.problem === null ? { samplers } : { problem: samplers.problem };
 }
 
+/** The sentence for a record whose shape a rule cannot read (a malformed stored file), or null. */
+function malformedRecords(contexts) {
+  const shape = shapeProblems([...contexts.every.aa, ...contexts.every.pilot]);
+  return shape.length === 0 ? null : `a stored file is malformed, so a row cannot be read: ${shape.join('; ')}`;
+}
+
 /** The rows in the rules file's order: `ok({ rows, figures, contexts, caps })` | `fail`. */
 export async function pilotTable({ series, loaded, prepared, options }) {
-  const { reader, rules, data, lines } = prepared;
-  const caps = capsInForce({ lines, explore: data.explore });
-  if (caps.problem !== undefined) return fail(caps.problem);
+  const caps = capsInForce({ lines: prepared.lines, explore: prepared.data.explore });
   const inputs = seriesInputs({ series, loaded, readSampler: options.readSampler });
-  if (inputs.problem !== undefined) return fail(inputs.problem);
+  const problem = caps.problem ?? inputs.problem;
+  return problem === undefined ? buildTable({ series, loaded, prepared, options, caps, samplers: inputs.samplers }) : fail(problem);
+}
+
+async function buildTable({ series, loaded, prepared, options, caps, samplers }) {
+  const { reader, rules, data, lines } = prepared;
   const smoke = await smokeOf({ reader, data, options });
-  const contexts = pilotContexts({ series, loaded, tagData: data, amendments: lines, smoke, tag: { name: reader.tag, commit: reader.commit }, samplers: inputs.samplers });
+  const contexts = pilotContexts({ series, loaded, tagData: data, amendments: lines, smoke, tag: { name: reader.tag, commit: reader.commit }, samplers });
+  const malformed = malformedRecords(contexts);
+  if (malformed !== null) return fail(malformed);
   const figures = pilotFigures({ ctx: contexts.last, state: loaded.state, stallMs: caps.stallMs });
   const own = await registryRows({ series, loaded: { ...loaded, inputs: contexts.last.inputs }, data, rehearsal: options.rehearsal, options });
   if (!own.ok) return own;

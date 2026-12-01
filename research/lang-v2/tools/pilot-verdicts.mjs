@@ -17,7 +17,7 @@ import { pilotTable } from './pilot-table.mjs';
 import { fingerprintsOf, linkProblem } from './reads.mjs';
 import { sessionReadPaths } from './session-facts.mjs';
 import { loadPilotRules, RULES_FILE } from './pilot-rules.mjs';
-import { AMENDMENTS_REL, PREREG_TAG, andThen, guarded, isMainModule, parseFlags, refusalOf } from './tool-common.mjs';
+import { AMENDMENTS_REL, PREREG_TAG, andThen, isMainModule, loggedRethrow, parseFlags, refusalOf } from './tool-common.mjs';
 import { tagReader } from './tag-read.mjs';
 import { tagInputs } from './tag-inputs.mjs';
 
@@ -68,7 +68,7 @@ async function prepare({ repo, root, tag, amendments, harnessFiles, rulesSha256 
 /**
  * The tool. `options`: `repo` (the checkout, default this one), `tag`, `home`, `amendments` (a file), `rehearsal` (a series folder), `who`, `now`, and the seams of a test (`harnessFiles`, `smoke`, `gated`, `rulesSha256`). -> `{ exit, lines }`.
  */
-export const pilotVerdicts = args => guarded(TOOL, () => runTool(args));
+export const pilotVerdicts = args => loggedRethrow(TOOL, () => runTool(args), args.log);
 
 /** The series' own top files, which a tool reads before anything else. */
 const TOP_FILES = Object.freeze(['explore-series.json', 'inputs.json', 'run-map.json', 'ledger.ndjson', 'aliases.json']);

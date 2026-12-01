@@ -130,6 +130,7 @@ export const HARNESS_IMPORTS = Object.freeze({
     'spikes/lang-explore/lib/tasks.mjs',
     'spikes/lang-explore/lib/workspaces-sources.mjs',
     'spikes/minigit-bench/capture/capture-plan.mjs',
+    'spikes/minigit-bench/lib/aa-check.mjs',
     'spikes/minigit-bench/lib/agent-files.mjs',
     'spikes/minigit-bench/lib/amendments.mjs',
     'spikes/minigit-bench/lib/bare-exit.mjs',

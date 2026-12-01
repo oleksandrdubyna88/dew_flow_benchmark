@@ -94,6 +94,12 @@ const canon = value => JSON.stringify(value, (_key, x) => (isPlain(x) ? sortedKe
 const MATERIAL_FIELDS = Object.freeze(['specSha256', 'formatSha256', 'heldoutTreeSha256', 'manifestSha256', 'refsTreeSha256', 'witnessesTreeSha256', 'twinsTreeSha256', 'counts']);
 const RECORD_FIELDS = Object.freeze(['memoryBytes', 'referenceVerdicts', 'load', 'pins', 'gate']);
 
+/** The fields of a registry row that are NOT copied from the package record (`package-registry.mjs`, `entryOf`): the archive's hash (once sealed), the duration derived from `load`, the identity and the date. */
+const OWN_FIELDS = Object.freeze(['archiveSha256', 'loadDurationS', 'identity', 'validatedOn']);
+
+/** The sentences for a registry row that carries a field the matcher does not know: a new copied field would otherwise be ignored in silence. */
+const unknownFields = ({ task, entry }) => Object.keys(entry ?? {}).filter(k => ![...MATERIAL_FIELDS, ...RECORD_FIELDS, ...OWN_FIELDS].includes(k)).map(k => `the registry row of task ${task} carries ${k}, which the record matcher does not know: it cannot say the record holds it`);
+
 /** Every field the row copies must be there in the record and equal: an empty material, or one that lacks a field, matches nothing. */
 const copiedFrom = (record, entry) => [...MATERIAL_FIELDS.map(k => [record.material?.[k], entry[k]]), ...RECORD_FIELDS.map(k => [record[k], entry[k]])].every(([a, b]) => a !== undefined && canon(a) === canon(b));
 
@@ -109,9 +115,11 @@ function completeRuns({ home, task }) {
  * newest run may be a later one that the registry does not name. `{ run, rel, record }`, or `{ problem }` when no run, or more than one, matches. (This replaces a rewrite of `latestRecord`; `package-record.mjs` is not imported because it reaches the
  * shared rules' submodule, whose files are no blob of the tag's tree.)
  */
+const oneRun = ({ task, found }) => (found.length === 1 ? found[0] : { problem: runProblem({ task, found }) });
+
 export function registeredRun({ home, task, entry }) {
-  const found = completeRuns({ home, task }).filter(r => r.record !== null && entry !== undefined && copiedFrom(r.record, entry));
-  return found.length === 1 ? found[0] : { problem: runProblem({ task, found }) };
+  const unknown = unknownFields({ task, entry });
+  return unknown.length > 0 ? { problem: unknown.join('; ') } : oneRun({ task, found: completeRuns({ home, task }).filter(r => r.record !== null && entry !== undefined && copiedFrom(r.record, entry)) });
 }
 
 const runProblem = ({ task, found }) => (found.length === 0

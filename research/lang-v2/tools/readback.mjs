@@ -23,7 +23,7 @@ import { readbackInputs } from './readback-inputs.mjs';
 import { loadReadbackRules } from './readback-rules.mjs';
 import { readbackSession, sessionFilesOf } from './readback-session.mjs';
 import { readbackLines } from './readback-print.mjs';
-import { AMENDMENTS_REL, PREREG_TAG, andThen, guarded, isMainModule, parseFlags, refusalOf } from './tool-common.mjs';
+import { AMENDMENTS_REL, PREREG_TAG, andThen, isMainModule, loggedRethrow, parseFlags, refusalOf } from './tool-common.mjs';
 import { absentSubfields } from './readback-absent.mjs';
 import { tagReader } from './tag-read.mjs';
 
@@ -111,7 +111,7 @@ function resolveIn({ series, pair, repo, tag, options }) {
 }
 
 /** The read-back of one slot. `options`: `repo`, `tag`, `home`, `amendments`, `now`, and the seam of a test (`harnessFiles`). -> `{ exit, lines }`. */
-export const readback = args => guarded(TOOL, () => readIn(args));
+export const readback = args => loggedRethrow(TOOL, () => readIn(args), args.log);
 
 async function readIn({ series, pair, ...options }) {
   const { repo = REPO, tag = PREREG_TAG, home = os.homedir(), now = () => new Date() } = options;

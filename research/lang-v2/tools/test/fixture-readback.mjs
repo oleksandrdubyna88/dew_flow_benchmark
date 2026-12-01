@@ -2,7 +2,7 @@
 // is read back from the function that computes it (`agentEnv`, `allowFor`, `heapKeys`): a guessed key would match nothing and the test would prove the empty path. The registered inputs are small synthetic files; the memory limit and the spec
 // states are the repository's own public registry.
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { tmpDir } from '../../../../spikes/minigit-bench/test/helpers.mjs';
 import { allowFor, heapKeys } from '../../../../spikes/lang-bench/lib/exec-layer/env.mjs';
@@ -78,6 +78,8 @@ export async function readbackFixture({ slot = 3, task = '05', rehearsal = false
     [`readback/p${slot}-20261201T100000000Z.json`]: `${JSON.stringify({ pair: slot, at: '2026-12-01T10:00:00.000Z', masks: { '0-5': '0-5', '8-13': '8-13' } })}\n`,
   });
   cells.forEach(c => writeFiles(path.join(series, 's', c.rid), sessionFiles({ home, series, rid: c.rid, stack: c.stack, mask: c.mask, task })));
+  // every bind host is a real folder or file: the read-back resolves each to its real path
+  [...pinnedHosts(home).slice(1), ...cells.flatMap(c => ['tmp', 'work'].map(d => path.join(series, 's', c.rid, 'box', d)))].forEach(dir => mkdirSync(dir, { recursive: true }));
   const rids = Object.fromEntries(cells.map(c => [c.stack, c.rid]));
   const edit = (rid, rel, fn) => { const file = path.join(series, 's', rid, rel); writeFiles(series, { [path.join('s', rid, rel)]: fn(readFileSync(file, 'utf8')) }); };
   const editJson = (rid, rel, fn) => edit(rid, rel, text => `${JSON.stringify(fn(JSON.parse(text)), null, 2)}\n`);

@@ -1,6 +1,6 @@
 // The read-back of a pair (F3.S2, PR 7; scenarios 90 to 92b and 92c of the stories document): a series with the slot of a pair scored, every stored file laid out as the frozen harness stores it, compared with the registered inputs at the tag.
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpDir } from '../../../../spikes/minigit-bench/test/helpers.mjs';
 import path from 'node:path';
 import { test } from 'node:test';
@@ -250,12 +250,38 @@ test('A_read_back_takes_only_the_two_caps_of_explore_json_from_the_checkout_and_
 test('A_bind_is_inside_the_session_folder_by_path_segments_so_dot_dot_and_a_sibling_name_are_strays', async () => {
   const f = await readbackFixture();
   const own = path.join(f.series, 's', f.rids.node);
+  for (const dir of [path.join(f.series, 's', 'other'), `${own}x`, path.join(own, 'box', 'deeper')]) mkdirSync(dir, { recursive: true });
   const extra = [{ host: `${own}/../other`, box: `${own}/../other` }, { host: `${own}x`, box: `${own}x` }, { host: `${own}/box/deeper`, box: `${own}/box/deeper` }];
   f.editJson(f.rids.node, 'stage-facts.json', s => ({ ...s, agent: { ...s.agent, binds: { known: true, value: [...s.agent.binds.value, ...extra] } } }));
   const lines = wrongLines(await run(f)).join('\n');
   assert.match(lines, /s\/rbn003\/\.\.\/other -> /, 'a bind that leaves the folder by .. is a stray');
   assert.match(lines, /rbn003x -> /, 'and so is a sibling whose name starts with the folder\'s');
   assert.doesNotMatch(lines, /deeper -> [^\n]*stored/, 'a bind below the folder is not');
+});
+
+test('A_bind_that_is_a_link_out_of_the_session_folder_is_a_stray_and_a_host_that_cannot_be_resolved_is_a_refusal', async () => {
+  const f = await readbackFixture();
+  const own = path.join(f.series, 's', f.rids.node);
+  const outside = tmpDir('lv2-bind-outside');
+  symlinkSync(outside, path.join(own, 'box', 'link'));
+  const addBind = (fixture, host) => fixture.editJson(fixture.rids.node, 'stage-facts.json', s => ({ ...s, agent: { ...s.agent, binds: { known: true, value: [...s.agent.binds.value, { host, box: host }] } } }));
+  addBind(f, path.join(own, 'box', 'link'));
+  const lines = wrongLines(await run(f)).join('\n');
+  assert.match(lines, /binds outside the session's own folder[^\n]*stored \[[^\n]*box\/link -> /, 'a bind spelled inside the folder that points outside is a stray');
+  const gone = await readbackFixture();
+  addBind(gone, '/no/such/place/for/a/bind');
+  const refused = await run(gone);
+  assert.equal(refused.exit, 4);
+  assert.match(text(refused), /stage-facts.json agent.binds host \/no\/such\/place\/for\/a\/bind cannot be resolved to a real path/);
+  assert.equal(wrongLines(refused).length, 0, 'never a pass and never a row');
+});
+
+test('An_unexpected_error_in_the_read_back_is_logged_and_rethrown_never_reported_as_a_malformed_file', async () => {
+  const f = await readbackFixture();
+  const logs = [];
+  await assert.rejects(run(f, { now: () => { throw new Error('clock failed'); }, log: line => logs.push(line) }), /clock failed/);
+  assert.match(logs[0], /^readback failed unexpectedly: Error: clock failed/);
+  assert.doesNotMatch(logs[0], /malformed/);
 });
 
 test('A_rules_file_whose_bytes_are_not_the_registered_ones_is_a_refusal_for_the_read_back_too', async () => {

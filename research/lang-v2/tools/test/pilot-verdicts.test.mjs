@@ -480,7 +480,7 @@ test('A_malformed_stored_file_is_a_refusal_with_a_sentence_and_never_a_stack_tra
   const partition = goodRecord({ time: { ...goodRecord().time, partition: leaf({ unattributed: 0 }) } });
   const result = await run(await goFixture({ records: recordsWith('dmn000', partition) }));
   assert.equal(result.exit, 4);
-  assert.match(text(result), /pilot-verdicts refuses: a stored file is malformed, so a row cannot be read:/);
+  assert.match(text(result), /pilot-verdicts refuses: a stored file is malformed, so a row cannot be read: dmn000: record.json time.partition lacks categories/);
   assert.doesNotMatch(text(result), /\n\s+at /, 'no stack');
 });
 
@@ -553,4 +553,23 @@ test('Each_pairs_sampler_file_is_read_and_validated_once_per_run_and_not_once_pe
   const result = await run(f, { readSampler });
   assert.equal(result.exit, 0, text(result));
   assert.deepEqual(reads, ['p0-cpu.ndjson'], 'six sessions share the pair 0 file: one read');
+});
+
+// ---- PR 7 review fixes, round 3 -------------------------------------------------------------------------------------------
+
+test('An_unexpected_error_is_logged_with_the_exception_first_and_rethrown_never_reported_as_a_malformed_file', async () => {
+  const f = await goFixture();
+  const logs = [];
+  const readSampler = () => { throw Object.assign(new Error('EIO: i/o error, read'), { code: 'EIO' }); };
+  await assert.rejects(run(f, { readSampler, log: line => logs.push(line) }), /EIO: i\/o error/, 'the error goes on, the command ends non-zero');
+  assert.equal(logs.length, 1);
+  assert.match(logs[0], /^pilot-verdicts failed unexpectedly: Error: EIO: i\/o error, read\n\s+at /, 'the exception is logged with its stack');
+  assert.doesNotMatch(logs[0], /malformed/);
+});
+
+test('A_registry_row_that_carries_a_field_the_record_matcher_does_not_know_is_refused_naming_it', async () => {
+  const PACKAGES = 'spikes/lang-explore/inputs/packages.json';
+  const result = await run(await goFixture({ repoOver: registered(PACKAGES, p => ({ ...p, 10: { ...p['10'], brandNewField: 1 } })) }));
+  assert.equal(result.exit, 2);
+  assert.match(rowText(result, 'G-17'), /G-17 +refuted[\s\S]*the registry row of task 10 carries brandNewField, which the record matcher does not know/);
 });

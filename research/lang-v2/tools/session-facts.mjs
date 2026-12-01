@@ -2,6 +2,7 @@
 // refuses a link) and the records are read as the frozen harness wrote them. The sampler's file is the Stage 1 one, `pairs/p<pair>-cpu.ndjson` (`pilot-rules.json`, `pilot.sampler`), which v1's own reader does not look for.
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+import { leaf } from '../../../spikes/minigit-bench/lib/aa-check.mjs';
 import { loadSessionDir, STAGED } from '../../../spikes/minigit-bench/lib/smoke-load.mjs';
 import { STACK_ORDER } from '../../../spikes/lang-explore/lib/series.mjs';
 
@@ -60,6 +61,15 @@ export function factsOf({ series, entry, samplers }) {
   const loaded = loadSessionDir(dir);
   const value = loaded.ok ? loaded.value : null;
   return { rid: entry.rid, entry, record: jsonOr(path.join(dir, 'record.json'), null), loaded: value, loadWhy: loaded.ok ? null : loaded.reason, samples: windowOf({ samples: samplers.byPair.get(entry.pair) ?? [], meta: value?.meta }), hasScore: existsSync(path.join(dir, 'score', 'score.json')) };
+}
+
+const isObject = x => x !== null && typeof x === 'object' && !Array.isArray(x);
+
+/**
+ * The shapes the rules read from a record, checked where the record is read, so a malformed one is a value and never a throw inside a rule: a known `time.partition` without a `categories` object (v1's G-6 sums it). -> `[sentence]`.
+ */
+export function shapeProblems(sessions) {
+  return sessions.map(f => [f, leaf(f.record, 'time', 'partition')]).filter(([, part]) => part !== undefined && !isObject(part?.categories)).map(([f]) => `${f.rid}: record.json time.partition lacks categories`);
 }
 
 /** The paths (from the series) of the files a session's facts were read from that exist: the loader's named files, the transcripts, the record, the sampler's file. */
