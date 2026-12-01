@@ -1709,6 +1709,94 @@ GREEN: `stub-cli.test.mjs` 11 of 11. The old code back as one mutation (`stub-cl
 
 **Counts after the coai code round** (each file alone, all green, none skipped): v1 `stub-cli.test.mjs` 11, `module-tests-catalog.test.mjs` 3, `code-shape.test.mjs` 65 (`stub-cli.mjs`: `stubClaude` stays at complexity 2); lang-explore `olympiad-rehearse.test.mjs` 3, `stage-rehearsal.test.mjs` 3, `e2e.test.mjs` 5, `code-shape.test.mjs` 178. (One e2e run overlapped another run of the same file that a cut-off command had left running: the plan lock of the real explore root refused it, four tests failed on that lock; the file was run again alone and passed 5 of 5. The files share that root, so they run one at a time.)
 
+## F3.S2, bench PR 7: the pilot's GO table tool, the read-back tool and the boundary (`research/lang-v2/tools/`; no spike, no registered file changed)
+
+*Branch `feat/lang-v2-f3s2-pilot-readback-tools`, cut from main `df1e5970` (2026-12-01). Commits: tools and tests `ecc80a57`, then the docs commit. The method is the repository's: tests first, RED, the build, GREEN, one mutation per rule, RED again, the code restored. Honest note on the order: the first build was written while the tests were written, and a first GREEN was seen; the RED below was then taken against skeletons of the three exported modules (`boundary.mjs`, `pilot-verdicts.mjs`, `readback.mjs`, the same exported names, each returning "not built" or an empty value), not against an empty repository.*
+
+Nothing here launches a session, pays, calls a model or reads a private file. The fixtures are built in a temp home and a temp git repository tagged like the real one (`test/fixture.mjs`, `test/fixture-readback.mjs`): the registered rules and registry are the repository's own public files, every session is synthetic, and every figure the code computes in the fixture (`agentEnv` keys, `allowFor`, `heapKeys`) is read back from the function that computes it.
+
+```bash
+LOW="node .agents/conventions/tools/low-priority.mjs taskset -c 0-5"
+$LOW node --test --test-concurrency=1 research/lang-v2/tools/test/
+```
+
+| File | Tests | What |
+|---|---|---|
+| `pilot-verdicts.test.mjs` | 17 | scenarios 80 to 89, 92c; G-4's smoke replacement read at the tag, G-14, the empty series, the sha256 of the dated lines, and the plan round's findings F1 (no GO line but on GO), F2 (the immutable copy) |
+| `readback.test.mjs` | 8 | scenarios 90, 91, 92, 92a, 92b, 92c; a session with no completed pass; the file written once |
+| `boundary.test.mjs` | 8 | scenarios 92d to 92h; F3 (the one writer: link on the way, link at the target, outside folders, real destination); the immutable copy; the head |
+| `code-shape.test.mjs` | 23 | `common.coding-style` on the 22 modules of the folder: under 50 lines and complexity at most 4 per function (v1's scanner, as the spikes' scans use it), at most 400 lines per file, and the scan still sees functions |
+| total | 56 | all green, none skipped, 14.9 s |
+
+**RED** (the 32 behaviour tests of the first take on the skeletons; 31 fail, one passes: `No_file_under_spikes_imports_a_tool` describes the harness, so it needs a mutation to go red, M15). The first line of each message:
+
+```
+✖ GO_needs_every_row_to_hold_and_a_by_hand_row_without_its_dated_line_is_NO_GO              not built
+✖ A_refuted_T1_isolation_or_cap_row_and_alias_drift_are_a_STOP                              T1 (exit 1, not 2)
+✖ The_rows_asked_of_every_session_are_asked_of_all_six_pilot_sessions                        aa000a is asked G-3
+✖ The_cap_row_reads_at_50_dollars_and_is_not_exercised_with_its_evidence_when_...            the input did not match /not exercised[...]no attempt reached the cap $50/
+✖ G_16_needs_one_dated_line_per_driver_and_names_the_missing_driver                         Expected values to be strictly equal: 1 !== 2
+✖ G_17_is_computed_from_the_registry_and_holds_only_with_twelve_registered_references_...   the input did not match /G-17 +holds/
+✖ G_18_reports_the_cross_check_figure_beside_50_dollars_and_binds_nothing                    twice the larger settled cost of the two web sessions
+✖ The_stall_must_exceed_the_longest_quiet_gap_of_any_pilot_session                           a gap equal to the registered stall of 45 minutes is not below it
+✖ The_twin_spread_is_recorded_and_never_gates                                                the input did not match /G-9 +recorded[...]"costRatio":26.666/
+✖ The_tool_prints_the_GO_line_with_the_hash_of_the_file_it_wrote_and_writes_no_line_itself   the last line is the dated line to write
+✖ The_read_back_of_a_pair_shows_argv_binds_cache_hashes_packages_both_boxes_keys_...         not built
+✖ A_read_back_value_that_differs_from_the_manifest_is_marked_and_named                       the CLI argv's model: a difference is printed, not refused
+✖ A_stored_field_the_read_back_needs_and_does_not_find_is_a_refusal_naming_it_and_never_...  a field the facts file lacks
+✖ The_read_back_of_a_slot_that_is_not_scored_is_refused                                      Expected values to be strictly equal: 1 !== 4
+✖ After_a_read_back_slot_the_print_names_the_lines_still_awaited_and_none_when_both_are_there the input did not match /slot 3 is a read-back slot: the schedule's gate waits ...
+✖ A_row_or_a_rule_the_registered_file_leaves_open_is_a_refusal_and_never_a_default            an unknown row id (exit 1, not 4)
+✖ A_row_or_a_rule_the_registered_file_leaves_open_..._for_the_read_back                       a field the file does not name
+✖ A_tool_writes_only_under_derived_and_the_adjudication_folders_and_changes_no_record_...     the pilot tool wrote its artefact and its copy
+✖ Every_artefact_names_the_tools_version_the_tag_the_rule_file_and_the_fingerprints_...      ENOENT: derived/pilot-verdicts.json (nothing was written)
+✖ A_tools_declared_harness_imports_are_its_real_transitive_imports                            Expected values to be strictly deep-equal (the declared list is empty)
+✖ A_tool_refuses_when_a_harness_file_it_imports_is_not_the_tags_blob                          the skeleton answers null for a moved file
+✖ A_tool_writes_through_the_one_writer_that_refuses_a_link_...                                ENOENT: derived/a.json (the skeleton wrote nothing)
+✖ An_immutable_copy_is_published_once_and_never_replaced                                     the string argument must be of type string (no reason: the skeleton never refuses)
+... and the other nine of the 31 with the same kinds of message (skeleton output, never a crash of the test itself)
+```
+
+**GREEN** with the build: 56 of 56 (33 behaviour tests, 23 shape tests). The shape scan first failed on ten modules (complexity 5 to 7 in 18 functions); each function was split until the scan was clean, with no exemption.
+
+**The code back as one mutation per rule; each time the test went RED and the code was restored** (`git status` clean after the run; the tests green again, 56 of 56):
+
+| # | The rule | The mutation | The test that went red, and its message |
+|---|---|---|---|
+| M01 | the GO line is printed only on GO | `endingLines` prints it whenever the artefact was written | `A_NO_GO_a_STOP_and_a_refusal_never_print_the_GO_line`: `NO GO prints no GO line: true !== false` |
+| M02 | G-9 never gates | `recorded` no longer passes | `GO_needs_every_row_to_hold_...`: the GO fixture is NO GO (`VERDICT: NO GO`, G-9 in the rows that do not pass) |
+| M03 | the cap is read at the registered $50 | `caps.capUsd` is 6 (v1's figure) | `The_cap_row_reads_at_50_dollars_...`: the session at $7 is refuted, the row is not the `not exercised` line |
+| M04 | a stored field that is not known is a refusal, never a blank | `{ known: false }` facts are not looked for | `A_stored_field_the_read_back_needs_...`: `a field stored as unknown: 0 !== 4` |
+| M05 | the writer never follows a link | the link checks of `wayProblem` removed | `A_tool_writes_through_the_one_writer_...`: the message of the link on the way is not the refusal's (the real-destination check still stopped the write, so only the first of two guards fell) |
+| M06 | the immutable copy is never overwritten | `once` writes with `placeFile` | `An_immutable_copy_is_published_once_and_never_replaced`: `other bytes at the name of an immutable copy are refused: true !== false` |
+| M07 | the stall must exceed the gap (strict) | `<` becomes `<=` | `The_stall_must_exceed_...`: `a gap equal to the registered stall of 45 minutes is not below it: 0 !== 2` |
+| M08 | G-16 names the missing driver | a driver without a line is a hold | `G_16_needs_one_dated_line_per_driver_...`: `0 !== 2` |
+| M09 | G-2, G-8, G-12 are asked of every attempt | every row reads the last attempt | `The_rows_asked_of_every_session_...`: `G-2 is asked of every attempt: the first attempt that breached T1 is read although a re-run followed` |
+| M10 | alias drift is a STOP | only `stopsWhenRefuted: true` stops | `A_refuted_T1_isolation_or_cap_row_and_alias_drift_are_a_STOP`: `alias drift is a STOP: ... VERDICT: NO GO` |
+| M11 | an attempt that cannot be read is NO GO, no replacing evidence | the unread attempts are ignored by G-12 | `The_cap_row_reads_at_50_dollars_...`: no `cannot tell whether dmc000 (attempt 1) reached the cap $50` |
+| M12 | a differing read-back value is marked | `same` is always true | `A_read_back_value_that_differs_from_the_manifest_...`: `the CLI argv's model: the field is marked for the one session that differs: 0 !== 1` |
+| M13 | the imports are the tag's blobs | `importsProblem` answers null | `A_tool_refuses_when_a_harness_file_it_imports_is_not_the_tags_blob`: `a harness file that is not the tag's blob is refused` |
+| M14 | the declared list is the real list | one file dropped from `HARNESS_IMPORTS` | `A_tools_declared_harness_imports_are_its_real_transitive_imports`: `the declared list is the harness files it really reaches` (with the diff) |
+| M15 | the harness never imports a tool | a spike file imports a tool (and is restored) | `No_file_under_spikes_imports_a_tool`: `the harness never imports a tool` (with the diff naming the file) |
+| M16 | the writer writes only in its folders | any folder of the series is writable | `A_tool_writes_through_the_one_writer_...`: `s/abc/record.json is refused: true !== false` |
+| M17 | every artefact names the tool's files | `tool.files` is empty | `Every_artefact_names_...` and `The_head_of_an_artefact_...`: `the blob ids of every file of the tool` (with the diff) |
+| M18 | a slot that is not scored is refused | the open sessions are not looked for | `The_read_back_of_a_slot_that_is_not_scored_is_refused`: `0 !== 4` |
+| M19 | the awaited lines are named | `awaiting` is empty | `After_a_read_back_slot_the_print_names_...`: the print lacks `waits for one dated line for each of rbc003, rbn003` |
+| M20 | the G-12 replacing line must name P-6 | the P-6 check removed | `The_cap_row_reads_at_50_dollars_...`: `a replacing line must name the broker proof P-6: 0 !== 2` |
+| M21 | no default for a figure the file does not state | the check of `quiet.json` `intervalMs` removed | `A_row_or_a_rule_the_registered_file_leaves_open_...`: `the sampler's interval is not defaulted to a figure of v1's` |
+| M22 | fewer than two twins refute G-7 | the case removed | `A_series_with_no_pilot_session_is_NO_GO_...`: `fewer than two twins is refuted, and no stop` |
+
+M20 was not red at first: no test gave a replacing line without P-6. The test was added (the `noProof` case of the cap test), then M20 went red. M05 showed that the writer has two guards (the boundary's and the harness `placeFile`'s) and that the test pins the boundary's message.
+
+**The existing scans.** `spikes/lang-explore/test/code-shape.test.mjs`, `spikes/minigit-bench/test/code-shape.test.mjs` and `reuse-scan.test.mjs` cover `spikes/` only; run together they are 250 of 250 green with this branch. They do not cover `research/lang-v2/tools/`, so `code-shape.test.mjs` of the folder applies the same limits (v1's `functionShapes`, 50 lines and complexity 4) to every module of it, and fails for a module that is added and not listed. `leftovers-check --profile node` reports four findings, none in this folder (they are `research/local-model-coding`, `spikes/lang-explore/test/smoke-pinned.test.mjs` and the shared rule's own token text).
+
+**Before use: one run of each tool over the free rehearsal series of step T** (`~/rsd/lang-v2/explore/r-20261120-69d1`: round 1's six slots, 12 sessions scored under the stub CLI, no A/A and no pilot session; the tools wrote only `derived/` of that series; the checkout's harness files were the tag's blobs, so the boundary check passed). Counts and classes only:
+
+- `readback.mjs --series <r-20261120-69d1> --pair 1`. The schedule of the series' rehearsal seed names slot 3 (round 1, a daemon task) as its round-1 read-back slot, so slot 2 (a web task) is no read-back slot and the run is for slot 1. **Exit 4, one line: a refusal.** For each of the two sessions of the slot it names two stored fields the read-back needs and does not find: `launch.affinity` (the harness stored it as unknown: the stub run never read the affinity back) and the launch's read-back file `readback/p1-<utc>.json` (the rehearsal wrote none). Nothing was written, and no row was printed with a blank. So the slot cannot be read back on a rehearsal series; the first real read-back needs a slot whose launch read the masks back.
+- `pilot-verdicts.mjs --series <r-20261120-69d1>`. **Exit 2, VERDICT NO GO, 17 rows: 2 hold (G-14, G-17), 1 recorded (G-9, as missing), 1 refuted (G-7: the A/A needs two twins, found 0, no stop), 13 not exercised (each names the sessions the run-map lacks: 2 A/A twins and 4 pilot sessions; G-12 has no replacing evidence; G-16 names its three drivers).** 14 rows do not pass; no STOP; the longest quiet gap and the longest wall of the pilot print as not known; the stall in force is the registered 2,700,000 ms and the wall 4,500,000 ms; **no GO line was printed**. It wrote `derived/pilot-verdicts.json` and its immutable copy (equal bytes, 18,867 each). G-14 found the series itself (the one Stage 1 rehearsal whose harness identity is the manifest's) and held: round 1 of tasks 10 and 04 is scored in both stacks with complete records at the tag's harness identity. G-17 held on the real registry, the six private package records and the freeze's own gated-text check against the task repository.
+
+**Not covered here, and why.** The real A/A and pilot sessions (step P is the owner's go); the read-back on a real launch (the first real slot); the CPU affinity of a real pass (the fixture lays out the files, a test cannot observe a kernel mask).
+
 ## Test leftovers — the C# helper, the start-of-run sweep, the audit, the container pass (E6)
 
 Every test that makes a folder outside its own process keeps the four promises of the leftovers rule: a name from one helper, an owner record, removal by its run, and collection by the next run when this one was killed. The tests of this repository get that from a helper in `tests/Bench.Tests/Leftovers/`. This section says what the helper is, what runs at the start and the end of a run, and what it does not cover.
