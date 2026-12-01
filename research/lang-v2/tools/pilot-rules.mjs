@@ -2,8 +2,12 @@
 // the file leaves open (a missing field, an empty rule, a mode or a stop rule the tool was not built for) and a rule section that is missing are each a REFUSAL naming the row and the field, never a default. `ROW_SPEC` is what the tool
 // implements for each row; the file's own words must say the same, so a row whose rule changed after the tool was written is refused instead of read in a way the file no longer says.
 import { fail, ok } from '../../../spikes/minigit-bench/lib/result.mjs';
+import { sha256Of } from './boundary.mjs';
 
 export const RULES_FILE = 'spikes/lang-explore/inputs/prereg/pilot-rules.json';
+
+/** The sha256 of the registered rules file the tool implements (the tag's blob; the manifest's `pilotRules` identity). */
+export const IMPLEMENTED_RULES_SHA256 = '568a22905a8db0eb7bbfbf3d941beedbf0c2e4347dbb6cc0a02bda1f9466e350';
 
 /** For each row the tool implements: its `mode` and the kind of its `notExercised` and `stopsWhenRefuted` fields in the file (`false`, `true`, or `text` for a sentence). */
 export const ROW_SPEC = Object.freeze({
@@ -42,9 +46,17 @@ export function rulesProblems(rules) {
   return [...missingSection(rules?.go, GO_FIELDS, 'go'), ...missingSection(rules?.pilot, PILOT_FIELDS, 'pilot'), ...unknown, ...absent, ...rows.filter(r => ROW_SPEC[r?.id] !== undefined).flatMap(rowProblems)];
 }
 
-/** The rules from the tag: `ok({ rules, rowOf(id), bytes })` | `fail` naming what the file leaves open. */
-export async function loadPilotRules(reader) {
+/** The bytes of the rules file at the tag, bound to the file the tool implements: `ok(Buffer)` | `fail` naming both hashes. `expected` is the seam of a test. */
+export async function registeredRulesBytes(reader, expected = IMPLEMENTED_RULES_SHA256) {
   const bytes = await reader.bytes(RULES_FILE);
+  if (!bytes.ok) return bytes;
+  const actual = sha256Of(bytes.value);
+  return actual === expected ? bytes : fail(`${RULES_FILE} at the tag has sha256 ${actual}, the tool implements the file whose sha256 is ${expected}: the consequential values of another file are not the semantics the tool states, so it refuses`);
+}
+
+/** The rules from the tag: `ok({ rules, rowOf(id), bytes })` | `fail` naming what the file leaves open. */
+export async function loadPilotRules(reader, expected) {
+  const bytes = await registeredRulesBytes(reader, expected);
   if (!bytes.ok) return bytes;
   const json = await reader.json(RULES_FILE);
   if (!json.ok) return json;

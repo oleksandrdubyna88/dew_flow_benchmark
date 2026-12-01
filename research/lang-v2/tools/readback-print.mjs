@@ -1,6 +1,6 @@
 // The read-back's print (F3.S2, PR 7): for both sessions of the slot, each field the rules file names with its rows, a `=` where the stored value is the registered one and a `!` where it differs, and the lines the schedule's gate still waits for.
 // Values are hashes, keys, paths and counts: no case, no trap and no witness is in a stored fact.
-const clip = value => { const text = JSON.stringify(value) ?? 'undefined'; return text.length > 240 ? `${text.slice(0, 237)}...` : text; };
+const clip = value => { const text = JSON.stringify(value) ?? 'undefined'; return text.length > 700 ? `${text.slice(0, 697)}...` : text; };
 
 const rowLine = r => (r.same ? `    = ${r.what}: ${clip(r.stored)}` : `    ! ${r.what}: stored ${clip(r.stored)}, registered ${clip(r.expected)}`);
 

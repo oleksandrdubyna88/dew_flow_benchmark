@@ -4,6 +4,7 @@
 //   <series>/derived/readback-<slot>-<utc>.json
 // It refuses a slot that is not scored, and a stored field it needs and does not find (naming it: never a blank). For a read-back slot of the schedule it ends by naming the dated lines the schedule's gate still waits for. It decides nothing: an Opus
 // judge reads the print and writes one dated by-hand line per session, `YYYY-MM-DD | G-1 | holds|refuted | <rid> | <evidence path> | <who>`. Exit 0 printed, 4 a refusal.
+import { realpathSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { EXIT } from '../../../spikes/minigit-bench/lib/bare-exit.mjs';
@@ -16,13 +17,14 @@ import { DATA_SLOTS, slotsOf, unreadReadbackSlots } from '../../../spikes/lang-e
 import { loadStageSeries } from '../../../spikes/lang-explore/lib/stage-series.mjs';
 import { artefactHead, importsProblem, sha256Of, writeDerived } from './boundary.mjs';
 import { RULES_FILE } from './pilot-rules.mjs';
-import { fingerprintsOf } from './reads.mjs';
+import { fingerprintsOf, linkProblem } from './reads.mjs';
 import { FIELDS, compareField } from './readback-fields.mjs';
 import { readbackInputs } from './readback-inputs.mjs';
 import { loadReadbackRules } from './readback-rules.mjs';
 import { readbackSession, sessionFilesOf } from './readback-session.mjs';
 import { readbackLines } from './readback-print.mjs';
-import { AMENDMENTS_REL, PREREG_TAG, andThen, isMainModule, parseFlags, refusalOf } from './tool-common.mjs';
+import { AMENDMENTS_REL, PREREG_TAG, andThen, guarded, isMainModule, parseFlags, refusalOf } from './tool-common.mjs';
+import { absentSubfields } from './readback-absent.mjs';
 import { tagReader } from './tag-read.mjs';
 
 export const TOOL = 'readback';
@@ -61,12 +63,12 @@ function gateOf({ slots, slot, map, text, rehearsal }) {
 }
 
 /** What the tool needs before it reads the series: `ok({ reader, rules, inputs, text })` | `fail`. */
-async function prepare({ repo, root, tag, amendments, harnessFiles }) {
+async function prepare({ repo, root, tag, amendments, harnessFiles, rulesSha256 }) {
   const reader = await tagReader({ repo, tag });
   if (!reader.ok) return reader;
   const bad = await importsProblem({ tool: TOOL, root, repo, tag, ...(harnessFiles === undefined ? {} : { files: harnessFiles }) });
   if (bad !== null) return fail(bad);
-  const [rules, inputs] = [await loadReadbackRules(reader.value), await readbackInputs(reader.value)];
+  const [rules, inputs] = [await loadReadbackRules(reader.value, rulesSha256), await readbackInputs(reader.value, repo)];
   const text = readStageAmendments(amendments ?? path.join(repo, AMENDMENTS_REL));
   const first = [rules, inputs, text].find(r => !r.ok);
   return first ?? ok({ reader: reader.value, rules: rules.value, inputs: inputs.value, text: text.value });
@@ -75,7 +77,7 @@ async function prepare({ repo, root, tag, amendments, harnessFiles }) {
 /** The comparison of one session: `{ rid, stack, attempt, fields }`. */
 const compared = ({ session, partner, inputs, home, series }) => ({ rid: session.rid, stack: session.stack, attempt: session.entry.attempt, fields: FIELDS.map(spec => compareField({ spec, context: { session, partner, inputs, home, series } })) });
 
-const lackingSentence = ({ slot, sessions }) => `slot ${slot}: ${sessions.filter(s => s.lacking.length > 0).map(s => `${s.rid} (${s.stack}) lacks ${s.lacking.join(', ')}`).join('; ')}: the read-back never shows a blank, so it refuses until the harness has stored them`;
+const lackingSentence = ({ slot, sessions }) => `slot ${slot}: ${sessions.filter(s => s.lacking.length > 0).map(s => `${s.rid} (${s.stack}) lacks: ${s.lacking.join('; ')}`).join('; ')}: the read-back never shows a blank, so it refuses until the harness has stored them`;
 
 const stamp = date => date.toISOString().replace(/\.\d+Z$/, 'Z').replaceAll(/[-:]/g, '');
 
@@ -89,20 +91,43 @@ function readsOf({ series, entries, prepared }) {
   return [...prepared.inputs.tagReads, { path: 'amendments', sha256: sha256Of(prepared.text) }, ...own];
 }
 
-/** The series, the slot and what the tool needs, in order, each refusal as it comes: `ok({ slot, prepared, loaded, entries })` | `fail`. */
+/** The series' real path (a relative or linked name is compared as what it is, so the session's own binds are never strays): `ok(path)` | `fail`. */
+function realSeries(series) {
+  try { return ok(realpathSync(series)); } catch (e) { return fail(`${series} is not a folder that exists (${e.code ?? e.message})`); }
+}
+
+/** The files the read-back reads in the series' own folder, which must not be, or lie behind, a link. */
+const TOP_FILES = Object.freeze(['explore-series.json', 'inputs.json', 'run-map.json', 'readback']);
+
+/** The series, the slot and what the tool needs, in order, each refusal as it comes: `ok({ slot, series, prepared, loaded, entries })` | `fail`. */
 function resolve({ series, pair, repo, tag, options }) {
-  return andThen(slotOf(pair), slot => andThen(prepare({ repo, root: options.root, tag, amendments: options.amendments, harnessFiles: options.harnessFiles }), prepared => andThen(loadStageSeries(series), loaded => andThen(sessionEntries({ map: loaded.map, slot }), entries => ok({ slot, prepared, loaded, entries })))));
+  return andThen(realSeries(series), real => andThen(linkChecked(real), () => resolveIn({ series: real, pair, repo, tag, options })));
+}
+
+const linkChecked = series => { const linked = linkProblem({ root: series, rels: TOP_FILES }); return linked === null ? ok(series) : fail(linked); };
+
+function resolveIn({ series, pair, repo, tag, options }) {
+  return andThen(slotOf(pair), slot => andThen(prepare({ repo, root: options.root, tag, amendments: options.amendments, harnessFiles: options.harnessFiles, rulesSha256: options.rulesSha256 }), prepared => andThen(loadStageSeries(series), loaded => andThen(sessionEntries({ map: loaded.map, slot }), entries => ok({ slot, series, prepared, loaded, entries })))));
 }
 
 /** The read-back of one slot. `options`: `repo`, `tag`, `home`, `amendments`, `now`, and the seam of a test (`harnessFiles`). -> `{ exit, lines }`. */
-export async function readback({ series, pair, ...options }) {
+export const readback = args => guarded(TOOL, () => readIn(args));
+
+async function readIn({ series, pair, ...options }) {
   const { repo = REPO, tag = PREREG_TAG, home = os.homedir(), now = () => new Date() } = options;
   const found = await resolve({ series, pair, repo, tag, options });
-  return found.ok ? finish({ series, ...found.value, options: { repo, home, now } }) : refusal(found.reason);
+  return found.ok ? finish({ ...found.value, options: { repo, home, now } }) : refusal(found.reason);
+}
+
+/** The sessions of the slot as stored, with what each lacks: the stored fields, the files, and then every sub-field the comparison reads. */
+function readSessions({ series, entries, slot, inputs, repo }) {
+  const sessions = entries.map(entry => readbackSession({ series, entry, slot }));
+  const linked = linkProblem({ root: series, rels: entries.flatMap(e => sessionFilesOf(e.rid)) });
+  return sessions.map(s => (s.lacking.length > 0 || linked !== null ? { ...s, lacking: [...s.lacking, ...(linked === null ? [] : [linked])] } : { ...s, lacking: absentSubfields({ session: s, inputs }) }));
 }
 
 function finish({ series, slot, loaded, entries, prepared, options }) {
-  const sessions = entries.map(entry => readbackSession({ series, entry, slot }));
+  const sessions = readSessions({ series, entries, slot, inputs: prepared.inputs, repo: options.repo });
   if (sessions.some(s => s.lacking.length > 0)) return refusal(lackingSentence({ slot, sessions }));
   const seed = seedOf({ state: loaded.state, repo: options.repo, series });
   if (!seed.ok) return refusal(seed.reason);

@@ -34,10 +34,10 @@ test('No_file_under_spikes_imports_a_tool', () => {
 });
 
 test('A_tool_writes_only_under_derived_and_the_adjudication_folders_and_changes_no_record_run_map_or_ledger_byte', async () => {
-  const pilot = goFixture();
+  const pilot = await goFixture();
   const [seriesBefore, repoBefore, amendmentsBefore] = [fingerprint(pilot.series), fingerprint(pilot.repo), sha(pilot.amendments)];
   await pilotVerdicts({ series: pilot.series, amendments: pilot.amendments, ...pilot.options });
-  const rb = readbackFixture();
+  const rb = await readbackFixture();
   const [rbBefore] = [fingerprint(rb.series)];
   await readback({ series: rb.series, pair: rb.slot, amendments: amendmentsFile(''), ...rb.options });
   const added = (before, root) => Object.keys(fingerprint(root)).filter(f => before[f] === undefined);
@@ -52,9 +52,9 @@ test('A_tool_writes_only_under_derived_and_the_adjudication_folders_and_changes_
 });
 
 test('Every_artefact_names_the_tools_version_the_tag_the_rule_file_and_the_fingerprints_of_what_it_read', async () => {
-  const pilot = goFixture();
+  const pilot = await goFixture();
   await pilotVerdicts({ series: pilot.series, amendments: pilot.amendments, ...pilot.options });
-  const rb = readbackFixture();
+  const rb = await readbackFixture();
   await readback({ series: rb.series, pair: rb.slot, amendments: amendmentsFile(''), ...rb.options });
   const artefacts = [['pilot-verdicts', pilot, JSON.parse(readFileSync(path.join(pilot.series, 'derived', 'pilot-verdicts.json'), 'utf8'))], ['readback', rb, JSON.parse(readFileSync(path.join(rb.series, 'derived', readdirSync(path.join(rb.series, 'derived'))[0]), 'utf8'))]];
   for (const [tool, f, artefact] of artefacts) {
@@ -65,7 +65,8 @@ test('Every_artefact_names_the_tools_version_the_tag_the_rule_file_and_the_finge
     assert.equal(artefact.rules.sha256, sha256Of(readFileSync(path.join(f.repo, 'spikes/lang-explore/inputs/prereg/pilot-rules.json'))), `${tool}: the sha256 of the rule file`);
     const reads = Object.fromEntries(artefact.reads.map(r => [r.path, r.sha256]));
     assert.equal(artefact.rules.file, 'spikes/lang-explore/inputs/prereg/pilot-rules.json');
-    assert.equal(reads['tag:spikes/lang-explore/inputs/explore.json'], sha256Of(readFileSync(path.join(f.repo, 'spikes/lang-explore/inputs/explore.json'))), `${tool}: every registered file it read, by the bytes at the tag`);
+    assert.equal(reads['tag:spikes/lang-explore/inputs/prereg/manifest.json'], sha256Of(readFileSync(path.join(f.repo, 'spikes/lang-explore/inputs/prereg/manifest.json'))), `${tool}: every registered file it read, by the bytes at the tag`);
+    assert.equal(reads['checkout:spikes/lang-explore/inputs/explore.json'], sha256Of(readFileSync(path.join(f.repo, 'spikes/lang-explore/inputs/explore.json'))), `${tool}: an amendable input, by the bytes in force in the checkout`);
     assert.equal(reads['series:run-map.json'], sha(path.join(f.series, 'run-map.json')), `${tool}: the series' files it read`);
     assert.ok(reads['amendments'], `${tool}: the dated lines it read`);
   }
@@ -92,7 +93,7 @@ test('A_tools_declared_harness_imports_are_its_real_transitive_imports', () => {
 
 test('A_tool_refuses_when_a_harness_file_it_imports_is_not_the_tags_blob', async () => {
   const file = 'spikes/lang-explore/lib/dummy.mjs';
-  const { repo, tag } = fixtureRepo({ over: { [file]: 'export const dummy = 1;\n' } });
+  const { repo, tag } = await fixtureRepo({ over: { [file]: 'export const dummy = 1;\n' } });
   assert.equal(await importsProblem({ tool: 'x', root: repo, tag, files: [file] }), null, 'the tag\'s own blob passes');
   writeFiles(repo, { [file]: 'export const dummy = 2;\n' });
   const moved = await importsProblem({ tool: 'x', root: repo, tag, files: [file] });
@@ -103,12 +104,12 @@ test('A_tool_refuses_when_a_harness_file_it_imports_is_not_the_tags_blob', async
   assert.match(absent, /not-at-the-tag.mjs/, 'a file the tag does not hold is not the tag\'s blob');
   assert.match(await importsProblem({ tool: 'unknown', root: repo, tag }), /declares no harness imports/);
   assert.equal(await importsProblem({ tool: 'x', root: repo, repo, tag, files: [] }), null);
-  const pilot = goFixture({ repoOver: { [file]: 'export const dummy = 1;\n' } });
+  const pilot = await goFixture({ repoOver: { [file]: 'export const dummy = 1;\n' } });
   writeFiles(pilot.repo, { [file]: 'export const dummy = 3;\n' });
   const refusedPilot = await pilotVerdicts({ series: pilot.series, amendments: pilot.amendments, ...pilot.options, root: pilot.repo, harnessFiles: [file] });
   assert.equal(refusedPilot.exit, 4);
   assert.match(refusedPilot.lines.join('\n'), new RegExp(`not the blob of the tag ${pilot.tag}: ${file}`));
-  const rb = readbackFixture({ repoOver: { [file]: 'export const dummy = 1;\n' } });
+  const rb = await readbackFixture({ repoOver: { [file]: 'export const dummy = 1;\n' } });
   writeFiles(rb.repo, { [file]: 'export const dummy = 3;\n' });
   const refusedReadback = await readback({ series: rb.series, pair: rb.slot, amendments: amendmentsFile(''), ...rb.options, root: rb.repo, harnessFiles: [file] });
   assert.equal(refusedReadback.exit, 4);
@@ -155,9 +156,9 @@ test('An_immutable_copy_is_published_once_and_never_replaced', () => {
   assert.equal(readFileSync(path.join(series, 'derived', 'c-111111111111.json'), 'utf8'), 'one\n');
 });
 
-test('The_head_of_an_artefact_names_the_tool_the_tag_the_rules_and_every_read', () => {
+test('The_head_of_an_artefact_names_the_tool_the_tag_the_rules_and_every_read', async () => {
   const head = artefactHead({ tool: 'readback', root: REPO, tag: 'prereg/x', tagCommit: 'abc', rules: { file: 'r.json', sha256: 'f'.repeat(64) }, reads: [{ path: 'a', sha256: 'e'.repeat(64) }] });
   assert.deepEqual(Object.keys(head), ['tool', 'tag', 'rules', 'reads']);
   assert.deepEqual(Object.keys(head.tool.files).toSorted(), [...TOOL_FILES.readback].toSorted());
-  assert.equal(git(REPO, ['hash-object', 'research/lang-v2/tools/boundary.mjs']), blobIdOf(readFileSync(path.join(REPO, 'research/lang-v2/tools/boundary.mjs'))), 'the blob id is git\'s own');
+  assert.equal(await git(REPO, ['hash-object', 'research/lang-v2/tools/boundary.mjs']), blobIdOf(readFileSync(path.join(REPO, 'research/lang-v2/tools/boundary.mjs'))), 'the blob id is git\'s own');
 });

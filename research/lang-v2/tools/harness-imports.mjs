@@ -156,9 +156,11 @@ export const TOOL_FILES = Object.freeze({
   'pilot-verdicts': Object.freeze([
     'research/lang-v2/tools/boundary.mjs',
     'research/lang-v2/tools/harness-imports.mjs',
+    'research/lang-v2/tools/in-force.mjs',
     'research/lang-v2/tools/pilot-context.mjs',
     'research/lang-v2/tools/pilot-g14.mjs',
     'research/lang-v2/tools/pilot-g17.mjs',
+    'research/lang-v2/tools/pilot-g4.mjs',
     'research/lang-v2/tools/pilot-go.mjs',
     'research/lang-v2/tools/pilot-rows-own.mjs',
     'research/lang-v2/tools/pilot-rows.mjs',
@@ -175,7 +177,9 @@ export const TOOL_FILES = Object.freeze({
   'readback': Object.freeze([
     'research/lang-v2/tools/boundary.mjs',
     'research/lang-v2/tools/harness-imports.mjs',
+    'research/lang-v2/tools/in-force.mjs',
     'research/lang-v2/tools/pilot-rules.mjs',
+    'research/lang-v2/tools/readback-absent.mjs',
     'research/lang-v2/tools/readback-fields.mjs',
     'research/lang-v2/tools/readback-inputs.mjs',
     'research/lang-v2/tools/readback-print.mjs',

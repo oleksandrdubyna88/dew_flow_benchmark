@@ -58,6 +58,7 @@ const witnessProblem = ({ w, registered }) => [
 /** The sentences for part (2): `records` is `{ [task]: the package record or null }`. */
 export function witnessProblems({ reg, records }) {
   return FREEZE_TASKS.flatMap(task => {
+    if (records[task] === null) return [];
     const w = records[task]?.items?.witnesses;
     if (w === undefined) return [`the package record of task ${task} holds no items.witnesses`];
     return witnessProblem({ w, registered: reg.packages?.[task]?.counts?.witnesses }).map(why => `the package record of task ${task}, items.witnesses: ${why}`);
@@ -77,28 +78,47 @@ export function frozenProblems({ reg, gated }) {
   ];
 }
 
-/** Every sentence of G-17, or `[]` when the registry and the frozen record hold. */
-export const g17Problems = ({ reg, records, gated }) => [...referenceProblems(reg), ...witnessProblems({ reg, records }), ...frozenProblems({ reg, gated })];
+/** Every sentence of G-17, or `[]` when the registry and the frozen record hold. `runProblems` are the package runs no registry row identifies. */
+export const g17Problems = ({ reg, records, gated, runProblems = [] }) => [...referenceProblems(reg), ...runProblems, ...witnessProblems({ reg, records }), ...frozenProblems({ reg, gated })];
 
 // ---- the reads --------------------------------------------------------------------------------------------------------------
 
 const RUN_NAME = /^\d{8}T\d{6}Z-[0-9a-f]{4,}$/;
 
-/**
- * The record of the newest complete run of a task's package (`~/rsd/lang-v2/explore/package-NN/<run>/record.json`), as its path from the home, or null. This is `latestRecord` of `package-record.mjs`; that module is not imported because it reaches the shared rules'
- * submodule, whose files are no blob of the tag's tree, so the boundary could not hold the import list equal to the tag (condition 3).
- */
-export function latestPackageRecordRel({ home, task }) {
+/** Key-sorted JSON, so two values are equal when they say the same. */
+const isPlain = x => x !== null && typeof x === 'object' && !Array.isArray(x);
+const sortedKeys = x => Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1)));
+const canon = value => JSON.stringify(value, (_key, x) => (isPlain(x) ? sortedKeys(x) : x));
+
+/** The fields a registry row copies from the record of its package run (`package-registry.mjs`, `entryOf`): the material's hashes and counts, the memory value, the reference verdicts, the load, the pins and the gate. */
+const copiedFrom = (record, entry) => [...Object.keys(record.material ?? {}).map(k => [record.material[k], entry[k]]), ...['memoryBytes', 'referenceVerdicts', 'load', 'pins', 'gate'].map(k => [record[k], entry[k]])].every(([a, b]) => canon(a) === canon(b)) && record.material !== undefined;
+
+/** The complete runs of a task's package folder (`~/rsd/lang-v2/explore/package-NN/<run>/record.json`), oldest first: `[{ run, rel, record }]`. */
+function completeRuns({ home, task }) {
   const root = path.join(exploreRoot(home), `package-${task}`);
-  const done = (existsSync(root) ? readdirSync(root) : []).filter(n => RUN_NAME.test(n) && existsSync(path.join(root, n, 'record.json'))).sort();
-  return done.length === 0 ? null : path.relative(home, path.join(root, done.at(-1), 'record.json'));
+  const names = (existsSync(root) ? readdirSync(root) : []).filter(n => RUN_NAME.test(n) && existsSync(path.join(root, n, 'record.json'))).sort();
+  return names.map(run => ({ run, rel: path.relative(home, path.join(root, run, 'record.json')), record: jsonOr(path.join(root, run, 'record.json'), null) }));
 }
 
-/** The package records of the six tasks: `{ [task]: record | null }`, and the paths from the home they were read from. */
-export const packageRecords = home => Object.fromEntries(FREEZE_TASKS.map(task => [task, latestPackageRecordRel({ home, task })]).map(([task, rel]) => [task, rel === null ? null : jsonOr(path.join(home, rel), null)]));
+/**
+ * The run the registry row of `task` was written from: the one complete run whose record holds everything the row copied from it (the material's hashes, the memory value, the verdicts, the load, the pins, the gate). Never "the newest": the
+ * newest run may be a later one that the registry does not name. `{ run, rel, record }`, or `{ problem }` when no run, or more than one, matches. (This replaces a rewrite of `latestRecord`; `package-record.mjs` is not imported because it reaches the
+ * shared rules' submodule, whose files are no blob of the tag's tree.)
+ */
+export function registeredRun({ home, task, entry }) {
+  const found = completeRuns({ home, task }).filter(r => r.record !== null && entry !== undefined && copiedFrom(r.record, entry));
+  return found.length === 1 ? found[0] : { problem: runProblem({ task, found }) };
+}
 
-/** The paths from the home of the six package records that exist. */
-export const packageRecordRels = home => FREEZE_TASKS.map(task => latestPackageRecordRel({ home, task })).filter(rel => rel !== null);
+const runProblem = ({ task, found }) => (found.length === 0
+  ? `no complete run of the package of task ${task} holds what the registry row of task ${task} copied from its record`
+  : `the registry row of task ${task} is matched by more than one run (${found.map(r => r.run).join(', ')}): the tool does not choose`);
+
+/** The runs of the six tasks: `{ records: { [task]: record | null }, rels: [path from the home], problems: [sentence] }`. */
+export function packageRuns({ home, packages }) {
+  const runs = FREEZE_TASKS.map(task => [task, registeredRun({ home, task, entry: packages?.[task] })]);
+  return { records: Object.fromEntries(runs.map(([task, r]) => [task, r.record ?? null])), rels: runs.flatMap(([, r]) => (r.rel === undefined ? [] : [r.rel])), problems: runs.flatMap(([, r]) => (r.problem === undefined ? [] : [r.problem])) };
+}
 
 /** The spec's bytes and FORMAT's facts at the spec's freeze commit: `ok({ bytes, facts })` | `fail`. */
 async function sourcesOf({ spec, taskRepo, formatPath }) {

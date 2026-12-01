@@ -2,7 +2,7 @@
 // file by their exact name with their stored and compared-with words, and nothing the tool does not compare may be there; `row`, `difference`, `missingField`, `lines` and `gate` must be stated. What the file leaves open is a refusal.
 import { fail, ok } from '../../../spikes/minigit-bench/lib/result.mjs';
 import { FIELDS } from './readback-fields.mjs';
-import { RULES_FILE } from './pilot-rules.mjs';
+import { RULES_FILE, registeredRulesBytes } from './pilot-rules.mjs';
 
 const isText = v => typeof v === 'string' && v.trim() !== '';
 const SECTION_TEXTS = Object.freeze(['pairs', 'difference', 'missingField', 'lines', 'gate']);
@@ -27,8 +27,8 @@ const sectionProblems = section => [
 export const readbackRulesProblems = section => (section === null || typeof section !== 'object' ? ['the readback section is missing'] : [...sectionProblems(section), ...fieldProblems(Array.isArray(section.fields) ? section.fields : [])]);
 
 /** The read-back's rules from the tag: `ok({ rules, bytes })` | `fail`. */
-export async function loadReadbackRules(reader) {
-  const bytes = await reader.bytes(RULES_FILE);
+export async function loadReadbackRules(reader, expected) {
+  const bytes = await registeredRulesBytes(reader, expected);
   const json = bytes.ok ? await reader.json(RULES_FILE) : bytes;
   if (!json.ok) return json;
   const problems = readbackRulesProblems(json.value.readback);

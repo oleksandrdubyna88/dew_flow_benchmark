@@ -3,8 +3,10 @@
 import path from 'node:path';
 import { fail, ok } from '../../../spikes/minigit-bench/lib/result.mjs';
 import { g14Facts, g14Row, qualifies, rehearsalCandidates } from './pilot-g14.mjs';
-import { g17Problems, gatedFromTaskRepo, packageRecordRels, packageRecords } from './pilot-g17.mjs';
-import { fingerprintsOf } from './reads.mjs';
+import { exploreRoot } from '../../../spikes/lang-explore/lib/paths.mjs';
+import { g17Problems, gatedFromTaskRepo, packageRuns } from './pilot-g17.mjs';
+import { fingerprintsOf, linkProblem } from './reads.mjs';
+import { pilotEntries, samplerProblem, sessionReadPaths } from './session-facts.mjs';
 import { v1Rows, withMissing } from './pilot-rows.mjs';
 import { g12Row, g16Row, g18Row, pilotFigures } from './pilot-rows-own.mjs';
 import { smokeAtTag } from './smoke-at-tag.mjs';
@@ -31,32 +33,52 @@ function rehearsalOf({ series, harness, rehearsal }) {
   return ok(found.length === 0 ? null : g14Facts({ dir: found[0], harness }));
 }
 
-/** The six rows the registry and the rehearsal give. */
+/** The sentence refusing a link among the files G-14 and G-17 read (the rehearsal series' map and records, the private package records), or null. */
+function linkedReads({ facts, runs, home }) {
+  const records = runs.rels.map(rel => path.relative(exploreRoot(home), path.join(home, rel)));
+  return (facts === null ? null : linkProblem({ root: facts.dir, rels: facts.reads })) ?? linkProblem({ root: exploreRoot(home), rels: records });
+}
+
+/** The rows the registry and the rehearsal give. */
 async function registryRows({ series, loaded, data, rehearsal, options }) {
   const facts = rehearsalOf({ series, harness: data.manifest.identities.harness, rehearsal });
   if (!facts.ok) return facts;
+  const runs = packageRuns({ home: options.home, packages: data.reg.packages });
+  const linked = linkedReads({ facts: facts.value, runs, home: options.home });
+  if (linked !== null) return fail(linked);
   const gated = options.gated ?? (reg => gatedFromTaskRepo({ reg, taskRepo: loaded.inputs?.taskRepo?.root, explore: data.explore }));
-  const problems = g17Problems({ reg: { ...data.reg }, records: options.records ?? packageRecords(options.home), gated: await gated(data.reg) });
-  return ok({ rows: [g14Row(facts.value), g17Row(problems)], reads: [...rehearsalReads(facts.value), ...homeReads(options.home)] });
+  const problems = g17Problems({ reg: { ...data.reg }, records: runs.records, runProblems: runs.problems, gated: await gated(data.reg) });
+  return ok({ rows: [g14Row(facts.value), g17Row(problems)], reads: [...rehearsalReads(facts.value), ...fingerprintsOf({ root: options.home, rels: runs.rels }).map(f => ({ ...f, path: `home:${f.path}` }))] });
 }
 
-/** What G-14 and G-17 read beyond the series and the tag: the rehearsal series' map and records, and the private package records (fingerprinted by their path from the home). */
+/** What G-14 reads beyond the series and the tag: the rehearsal series' map and records. */
 const rehearsalReads = facts => (facts === null ? [] : fingerprintsOf({ root: facts.dir, rels: facts.reads }).map(f => ({ ...f, path: `rehearsal:${f.path}` })));
-const homeReads = home => fingerprintsOf({ root: home, rels: packageRecordRels(home) }).map(f => ({ ...f, path: `home:${f.path}` }));
 
 /** The smoke fixture's B-T1: the seam of a test, or the fixture of the pinned CLI at the tag. */
 const smokeOf = ({ reader, data, options }) => (options.smoke === undefined ? smokeAtTag({ reader, root: options.repo, explore: data.explore }) : options.smoke(data));
 
-/** The fixture, the price file and the policy the smoke verdict read (the tag's bytes, shown equal by `treeProblem`). */
-const smokeReads = ({ smoke, repo }) => (smoke === null ? [] : fingerprintsOf({ root: repo, rels: smoke.readRels ?? [] }).map(f => ({ ...f, path: `tag:${f.path}` })));
+/** What the smoke verdict read: the fixture and the price file (the tag's bytes, shown equal by `treeProblem`) and the policy, which is amendable and read in force. */
+const smokeReads = ({ smoke, repo }) => (smoke === null ? [] : [
+  ...fingerprintsOf({ root: repo, rels: smoke.readRels ?? [] }).map(f => ({ ...f, path: `tag:${f.path}` })),
+  ...fingerprintsOf({ root: repo, rels: smoke.inForceRels ?? [] }).map(f => ({ ...f, path: `checkout:${f.path}` })),
+]);
+
+/** The sentence refusing a link among a session's files, or a malformed line of the sampler's file, or null. */
+function seriesProblem({ series, loaded }) {
+  const entries = pilotEntries(loaded.map);
+  const read = [...entries.twinAttempts, ...entries.pilotAttempts].map(entry => sessionReadPaths({ series, entry }));
+  return linkProblem({ root: series, rels: read.flatMap(r => [...r.files, ...r.folders]) }) ?? samplerProblem({ series, entries });
+}
 
 /** The rows in the rules file's order: `ok({ rows, figures, contexts, caps })` | `fail`. */
 export async function pilotTable({ series, loaded, prepared, options }) {
   const { reader, rules, data, lines } = prepared;
   const caps = capsInForce({ lines, explore: data.explore });
   if (caps.problem !== undefined) return fail(caps.problem);
+  const unreadable = seriesProblem({ series, loaded });
+  if (unreadable !== null) return fail(unreadable);
   const smoke = await smokeOf({ reader, data, options });
-  const contexts = pilotContexts({ series, loaded, tagData: data, amendments: lines, smoke });
+  const contexts = pilotContexts({ series, loaded, tagData: data, amendments: lines, smoke, tag: { name: reader.tag, commit: reader.commit } });
   const figures = pilotFigures({ ctx: contexts.last, state: loaded.state, stallMs: caps.stallMs });
   const own = await registryRows({ series, loaded: { ...loaded, inputs: contexts.last.inputs }, data, rehearsal: options.rehearsal, options });
   if (!own.ok) return own;

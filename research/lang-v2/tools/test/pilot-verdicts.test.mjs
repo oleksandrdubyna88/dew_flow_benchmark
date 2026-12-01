@@ -1,14 +1,17 @@
 // The pilot's GO table tool (F3.S2, PR 7; scenarios 80 to 89 and 92c of the stories document): the rows are read from the registered `pilot-rules.json` at the tag and computed over a fixture series built here; no private file is read.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { parseStageAmendments } from '../../../../spikes/lang-explore/lib/stage-amendments.mjs';
 import { tmpDir } from '../../../../spikes/minigit-bench/test/helpers.mjs';
 import { REPO } from '../../../../spikes/lang-explore/lib/paths.mjs';
 import { PREREG, REGISTERED, SESSIONS, amendmentsFile, capLine, goAmendments, goFixture, goodRecord, handLine } from './fixture.mjs';
+import { sha256Of } from '../boundary.mjs';
+import { IMPLEMENTED_RULES_SHA256 } from '../pilot-rules.mjs';
 import { pilotVerdicts } from '../pilot-verdicts.mjs';
+import { pilotFigures } from '../pilot-rows-own.mjs';
 
 const leaf = value => ({ known: true, value });
 const GO_LINE = /^2026-12-03 \| pilot \| GO \| verdicts:[0-9a-f]{12} \| the team lead$/;
@@ -30,18 +33,18 @@ const without = (map, ...keys) => Object.fromEntries(Object.entries(map).filter(
 const RULES = `${PREREG}/pilot-rules.json`;
 
 test('GO_needs_every_row_to_hold_and_a_by_hand_row_without_its_dated_line_is_NO_GO', async () => {
-  const f = goFixture();
+  const f = await goFixture();
   const go = await run(f);
   assert.equal(go.exit, 0, text(go));
   assert.match(text(go), /VERDICT: GO/);
-  const lacking = goFixture();
+  const lacking = await goFixture();
   const noLine = amendmentsFile(goAmendments().split('\n').filter(l => !l.includes('| G-10 |') || !l.includes('wbn000')).join('\n'));
   const nogo = await run(lacking, { amendments: noLine });
   assert.equal(nogo.exit, 2, 'a by-hand row without its dated line is NO GO');
   assert.match(text(nogo), /VERDICT: NO GO/);
   assert.match(rowText(nogo, 'G-10'), /no dated G-10 line for wbn000/, 'the session without a line is named');
   const explained = amendmentsFile(`${goAmendments()}\n${handLine({ g: 'G-13', verdict: 'explained', rid: 'dmn000', date: '2026-12-09' })}`);
-  const counted = await run(goFixture(), { amendments: explained });
+  const counted = await run(await goFixture(), { amendments: explained });
   assert.equal(counted.exit, 2, 'a line that says explained counts as no line');
   assert.match(rowText(counted, 'G-13'), /dmn000: the dated G-13 line for dmn000 says explained/);
 });
@@ -53,60 +56,60 @@ test('A_refuted_T1_isolation_or_cap_row_and_alias_drift_are_a_STOP', async () =>
   const overCap = costRecord(50);
   const cases = [['T1', recordsWith('dmn000', t1), /G-2 +refuted/], ['isolation', recordsWith('wbc000', isolation), /G-8 +refuted/], ['the cap', recordsWith('dmc000', overCap), /G-12 +refuted/], ['alias drift', recordsWith('aa000b', drift), /G-7 +refuted/]];
   for (const [name, records, row] of cases) {
-    const stop = await run(goFixture({ records }));
+    const stop = await run(await goFixture({ records }));
     assert.equal(stop.exit, 2, name);
     assert.match(text(stop), /VERDICT: STOP/, `${name} is a STOP: ${text(stop)}`);
     assert.match(text(stop), row);
   }
   const plain = goodRecord({ cost: { ...goodRecord().cost, checks: leaf({ ...goodRecord().cost.checks.value, t2: { status: 'breach' } }) } });
-  const nogo = await run(goFixture({ records: recordsWith('dmn000', plain) }));
+  const nogo = await run(await goFixture({ records: recordsWith('dmn000', plain) }));
   assert.match(text(nogo), /VERDICT: NO GO/, 'a refuted T2 is a NO GO and no stop');
-  const both = await run(goFixture({ records: id => (id === 'dmn000' ? plain : id === 'wbc000' ? t1 : goodRecord()) }));
+  const both = await run(await goFixture({ records: id => (id === 'dmn000' ? plain : id === 'wbc000' ? t1 : goodRecord()) }));
   assert.match(text(both), /VERDICT: STOP/, 'a STOP outranks NO GO');
   const absent = goodRecord({ cost: { ...goodRecord().cost, aliases: { known: false, why: 'none' } } });
-  const missing = await run(goFixture({ records: recordsWith('aa000a', absent) }));
+  const missing = await run(await goFixture({ records: recordsWith('aa000a', absent) }));
   assert.match(text(missing), /VERDICT: NO GO/, 'a twin without an alias record is refuted, and that is not a stop');
 });
 
 test('The_rows_asked_of_every_session_are_asked_of_all_six_pilot_sessions', async () => {
   const t2 = goodRecord({ cost: { ...goodRecord().cost, checks: leaf({ ...goodRecord().cost.checks.value, t2: { status: 'breach' } }) } });
   for (const rid of SESSIONS.map(s => s.rid)) {
-    const result = await run(goFixture({ records: recordsWith(rid, t2) }));
+    const result = await run(await goFixture({ records: recordsWith(rid, t2) }));
     assert.match(rowText(result, 'G-3'), new RegExp(`refuted[\\s\\S]*${rid}: T2 breach`), `${rid} is asked G-3`);
   }
   const lacking = SESSIONS.filter(s => s.rid !== 'wbn000');
-  const missing = await run(goFixture({ sessions: lacking }));
+  const missing = await run(await goFixture({ sessions: lacking }));
   assert.equal(missing.exit, 2);
   assert.match(rowText(missing, 'G-1'), /not exercised[\s\S]*the pilot session of task 04 in node has no session in the run-map/, 'a session the series lacks is named, never a hold');
   const rerun = [...SESSIONS, { rid: 'dmc001', kind: 'pilot', task: '10', stack: 'csharp', mask: '0-5', attempt: 2 }];
   const t1 = goodRecord({ cost: { ...goodRecord().cost, checks: leaf({ ...goodRecord().cost.checks.value, t1: { status: 'breach' }, t2: { status: 'breach' } }) } });
-  const everyAttempt = await run(goFixture({ sessions: rerun, records: recordsWith('dmc000', t1) }));
+  const everyAttempt = await run(await goFixture({ sessions: rerun, records: recordsWith('dmc000', t1) }));
   assert.match(text(everyAttempt), /VERDICT: STOP/, 'G-2 is asked of every attempt: the first attempt that breached T1 is read although a re-run followed');
   assert.match(rowText(everyAttempt, 'G-3'), /G-3 +holds/, 'a row that is not asked of every attempt reads the last attempt: the re-run');
 });
 
 test('The_cap_row_reads_at_50_dollars_and_is_not_exercised_with_its_evidence_when_no_session_reached_it', async () => {
-  const go = await run(goFixture());
+  const go = await run(await goFixture());
   assert.match(rowText(go, 'G-12'), /not exercised[\s\S]*no attempt reached the cap \$50[\s\S]*replacing evidence: dated G-12 line/);
   assert.equal(go.exit, 0, 'not exercised with its replacing evidence passes');
-  const sevenDollars = await run(goFixture({ records: recordsWith('dmn000', costRecord(7)) }));
+  const sevenDollars = await run(await goFixture({ records: recordsWith('dmn000', costRecord(7)) }));
   assert.equal(sevenDollars.exit, 0, 'a session at $7 is far below the registered cap of $50 (v1\'s $6 would have refuted it)');
-  const noEvidence = await run(goFixture(), { amendments: amendmentsFile(goAmendments().split('\n').filter(l => !l.includes('| G-12 |')).join('\n')) });
+  const noEvidence = await run(await goFixture(), { amendments: amendmentsFile(goAmendments().split('\n').filter(l => !l.includes('| G-12 |')).join('\n')) });
   assert.equal(noEvidence.exit, 2);
   assert.match(rowText(noEvidence, 'G-12'), /no dated G-12 holds line/);
   const wrongIdentity = amendmentsFile(`${goAmendments().split('\n').filter(l => !l.includes('| G-12 |')).join('\n')}\n2026-12-02 | G-12 | holds | aa000a | the broker proof P-6 and the budget tests green at the harness identity 000000000000 | the judge`);
-  assert.match(rowText(await run(goFixture(), { amendments: wrongIdentity }), 'G-12'), /does not name the series' harness identity/);
+  assert.match(rowText(await run(await goFixture(), { amendments: wrongIdentity }), 'G-12'), /does not name the series' harness identity/);
   const noProof = amendmentsFile(`${goAmendments().split('\n').filter(l => !l.includes('| G-12 |')).join('\n')}\n2026-12-02 | G-12 | holds | aa000a | the budget tests green at the harness identity ${'16843ca7b224'} | the judge`);
-  const withoutProof = await run(goFixture(), { amendments: noProof });
+  const withoutProof = await run(await goFixture(), { amendments: noProof });
   assert.equal(withoutProof.exit, 2, 'a replacing line must name the broker proof P-6');
   assert.match(rowText(withoutProof, 'G-12'), /does not name P-6/);
   const killed = goodRecord({ class: 'killed: cap', cost: { ...costRecord(50.2).cost, censoredAtUsd: leaf(50.2) } });
-  const atCap = await run(goFixture({ records: recordsWith('wbc000', killed) }));
+  const atCap = await run(await goFixture({ records: recordsWith('wbc000', killed) }));
   assert.match(rowText(atCap, 'G-12'), /G-12 +holds[\s\S]*wbc000 \(attempt 1\) reached the cap \$50/);
-  const notKilled = await run(goFixture({ records: recordsWith('wbc000', costRecord(50)) }));
+  const notKilled = await run(await goFixture({ records: recordsWith('wbc000', costRecord(50)) }));
   assert.match(text(notKilled), /VERDICT: STOP/, 'a session at the cap that is not killed: cap is a STOP');
   const unread = goodRecord({ cost: { ...goodRecord().cost, stopRuleUsd: { known: false, why: 'gone' } } });
-  const cannot = await run(goFixture({ records: recordsWith('dmc000', unread) }));
+  const cannot = await run(await goFixture({ records: recordsWith('dmc000', unread) }));
   assert.equal(cannot.exit, 2, 'an attempt whose figure cannot be read is NO GO although a replacing line is there');
   assert.match(rowText(cannot, 'G-12'), /cannot tell whether dmc000 \(attempt 1\) reached the cap \$50/);
   assert.doesNotMatch(rowText(cannot, 'G-12'), /replacing evidence/, 'and no replacing evidence is allowed');
@@ -114,81 +117,81 @@ test('The_cap_row_reads_at_50_dollars_and_is_not_exercised_with_its_evidence_whe
 
 test('G_16_needs_one_dated_line_per_driver_and_names_the_missing_driver', async () => {
   const dropFor = (rid, g) => amendmentsFile(goAmendments().split('\n').filter(l => !(l.includes(`| ${g} |`) && l.includes(` | ${rid} | `))).join('\n'));
-  const noDaemon = await run(goFixture(), { amendments: dropFor('dmc000', 'G-16') });
+  const noDaemon = await run(await goFixture(), { amendments: dropFor('dmc000', 'G-16') });
   assert.equal(noDaemon.exit, 2);
   assert.match(rowText(noDaemon, 'G-16'), /the daemon checks \(task 10\): no dated G-16 line on a pilot session of task 10/);
   assert.doesNotMatch(rowText(noDaemon, 'G-16'), /the TCP driver \(task 05\): no dated/, 'only the missing driver is named');
   const wrongTask = amendmentsFile(`${goAmendments().split('\n').filter(l => !l.includes('| G-16 |')).join('\n')}\n${['aa000a', 'aa000b', 'aa000a'].map(rid => handLine({ g: 'G-16', rid })).join('\n')}`);
-  const misplaced = await run(goFixture(), { amendments: wrongTask });
+  const misplaced = await run(await goFixture(), { amendments: wrongTask });
   assert.match(rowText(misplaced, 'G-16'), /the daemon checks \(task 10\): no dated G-16 line[\s\S]*the HTTP driver \(task 04\): no dated G-16 line/, 'a line on a session of another task covers no driver');
   const refutedLine = amendmentsFile(`${goAmendments()}\n${handLine({ g: 'G-16', verdict: 'refuted', rid: 'wbn000', date: '2026-12-09' })}`);
-  assert.match(rowText(await run(goFixture(), { amendments: refutedLine }), 'G-16'), /G-16 +refuted/);
+  assert.match(rowText(await run(await goFixture(), { amendments: refutedLine }), 'G-16'), /G-16 +refuted/);
 });
 
 test('G_17_is_computed_from_the_registry_and_holds_only_with_twelve_registered_references_at_the_one_value', async () => {
   const MEMORY = 'spikes/lang-explore/inputs/memory-limit.json';
   const PACKAGES = 'spikes/lang-explore/inputs/packages.json';
   const STATES = 'spikes/lang-bench/inputs/specs.d/spec-states.json';
-  const holds = await run(goFixture());
+  const holds = await run(await goFixture());
   assert.match(rowText(holds, 'G-17'), /G-17 +holds/);
-  const eleven = await run(goFixture({ repoOver: registered(MEMORY, m => ({ ...m, registration: { ...m.registration, references: m.registration.references.slice(1) } })) }));
+  const eleven = await run(await goFixture({ repoOver: registered(MEMORY, m => ({ ...m, registration: { ...m.registration, references: m.registration.references.slice(1) } })) }));
   assert.match(rowText(eleven, 'G-17'), /refuted[\s\S]*does not hold exactly 12 references/);
-  const otherValue = await run(goFixture({ repoOver: registered(MEMORY, m => ({ ...m, bytes: 1073741824, mib: 1024 })) }));
+  const otherValue = await run(await goFixture({ repoOver: registered(MEMORY, m => ({ ...m, bytes: 1073741824, mib: 1024 })) }));
   assert.match(rowText(otherValue, 'G-17'), /memory-limit.json bytes is not 536870912/);
-  const moved = await run(goFixture({ repoOver: registered(PACKAGES, p => ({ ...p, 10: { ...p['10'], refsTreeSha256: { ...p['10'].refsTreeSha256, node: 'f'.repeat(64) } } })) }));
+  const moved = await run(await goFixture({ repoOver: registered(PACKAGES, p => ({ ...p, 10: { ...p['10'], refsTreeSha256: { ...p['10'].refsTreeSha256, node: 'f'.repeat(64) } } })) }));
   assert.match(rowText(moved, 'G-17'), /the tree hash of task 10 in node is not packages.json 10.refsTreeSha256.node/);
-  const verdict = await run(goFixture({ repoOver: registered(PACKAGES, p => ({ ...p, '04': { ...p['04'], referenceVerdicts: { csharp: 'accepted', node: 'rejected' } } })) }));
+  const verdict = await run(await goFixture({ repoOver: registered(PACKAGES, p => ({ ...p, '04': { ...p['04'], referenceVerdicts: { csharp: 'accepted', node: 'rejected' } } })) }));
   assert.match(rowText(verdict, 'G-17'), /04.referenceVerdicts.node is not accepted/);
-  const notCaught = await run(goFixture({ packagesOver: { '06': { caught: 35, notCaught: ['x'] } } }));
+  const notCaught = await run(await goFixture({ packagesOver: { '06': { caught: 35, notCaught: ['x'] } } }));
   assert.match(rowText(notCaught, 'G-17'), /task 06, items.witnesses: not every witness was caught[\s\S]*notCaught is not empty/);
-  const state = await run(goFixture({ repoOver: registered(STATES, s => ({ ...s, freeze: { ...s.freeze, state: 'provisional' } })) }));
+  const state = await run(await goFixture({ repoOver: registered(STATES, s => ({ ...s, freeze: { ...s.freeze, state: 'provisional' } })) }));
   assert.match(rowText(state, 'G-17'), /spec-states.json freeze.state is not accepted/);
-  const gated = await run(goFixture(), { gated: () => ({ ...Object.fromEntries(['04', '05', '06', '07', '08', '10'].map(t => [t, []])), 10: ['task 10 spec before the freeze commit has another sha256'] }) });
+  const gated = await run(await goFixture(), { gated: () => ({ ...Object.fromEntries(['04', '05', '06', '07', '08', '10'].map(t => [t, []])), 10: ['task 10 spec before the freeze commit has another sha256'] }) });
   assert.match(rowText(gated, 'G-17'), /task 10 spec before the freeze commit has another sha256/);
   for (const result of [eleven, notCaught, gated]) assert.equal(result.exit, 2);
 });
 
 test('G_18_reports_the_cross_check_figure_beside_50_dollars_and_binds_nothing', async () => {
   const records = id => (id === 'wbn000' ? costRecord(40) : id === 'wbc000' ? costRecord(20) : goodRecord());
-  const result = await run(goFixture({ records }));
+  const result = await run(await goFixture({ records }));
   assert.match(rowText(result, 'G-18'), /of the web tasks 80, beside the fixed cap \$50; it binds nothing/, 'twice the larger settled cost of the two web sessions');
   assert.match(rowText(result, 'G-18'), /the daemon tasks is 3 /);
   assert.equal(result.exit, 0, 'a cross-check figure above the cap changes no verdict');
   const unreadable = goodRecord({ cost: { ...goodRecord().cost, stopRuleUsd: { known: false, why: 'x' } } });
-  const nogo = await run(goFixture({ records: recordsWith('wbc000', unreadable) }));
+  const nogo = await run(await goFixture({ records: recordsWith('wbc000', unreadable) }));
   assert.match(rowText(nogo, 'G-18'), /not exercised[\s\S]*wbc000: its stamped stream, its start, its stop-rule figure or its class cannot be read/);
   assert.equal(nogo.exit, 2);
 });
 
 test('The_stall_must_exceed_the_longest_quiet_gap_of_any_pilot_session', async () => {
-  const long = await run(goFixture({ quietGapMs: 2_700_000 }));
+  const long = await run(await goFixture({ quietGapMs: 2_700_000 }));
   assert.equal(long.exit, 2, 'a gap equal to the registered stall of 45 minutes is not below it');
   assert.match(rowText(long, 'G-18'), /its longest quiet gap 2700000 ms is not below the stall 2700000 ms/);
   assert.match(text(long), /longest quiet gap of the pilot: 2700000 ms \(/, 'the print names the longest quiet gap');
   assert.match(text(long), /longest wall of the pilot: 12000 ms \(/, 'and the longest wall');
   const raised = amendmentsFile(`${goAmendments()}\n${capLine({ stallMs: 3_600_000 })}`);
-  const fixed = await run(goFixture({ quietGapMs: 2_700_000 }), { amendments: raised });
+  const fixed = await run(await goFixture({ quietGapMs: 2_700_000 }), { amendments: raised });
   assert.equal(fixed.exit, 0, 'the stall of the one dated caps line is the stall in force');
   assert.match(text(fixed), /the stall in force: 3600000 ms/);
   const twice = amendmentsFile(`${goAmendments()}\n${capLine({ stallMs: 3_600_000 })}\n${capLine({ date: '2026-12-04', stallMs: 5_400_000 })}`);
-  const refused = await run(goFixture(), { amendments: twice });
+  const refused = await run(await goFixture(), { amendments: twice });
   assert.equal(refused.exit, 4, 'two caps lines leave open which is in force: a refusal');
   assert.match(text(refused), /2 caps lines/);
 });
 
 test('The_twin_spread_is_recorded_and_never_gates', async () => {
   const records = id => (id === 'aa000b' ? costRecord(40, { }) : goodRecord());
-  const result = await run(goFixture({ records }));
+  const result = await run(await goFixture({ records }));
   assert.match(rowText(result, 'G-9'), /G-9 +recorded[\s\S]*"costRatio":26\.666/);
   assert.equal(result.exit, 0, 'a large spread does not gate');
   const bare = goodRecord({ quality: {}, time: { ...goodRecord().time, modelApiMs: { known: false, why: 'x' } } });
-  const missing = await run(goFixture({ records: recordsWith('aa000b', bare) }));
+  const missing = await run(await goFixture({ records: recordsWith('aa000b', bare) }));
   assert.match(rowText(missing, 'G-9'), /G-9 +recorded/, 'a spread that cannot be taken is recorded as missing');
   assert.doesNotMatch(text(missing), /rows that do not pass: .*G-9/);
 });
 
 test('The_tool_prints_the_GO_line_with_the_hash_of_the_file_it_wrote_and_writes_no_line_itself', async () => {
-  const f = goFixture();
+  const f = await goFixture();
   const before = createHash('sha256').update(readFileSync(f.amendments)).digest('hex');
   const result = await run(f);
   const line = result.lines.at(-1);
@@ -206,15 +209,15 @@ test('The_tool_prints_the_GO_line_with_the_hash_of_the_file_it_wrote_and_writes_
 });
 
 test('A_NO_GO_a_STOP_and_a_refusal_never_print_the_GO_line', async () => {
-  const nogo = await run(goFixture(), { amendments: amendmentsFile(goAmendments().split('\n').filter(l => !l.includes('| G-13 |')).join('\n')) });
-  const stop = await run(goFixture({ records: recordsWith('dmn000', costRecord(50)) }));
-  const refused = await run(goFixture(), { tag: 'prereg/not-a-tag' });
+  const nogo = await run(await goFixture(), { amendments: amendmentsFile(goAmendments().split('\n').filter(l => !l.includes('| G-13 |')).join('\n')) });
+  const stop = await run(await goFixture({ records: recordsWith('dmn000', costRecord(50)) }));
+  const refused = await run(await goFixture(), { tag: 'prereg/not-a-tag' });
   for (const [name, result, exit] of [['NO GO', nogo, 2], ['STOP', stop, 2], ['a refusal', refused, 4]]) {
     assert.equal(result.exit, exit, name);
     assert.equal(hasGoLine(result.lines), false, `${name} prints no GO line`);
     assert.doesNotMatch(text(result), /verdicts:[0-9a-f]{12}/, `${name} names no verdicts hash`);
   }
-  const f = goFixture();
+  const f = await goFixture();
   const linked = tmpDir('lv2-elsewhere');
   symlinkSync(linked, path.join(f.series, 'derived'));
   const unwritten = await run(f);
@@ -224,7 +227,7 @@ test('A_NO_GO_a_STOP_and_a_refusal_never_print_the_GO_line', async () => {
 });
 
 test('A_later_run_keeps_the_earlier_immutable_copy_and_each_GO_line_names_its_own_copy', async () => {
-  const f = goFixture();
+  const f = await goFixture();
   const first = await run(f);
   const second = await run(f, { now: () => new Date('2026-12-04T09:00:00Z') });
   const [one, two] = [first, second].map(r => /verdicts:([0-9a-f]{12})/.exec(r.lines.at(-1))[1]);
@@ -252,21 +255,22 @@ test('A_row_or_a_rule_the_registered_file_leaves_open_is_a_refusal_and_never_a_d
     ['no sampler rule', edit(r => ({ ...r, pilot: without(r.pilot, 'sampler') })), /pilot.sampler is missing or empty/],
   ];
   for (const [name, repoOver, why] of cases) {
-    const result = await run(goFixture({ repoOver }));
+    const edited = repoOver[RULES];
+    const result = await run(await goFixture({ repoOver }), edited === undefined || edited === null ? {} : { rulesSha256: sha256Of(edited) });
     assert.equal(result.exit, 4, name);
     assert.match(text(result), why, name);
     assert.equal(hasGoLine(result.lines), false);
   }
-  const noInterval = await run(goFixture({ repoOver: registered('spikes/minigit-bench/inputs/quiet.json', q => without(q, 'intervalMs')) }));
+  const noInterval = await run(await goFixture({ repoOver: registered('spikes/minigit-bench/inputs/quiet.json', q => without(q, 'intervalMs')) }));
   assert.match(text(noInterval), /quiet.json states no intervalMs/, 'the sampler\'s interval is not defaulted to a figure of v1\'s');
-  const noCap = await run(goFixture({ repoOver: registered('spikes/lang-explore/inputs/explore.json', e => ({ ...e, caps: without(e.caps, 'capUsd') })) }));
+  const noCap = await run(await goFixture({ repoOver: registered('spikes/lang-explore/inputs/explore.json', e => ({ ...e, caps: without(e.caps, 'capUsd') })) }));
   assert.match(text(noCap), /explore.json states no caps.capUsd/);
-  const noRules = await run(goFixture({ repoOver: { [RULES]: null } }));
+  const noRules = await run(await goFixture({ repoOver: { [RULES]: null } }));
   assert.match(text(noRules), /pilot-rules.json is not at the tag's commit/);
 });
 
 test('A_series_with_no_pilot_session_is_NO_GO_with_every_row_asked_of_a_session_not_exercised_and_no_GO_line', async () => {
-  const result = await run(goFixture({ sessions: [] }));
+  const result = await run(await goFixture({ sessions: [] }));
   assert.equal(result.exit, 2);
   assert.equal(hasGoLine(result.lines), false);
   for (const id of ['G-1', 'G-2', 'G-3', 'G-5', 'G-6', 'G-8', 'G-11', 'G-13', 'G-18']) assert.match(rowText(result, id), new RegExp(`${id} +not exercised`), id);
@@ -278,17 +282,17 @@ test('A_series_with_no_pilot_session_is_NO_GO_with_every_row_asked_of_a_session_
 });
 
 test('G_14_reads_the_free_rehearsal_series_made_at_the_tags_harness_identity', async () => {
-  const none = await run(goFixture({ noRehearsal: true }));
+  const none = await run(await goFixture({ noRehearsal: true }));
   assert.match(rowText(none, 'G-14'), /not exercised[\s\S]*no Stage 1 rehearsal series made at the tag's harness identity was found/);
   assert.equal(none.exit, 2);
-  const absent = await run(goFixture({ rehearsalOver: { rh10c: { run: { harnessIdentity: leaf('0'.repeat(64)) } } } }));
+  const absent = await run(await goFixture({ rehearsalOver: { rh10c: { run: { harnessIdentity: leaf('0'.repeat(64)) } } } }));
   assert.match(rowText(absent, 'G-14'), /G-14 +refuted[\s\S]*run.harnessIdentity is not the manifest's/);
-  const lacks = await run(goFixture({ rehearsalOver: { rh04n: { cost: {} } } }));
+  const lacks = await run(await goFixture({ rehearsalOver: { rh04n: { cost: {} } } }));
   assert.match(rowText(lacks, 'G-14'), /G-14 +refuted[\s\S]*the record lacks/);
 });
 
 test('The_amendments_the_tool_read_are_named_by_their_sha256_in_the_artefact', async () => {
-  const f = goFixture();
+  const f = await goFixture();
   await run(f);
   const artefact = JSON.parse(readFileSync(path.join(f.series, 'derived', 'pilot-verdicts.json'), 'utf8'));
   assert.equal(artefact.amendments.sha256, createHash('sha256').update(readFileSync(f.amendments)).digest('hex'));
@@ -307,17 +311,194 @@ function smokeFiles() {
 test('G_4_has_its_subagent_half_replaced_by_the_smoke_fixture_of_the_pinned_CLI_read_at_the_tag_and_only_by_it', async () => {
   const noChildren = goodRecord({ time: { ...goodRecord().time, children: leaf({ launched: 0 }) } });
   const records = () => noChildren;
-  const none = await run(goFixture({ records }));
+  const none = await run(await goFixture({ records }));
   assert.match(rowText(none, 'G-4'), /G-4 +not exercised[\s\S]*no twin launched a subagent/, 'with no smoke evidence the subagent half is not exercised');
   assert.doesNotMatch(rowText(none, 'G-4'), /replacing evidence/);
   assert.equal(none.exit, 2);
-  const f = goFixture({ records, repoOver: smokeFiles() });
+  const f = await goFixture({ records, repoOver: smokeFiles() });
   const replaced = await run(f, { smoke: undefined });
   assert.match(rowText(replaced, 'G-4'), /replacing evidence: the subagent half: the E2.S2 smoke fixture's B-T1 on CLI 2.1.329 \(test\/fixtures\/real\/claude-2.1.329-bare-smoke\)/, text(replaced));
   assert.equal(replaced.exit, 0, 'a replacing evidence that is named passes G-4');
-  const moved = goFixture({ records, repoOver: smokeFiles() });
+  const moved = await goFixture({ records, repoOver: smokeFiles() });
   writeFileSync(path.join(moved.repo, 'spikes/minigit-bench/test/fixtures/real/claude-2.1.329-bare-smoke/SMOKE.md'), 'edited after the tag\n');
   const refused = await run(moved, { smoke: undefined });
   assert.doesNotMatch(rowText(refused, 'G-4'), /replacing evidence/, 'a fixture that is not the tag\'s bytes replaces nothing');
   assert.equal(refused.exit, 2);
+});
+
+// ---- PR 7 review fixes ----------------------------------------------------------------------------------------------------
+
+const SMOKE_DIR = 'test/fixtures/real/claude-2.1.329-bare-smoke';
+const noChildrenRecord = () => goodRecord({ time: { ...goodRecord().time, children: leaf({ launched: 0 }) } });
+const smokeSeam = over => () => ({ ok: true, cli: '2.1.329', fixture: SMOKE_DIR, observed: 'T3 pass, T4 pass', ...over });
+const withChecks = (change, base = goodRecord()) => goodRecord({ cost: { ...base.cost, checks: leaf(change(base.cost.checks.value)) } });
+
+test('G_4_shows_what_it_read_when_the_smoke_fixture_replaces_the_subagent_half_and_a_failing_B_T1_is_NO_GO_with_fallback_t2', async () => {
+  const f = await goFixture({ records: noChildrenRecord, repoOver: smokeFiles() });
+  writeFileSync(path.join(f.repo, 'spikes/lang-explore/inputs/prereg/crosscheck-policy.json'), readFileSync(path.join(f.repo, 'spikes/lang-explore/inputs/prereg/crosscheck-policy.json'), 'utf8').replace('"reason": "', '"reason": "amended in force: '));
+  const used = await run(f, { smoke: undefined });
+  const row = rowText(used, 'G-4');
+  assert.equal(used.exit, 0, text(used));
+  assert.match(row, /aa000a: T3 pass, T4 pass, 0 subagent\(s\) launched; aa000b: T3 pass, T4 pass, 0 subagent\(s\) launched/, 'the twins\' statuses and launch counts');
+  assert.match(row, new RegExp(`tag ${f.commit.slice(0, 12)}`), 'the tag commit');
+  assert.match(row, /fixture folder claude-2.1.329-bare-smoke/, 'the fixture folder');
+  assert.match(row, /pinned CLI 2.1.329 and the fixture's cliVersion 2.1.329/, 'both CLI versions');
+  assert.match(row, /B-T1 recomputed with the tagged prices and policy: 1 main and 1 subagent transcript/, 'and B-T1');
+  assert.match(row, /the frozen sentence that the only fixture at the tag is 2.1.310 is contradicted by the tagged folder claude-2.1.329-bare-smoke; the row's general rule is applied/);
+  assert.match(text(used), /T3 rule: stop/, 'the T3 rule follows from the evidence');
+  assert.match(readFileSync(path.join(f.series, 'derived', 'pilot-verdicts.json'), 'utf8'), /contradicted by the tagged folder claude-2.1.329-bare-smoke/, 'the artefact carries the same sentence');
+  const failing = await run(await goFixture({ records: noChildrenRecord }), { smoke: smokeSeam({ ok: false, observed: 'T3 breach' }) });
+  assert.equal(failing.exit, 2, 'a recomputed B-T1 that fails is NO GO');
+  assert.match(rowText(failing, 'G-4'), /G-4 +not exercised/);
+  assert.doesNotMatch(rowText(failing, 'G-4'), /replacing evidence/);
+  assert.match(text(failing), /T3 rule: fallback-t2/, 'and the T3 rule is the fallback');
+});
+
+test('A_twin_without_time_children_or_a_T3_or_T4_status_is_not_exercised_for_G_4_and_NO_GO', async () => {
+  const noChildren = goodRecord({ time: without(goodRecord().time, 'children') });
+  const cases = [['time.children', recordsWith('aa000a', noChildren), /aa000a: lacks time.children/], ['t4.status', recordsWith('aa000b', withChecks(c => without(c, 't4'))), /aa000b: lacks cost.checks t4.status/], ['t3.status', recordsWith('aa000b', withChecks(c => ({ ...c, t3: {} }))), /aa000b: lacks cost.checks t3.status/]];
+  for (const [name, records, why] of cases) {
+    const result = await run(await goFixture({ records }), { smoke: smokeSeam({}) });
+    assert.equal(result.exit, 2, `${name}: a twin without it is NO GO although the smoke fixture is there`);
+    assert.match(rowText(result, 'G-4'), /G-4 +not exercised/, name);
+    assert.match(rowText(result, 'G-4'), why, name);
+  }
+});
+
+test('A_dated_refuted_G_12_line_refutes_whatever_later_line_exists_and_is_a_STOP', async () => {
+  const lines = [
+    ['a later holds line for the same session', [handLine({ g: 'G-12', verdict: 'refuted', rid: 'dmn000', date: '2026-12-02' }), handLine({ g: 'G-12', rid: 'dmn000', date: '2026-12-09', evidence: `P-6 and the budget tests at ${HARNESS_12}` })]],
+    ['the P-6 line of the same session dated later', [handLine({ g: 'G-12', verdict: 'refuted', rid: 'aa000a', date: '2026-12-01' })]],
+    ['a refuted line dated after the holds line', [handLine({ g: 'G-12', verdict: 'refuted', rid: 'wbc000', date: '2026-12-20' })]],
+  ];
+  for (const [name, extra] of lines) {
+    const result = await run(await goFixture({ extra }));
+    assert.match(text(result), /VERDICT: STOP/, `${name}: ${text(result)}`);
+    assert.match(rowText(result, 'G-12'), /G-12 +refuted/, name);
+  }
+});
+
+const HARNESS_12 = '16843ca7b224';
+
+test('A_missing_broker_or_envelope_total_makes_G_5_not_exercised_and_NO_GO_never_a_hold_from_the_T5_status', async () => {
+  for (const key of ['brokerUsd', 'cliTotalUsd']) {
+    const record = goodRecord({ cost: { ...goodRecord().cost, [key]: { known: false, why: 'gone' } } });
+    const result = await run(await goFixture({ records: recordsWith('dmn000', record) }));
+    assert.equal(result.exit, 2, key);
+    assert.match(rowText(result, 'G-5'), /G-5 +not exercised/, key);
+    assert.match(rowText(result, 'G-5'), new RegExp(`dmn000 lacks cost.${key}`), key);
+  }
+});
+
+test('The_G_12_replacing_evidence_names_the_series_harness_identity_and_never_the_latest_instrument_lines', async () => {
+  const other = 'abcdefabcdef';
+  const base = goAmendments().split('\n').filter(l => !l.includes('| G-12 |')).join('\n');
+  const instrument = `2026-12-04 | instrument | harness:${other} | a later accepted instrument line (G-12)`;
+  const onOther = amendmentsFile(`${base}\n${instrument}\n2026-12-05 | G-12 | holds | aa000a | the broker proof P-6 and the budget tests at ${other} | the judge`);
+  const refused = await run(await goFixture(), { amendments: onOther });
+  assert.equal(refused.exit, 2, 'a line that names the latest instrument line\'s identity is no evidence');
+  assert.match(rowText(refused, 'G-12'), /does not name the series' harness identity 16843ca7b224/);
+  const onSeries = amendmentsFile(`${base}\n${instrument}\n2026-12-05 | G-12 | holds | aa000a | the broker proof P-6 and the budget tests at ${HARNESS_12} | the judge`);
+  assert.equal((await run(await goFixture(), { amendments: onSeries })).exit, 0, 'and one that names the series\' own identity is');
+});
+
+test('Alias_drift_of_the_one_twin_there_is_is_a_STOP_and_fewer_than_two_twins_without_drift_is_a_NO_GO', async () => {
+  const drift = goodRecord({ cost: { ...goodRecord().cost, aliases: leaf({ aliases: { opus: 'another-model' }, check: { verdict: 'ok' } }) } });
+  const oneTwin = SESSIONS.filter(s => s.rid !== 'aa000b');
+  const stop = await run(await goFixture({ sessions: oneTwin, records: recordsWith('aa000a', drift) }));
+  assert.match(text(stop), /VERDICT: STOP/, 'the drift of the twin there is outranks the missing twin');
+  assert.match(rowText(stop, 'G-7'), /alias drift: opus -> another-model/);
+  const plain = await run(await goFixture({ sessions: oneTwin }));
+  assert.match(text(plain), /VERDICT: NO GO/);
+  assert.match(rowText(plain, 'G-7'), /G-7 +refuted[\s\S]*the A\/A needs two twins, found 1/);
+});
+
+test('A_rules_file_whose_bytes_are_not_the_registered_ones_is_a_refusal_naming_both_hashes', async () => {
+  const edited = `${REGISTERED[RULES]} `;
+  const result = await run(await goFixture({ repoOver: { [RULES]: edited } }));
+  assert.equal(result.exit, 4);
+  assert.match(text(result), new RegExp(`sha256 ${sha256Of(edited)}[\\s\\S]*${IMPLEMENTED_RULES_SHA256}`), 'the hash of the bytes at the tag and the hash the tool implements');
+  assert.equal(hasGoLine(result.lines), false);
+  assert.equal(IMPLEMENTED_RULES_SHA256, sha256Of(REGISTERED[RULES]), 'the registered file is the one the tool implements');
+});
+
+test('The_quiet_gap_includes_the_silent_tail_to_the_end_time_and_an_unreadable_end_time_is_unknown', async () => {
+  const tail = await run(await goFixture({ tailMs: 2_800_000 }));
+  assert.equal(tail.exit, 2, 'a silent tail longer than the stall of 45 minutes is a gap');
+  assert.match(rowText(tail, 'G-18'), /its longest quiet gap 2800000 ms is not below the stall 2700000 ms/);
+  const short = await run(await goFixture({ tailMs: 2_000_000 }));
+  assert.equal(short.exit, 0, 'a tail below the stall is fine');
+  const noEnd = await run(await goFixture({ withEnd: false }));
+  assert.equal(noEnd.exit, 2, 'a session whose end time cannot be read has no quiet gap that is known');
+  assert.match(rowText(noEnd, 'G-18'), /G-18 +not exercised[\s\S]*cannot be read/);
+});
+
+test('The_longest_quiet_gap_of_a_stream_of_two_hundred_thousand_lines_is_computed_without_spreading_it', () => {
+  const start = Date.parse('2026-12-01T10:00:00Z');
+  const stamped = Array.from({ length: 200_000 }, (_, i) => ({ t: start + 10 + i * 7, line: '{}' }));
+  const session = { rid: 'long', entry: { task: '05' }, record: goodRecord(), loaded: { meta: { startedAt: new Date(start).toISOString(), endedAt: new Date(start + 10 + 199_999 * 7 + 90_000).toISOString() }, stamped } };
+  const figures = pilotFigures({ ctx: { aa: [session], pilot: [], map: { caps: { capUsd: 50 } } }, state: { pilot: { daemon: '10', web: '04' } }, stallMs: 2_700_000 });
+  assert.deepEqual(figures.longestGap, { rid: 'long', ms: 90_000 }, 'the tail after the last line is the longest gap');
+});
+
+test('A_package_record_is_the_run_the_registry_row_was_written_from_and_never_the_newest', async () => {
+  const holds = await run(await goFixture());
+  assert.match(rowText(holds, 'G-17'), /G-17 +holds/, 'a newer run that differs from the row is not read');
+  const none = await run(await goFixture({ onlyDecoy: true }));
+  assert.match(rowText(none, 'G-17'), /G-17 +refuted[\s\S]*no complete run of the package of task 04 holds what the registry row of task 04 copied from its record/);
+  assert.equal(none.exit, 2);
+  const two = await run(await goFixture({ extraMatching: true }));
+  assert.match(rowText(two, 'G-17'), /the registry row of task 04 is matched by more than one run \(20261118T102209Z-78656cf2, 20261119T000000Z-aaaaaaaa\)/, 'two runs that match are a refusal to choose');
+  const f = await goFixture();
+  await run(f);
+  const artefact = JSON.parse(readFileSync(path.join(f.series, 'derived', 'pilot-verdicts.json'), 'utf8'));
+  assert.equal(artefact.reads.filter(r => /^home:rsd\/lang-v2\/explore\/package-\d\d\/20261118T102209Z-78656cf2\/record.json$/.test(r.path)).length, 6, 'exactly the six registered runs are fingerprinted');
+});
+
+test('A_malformed_line_of_the_samplers_file_is_a_refusal_naming_the_file_and_the_line', async () => {
+  const f = await goFixture();
+  const file = path.join(f.series, 'pairs', 'p0-cpu.ndjson');
+  writeFileSync(file, `${readFileSync(file, 'utf8').split('\n').slice(0, 2).join('\n')}\n{"t": 12\n${readFileSync(file, 'utf8').split('\n').slice(2).join('\n')}`);
+  const result = await run(f);
+  assert.equal(result.exit, 4);
+  assert.match(text(result), /pairs\/p0-cpu.ndjson line 3 is not JSON/);
+});
+
+test('A_linked_input_file_is_refused_before_it_is_read', async () => {
+  const f = await goFixture();
+  const elsewhere = tmpDir('lv2-link-target');
+  writeFileSync(path.join(elsewhere, 'record.json'), readFileSync(path.join(f.series, 's', 'dmn000', 'record.json')));
+  rmSync(path.join(f.series, 's', 'dmn000', 'record.json'));
+  symlinkSync(path.join(elsewhere, 'record.json'), path.join(f.series, 's', 'dmn000', 'record.json'));
+  const result = await run(f);
+  assert.equal(result.exit, 4);
+  assert.match(text(result), /s\/dmn000\/record.json is a link: a tool reads no file through a link/);
+  assert.equal(hasGoLine(result.lines), false);
+});
+
+test('A_malformed_stored_file_is_a_refusal_with_a_sentence_and_never_a_stack_trace', async () => {
+  const partition = goodRecord({ time: { ...goodRecord().time, partition: leaf({ unattributed: 0 }) } });
+  const result = await run(await goFixture({ records: recordsWith('dmn000', partition) }));
+  assert.equal(result.exit, 4);
+  assert.match(text(result), /pilot-verdicts refuses: a stored file is malformed, so a row cannot be read:/);
+  assert.doesNotMatch(text(result), /\n\s+at /, 'no stack');
+});
+
+test('The_amendable_inputs_are_read_in_force_at_the_checkout_and_the_artefact_names_that_source', async () => {
+  const f = await goFixture({ quietGapMs: 2_700_000 });
+  const explore = path.join(f.repo, 'spikes/lang-explore/inputs/explore.json');
+  const amended = JSON.parse(readFileSync(explore, 'utf8'));
+  writeFileSync(explore, JSON.stringify({ ...amended, caps: { ...amended.caps, stallMs: 3_600_000 } }));
+  const raised = await run(f);
+  assert.equal(raised.exit, 0, 'the stall of the checkout\'s explore.json is in force, the tag\'s is not read');
+  assert.match(text(raised), /the stall in force: 3600000 ms/);
+  const reads = JSON.parse(readFileSync(path.join(f.series, 'derived', 'pilot-verdicts.json'), 'utf8')).reads.map(r => r.path);
+  assert.ok(reads.includes('checkout:spikes/lang-explore/inputs/explore.json') && reads.includes('checkout:spikes/minigit-bench/inputs/quiet.json'), reads.join(', '));
+  assert.ok(!reads.includes('tag:spikes/lang-explore/inputs/explore.json'), 'an amendable input is not read at the tag');
+  assert.ok(reads.includes('tag:spikes/lang-explore/inputs/prereg/manifest.json'), 'the other registered files still are');
+  writeFileSync(path.join(f.repo, 'spikes/minigit-bench/inputs/quiet.json'), '{ "intervalMs": 1000 }\n');
+  const quiet = await run(f);
+  assert.match(rowText(quiet, 'G-11'), /G-11 +refuted/, 'the sampler interval of the checkout\'s quiet.json is in force');
+  writeFileSync(path.join(f.repo, RULES), '{}');
+  assert.equal((await run(f)).exit, 2, 'the rules are still read at the tag: an edited working copy changes nothing (the sampler interval above still refutes G-11)');
 });

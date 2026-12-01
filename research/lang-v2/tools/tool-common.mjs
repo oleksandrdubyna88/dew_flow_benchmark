@@ -37,3 +37,15 @@ export async function andThen(result, next) {
 export function isMainModule(metaUrl) {
   try { return metaUrl === pathToFileURL(realpathSync(process.argv[1])).href; } catch { return false; }
 }
+
+/**
+ * Run a tool's work and turn what a malformed stored file makes the rules throw into the tool's refusal: a sentence naming the tool's edge, never a stack. A refusal that comes back as a value is not touched. (This is the tool's one detached
+ * edge; every expected failure inside it is already a value.)
+ */
+export async function guarded(tool, work) {
+  try {
+    return await work();
+  } catch (e) {
+    return refusalOf(tool, `a stored file is malformed, so a row cannot be read: ${e.message}`);
+  }
+}

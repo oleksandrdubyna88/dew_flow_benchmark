@@ -12,11 +12,14 @@ const NEEDED = Object.freeze(STORED_FIELDS.map(f => f.id).filter(id => id !== 's
 const textOrNull = file => { try { return readFileSync(file); } catch { return null; } };
 const at = (object, dotted) => dotted.split('.').reduce((x, k) => (x === undefined || x === null ? undefined : x[k]), object);
 
-/** The completed passes of the session: `[{ name, json }]` in name order. */
-function completedPasses(dir) {
+const isObject = x => x !== null && typeof x === 'object' && !Array.isArray(x);
+
+/** The pass files of the session: `{ passes: [{ name, json }] (the completed ones, in name order), unreadable: [name] }`. A file that cannot be read or parsed, or is no object, is named: it is never read as "no completed pass". */
+function passFiles(dir) {
   const folder = path.join(dir, 'score', 'passes');
-  const files = existsSync(folder) ? readdirSync(folder).filter(n => n.endsWith('.json')).sort() : [];
-  return files.map(name => ({ name, json: jsonOr(path.join(folder, name), null) })).filter(p => p.json?.kind === 'completed');
+  const names = existsSync(folder) ? readdirSync(folder).filter(n => n.endsWith('.json')).sort() : [];
+  const read = names.map(name => ({ name, json: jsonOr(path.join(folder, name), null) }));
+  return { passes: read.filter(p => isObject(p.json) && p.json.kind === 'completed'), unreadable: read.filter(p => !isObject(p.json)).map(p => p.name) };
 }
 
 /** The stored fields of the facts file that the harness stored as unknown: `[{ field, why }]`. */
@@ -53,11 +56,12 @@ export function readbackSession({ series, entry, slot }) {
   const argvBytes = textOrNull(path.join(dir, 'argv.json'));
   const settingsBytes = textOrNull(path.join(dir, 'harness', 'settings.json'));
   const facts = jsonOr(path.join(dir, 'stage-facts.json'), null);
+  const files = passFiles(dir);
   const session = {
     rid: entry.rid, stack: entry.stack, entry, argv: jsonOr(path.join(dir, 'argv.json'), null), argvBytes, settings: { bytes: settingsBytes, json: jsonOr(path.join(dir, 'harness', 'settings.json'), null) },
-    plan: jsonOr(path.join(dir, 'plan.json'), null), facts, passes: completedPasses(dir), inputs: jsonOr(path.join(series, 'inputs.json'), null),
+    plan: jsonOr(path.join(dir, 'plan.json'), null), facts, passes: files.passes, inputs: jsonOr(path.join(series, 'inputs.json'), null),
     launchReadback: launchReadbackFor({ series, slot, mask: facts?.launch?.affinity?.mask ?? entry.mask }),
   };
   const launch = session.launchReadback === null ? [`the launch's read-back readback/p${slot}-<utc>.json (no file of the slot names the mask ${facts?.launch?.affinity?.mask ?? entry.mask})`] : [];
-  return { ...session, lacking: [...lacking({ dir, session }), ...launch, ...(session.inputs === null ? ['the series\' inputs.json cannot be read'] : [])] };
+  return { ...session, lacking: [...files.unreadable.map(n => `score/passes/${n} cannot be read or parsed`), ...lacking({ dir, session }), ...launch, ...(session.inputs === null ? ['the series\' inputs.json cannot be read'] : [])] };
 }

@@ -50,7 +50,7 @@ const endLines = report => [...listed('STOPS', report.stops), ...listed('rows th
 /** The printed table: a line per row and its observation, the wall and the stall, what failed, the verdict. */
 export function renderTable({ report, wallLines }) {
   const sessions = `A/A twins ${report.sessions.twins.join(', ') || 'none'}; pilot sessions ${report.sessions.pilot.join(', ') || 'none'}`;
-  return [`pilot-verdicts for ${report.series} (tag ${report.tag.name} ${report.tag.commit.slice(0, 12)}); ${sessions}`, ...report.rows.flatMap(rowLines), ...wallLines, ...endLines(report)];
+  return [`pilot-verdicts for ${report.series} (tag ${report.tag.name} ${report.tag.commit.slice(0, 12)}); ${sessions}`, ...report.rows.flatMap(rowLines), `T3 rule: ${report.t3Rule}`, ...wallLines, ...endLines(report)];
 }
 
 /** The dated line the team lead writes, with the hash of the immutable copy: `YYYY-MM-DD | pilot | GO | verdicts:<12 hex> | <who>`. */

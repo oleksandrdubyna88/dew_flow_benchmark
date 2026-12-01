@@ -1,6 +1,6 @@
 // The smoke fixture's B-T1 for G-4's replacing evidence (F3.S2, PR 7; `pilot-rules.json`, row G-4): the folder `spikes/minigit-bench/test/fixtures/real/claude-<version>-bare-smoke/` at the tag's commit, whose `meta.json` cliVersion
 // must equal the pinned CLI, with its row B-T1 recomputed by v1's `smokeEvidence` over `loadSmoke` and `computeSmokeVerdicts`, at the pre-registration's own price table and crosscheck policy. The fixture and the two files are read in the
-// checkout, after `treeProblem` has shown they are the tag's bytes. -> `{ ok, cli, fixture, observed }` or null (a replacement that cannot be shown replaces nothing).
+// checkout; the fixture and the price file only after `treeProblem` has shown they are the tag's bytes, and the policy as it is in force (its free fields can change by a dated line). -> `{ ok, cli, fixture, observed }` or null (a replacement that cannot be shown replaces nothing).
 import path from 'node:path';
 import { smokeEvidence } from '../../../spikes/minigit-bench/lib/aa-facts.mjs';
 import { loadSmoke } from '../../../spikes/minigit-bench/lib/smoke-load.mjs';
@@ -23,10 +23,10 @@ async function priceFile(reader) {
 export async function smokeAtTag({ reader, root, explore }) {
   const fixture = `${FIXTURES}/claude-${explore.cli.version}-bare-smoke`;
   const [prices, policy] = [await priceFile(reader), `${PREREG_DIR}/crosscheck-policy.json`];
-  if (prices === null || (await treeProblem({ root, tag: reader.tag, paths: [fixture, prices, policy] })) !== null) return null;
+  if (prices === null || (await treeProblem({ root, tag: reader.tag, paths: [fixture, prices] })) !== null) return null;
   const files = { prices: path.join(root, prices), policy: path.join(root, policy) };
   const evidence = smokeEvidence({ fixtureDir: path.join(root, fixture), compute: dir => computeOf({ dir, files }) });
-  return evidence === null ? null : { ...evidence, readRels: [fixture, prices, policy] };
+  return evidence === null ? null : { ...evidence, readRels: [fixture, prices], inForceRels: [policy] };
 }
 
 /** The verdicts of the loaded fixture under the registered table and policy; throws what `smokeEvidence` turns into null. */

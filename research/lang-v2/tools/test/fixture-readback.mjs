@@ -62,10 +62,10 @@ function sessionFiles({ home, series, rid, stack, mask, task }) {
  * A series whose slot `slot` (task `task`, round 1) is scored in both stacks. `rehearsal` makes it a rehearsal (its seed in its state), else a paid series whose revealed seed is a file of the repository. `slotOf` is the slot's number (3 is the
  * read-back slot of `SEED`'s schedule for task 05; 1 is task 04, which is none). -> `{ home, series, repo, tag, rids, files(rid), edit(rid, rel, fn) }`.
  */
-export function readbackFixture({ slot = 3, task = '05', rehearsal = false, repoOver = {}, scored = true } = {}) {
+export async function readbackFixture({ slot = 3, task = '05', rehearsal = false, repoOver = {}, scored = true } = {}) {
   const home = tmpDir('lv2-rb-home');
   const series = path.join(home, 'rsd', 'lang-v2', 'explore', 'x-20261201-cccc');
-  const registered = fixtureRepo({ over: { ...registeredFor({ task }), ...repoOver } });
+  const registered = await fixtureRepo({ over: { ...registeredFor({ task }), ...repoOver } });
   writeFiles(registered.repo, { [`${PREREG}/seed.txt`]: `${SEED}\n` });
   const cli = pinnedHosts(home)[0];
   writeFiles(path.dirname(cli), { [path.basename(cli)]: CLI_BYTES });

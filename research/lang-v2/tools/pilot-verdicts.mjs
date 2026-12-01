@@ -14,10 +14,10 @@ import { loadStageSeries } from '../../../spikes/lang-explore/lib/stage-series.m
 import { artefactHead, importsProblem, sha256Of, writeDerived } from './boundary.mjs';
 import { decide, endingLines, exitOf, renderTable, wallAndStallLines } from './pilot-go.mjs';
 import { pilotTable } from './pilot-table.mjs';
-import { fingerprintsOf } from './reads.mjs';
+import { fingerprintsOf, linkProblem } from './reads.mjs';
 import { sessionReadPaths } from './session-facts.mjs';
 import { loadPilotRules, RULES_FILE } from './pilot-rules.mjs';
-import { AMENDMENTS_REL, PREREG_TAG, isMainModule, parseFlags, refusalOf } from './tool-common.mjs';
+import { AMENDMENTS_REL, PREREG_TAG, andThen, guarded, isMainModule, parseFlags, refusalOf } from './tool-common.mjs';
 import { tagReader } from './tag-read.mjs';
 import { tagInputs } from './tag-inputs.mjs';
 
@@ -39,7 +39,7 @@ function readsOf({ series, contexts, tagReads, text, more }) {
 /** The artefact: the boundary's head, then what the run decided. */
 function reportOf({ head, loaded, contexts, rows, decision, figures, date, text, malformed }) {
   return {
-    ...head, schema: 'pilot-verdicts/1', computedAt: date, series: loaded.map.seriesId, amendments: { sha256: sha256Of(text) }, verdict: decision.verdict, stops: decision.stops, failing: decision.failing, rows, figures,
+    ...head, schema: 'pilot-verdicts/1', computedAt: date, series: loaded.map.seriesId, amendments: { sha256: sha256Of(text) }, verdict: decision.verdict, stops: decision.stops, failing: decision.failing, rows, t3Rule: rows.find(r => r.id === 'G-4')?.t3Rule, figures,
     sessions: { twins: contexts.last.aa.map(f => f.rid), pilot: contexts.last.pilot.map(f => f.rid) }, malformed,
   };
 }
@@ -54,29 +54,36 @@ function writeReport({ series, report }) {
 }
 
 /** What the tool needs from the tag and the checkout before it reads the series: `ok({ reader, rules, data, text, lines })` | a refusal. */
-async function prepare({ repo, root, tag, amendments, harnessFiles }) {
+async function prepare({ repo, root, tag, amendments, harnessFiles, rulesSha256 }) {
   const reader = await tagReader({ repo, tag });
   if (!reader.ok) return reader;
   const bad = await importsProblem({ tool: TOOL, root, repo, tag, ...(harnessFiles === undefined ? {} : { files: harnessFiles }) });
   if (bad !== null) return { ok: false, reason: bad };
-  const [rules, data] = [await loadPilotRules(reader.value), await tagInputs(reader.value)];
+  const [rules, data] = [await loadPilotRules(reader.value, rulesSha256), await tagInputs(reader.value, repo)];
   const text = amendmentsText({ amendments, repo });
   const first = [rules, data, text].find(r => !r.ok);
   return first ?? { ok: true, value: { reader: reader.value, rules: rules.value, data: data.value, text: text.value, lines: parseStageAmendments(text.value) } };
 }
 
 /**
- * The tool. `options`: `repo` (the checkout, default this one), `tag`, `home`, `amendments` (a file), `rehearsal` (a series folder), `who`, `now`, and the seams of a test (`harnessFiles`, `smoke`, `gated`). -> `{ exit, lines }`.
+ * The tool. `options`: `repo` (the checkout, default this one), `tag`, `home`, `amendments` (a file), `rehearsal` (a series folder), `who`, `now`, and the seams of a test (`harnessFiles`, `smoke`, `gated`, `rulesSha256`). -> `{ exit, lines }`.
  */
-export async function pilotVerdicts({ series, ...options }) {
+export const pilotVerdicts = args => guarded(TOOL, () => runTool(args));
+
+/** The series' own top files, which a tool reads before anything else. */
+const TOP_FILES = Object.freeze(['explore-series.json', 'inputs.json', 'run-map.json', 'ledger.ndjson', 'aliases.json']);
+
+/** The series' own files first (a link is refused before anything is read), then the series itself: `ok(loaded)` | `fail`. */
+function loadChecked(series) {
+  const linked = linkProblem({ root: series, rels: TOP_FILES });
+  return linked === null ? loadStageSeries(series) : { ok: false, reason: linked };
+}
+
+async function runTool({ series, ...options }) {
   const { repo = REPO, tag = PREREG_TAG } = options;
-  const prepared = await prepare({ repo, root: options.root, tag, amendments: options.amendments, harnessFiles: options.harnessFiles });
-  if (!prepared.ok) return refusal(prepared.reason);
-  const loaded = loadStageSeries(series);
-  if (!loaded.ok) return refusal(loaded.reason);
-  const table = await pilotTable({ series, loaded: loaded.value, prepared: prepared.value, options: { home: os.homedir(), ...options, repo } });
-  if (!table.ok) return refusal(table.reason);
-  return finish({ series, loaded: loaded.value, prepared: prepared.value, table: { ...table.value, tagReads: prepared.value.data.tagReads }, options: { ...options, repo } });
+  const run = prepared => andThen(loadChecked(series), loaded => andThen(pilotTable({ series, loaded, prepared, options: { home: os.homedir(), ...options, repo } }), table => finish({ series, loaded, prepared, table: { ...table, tagReads: prepared.data.tagReads }, options: { ...options, repo } })));
+  const out = await andThen(prepare({ repo, root: options.root, tag, amendments: options.amendments, harnessFiles: options.harnessFiles, rulesSha256: options.rulesSha256 }), run);
+  return out.ok === false ? refusal(out.reason) : out;
 }
 
 /** The decision, the artefact and the print. */

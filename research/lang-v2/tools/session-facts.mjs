@@ -28,6 +28,22 @@ export function missingSessions({ state, entries }) {
   return { twins, pilot: tasks.filter(t => !entries.pilot.some(s => s.task === t.task && s.stack === t.stack)).map(t => `the pilot session of task ${t.task} in ${t.stack} has no session in the run-map`) };
 }
 
+/** The sentence for the first line of a sampler file that is not JSON, or null: a line that does not parse is a refusal naming the file and the line, never dropped. */
+function badLine(file, rel) {
+  if (!existsSync(file)) return null;
+  const lines = readFileSync(file, 'utf8').split('\n');
+  const at = lines.findIndex(l => l.trim() !== '' && !parses(l));
+  return at < 0 ? null : `${rel} line ${at + 1} is not JSON: the sampler's samples are read whole or not at all`;
+}
+
+const parses = line => { try { JSON.parse(line); return true; } catch { return false; } };
+
+/** The sentence refusing a malformed line in the sampler files the sessions are cut from (`pairs/p<pair>-cpu.ndjson`), or null. */
+export function samplerProblem({ series, entries }) {
+  const pairs = [...new Set([...entries.twinAttempts, ...entries.pilotAttempts].map(e => e.pair))].sort();
+  return pairs.map(pair => badLine(path.join(series, 'pairs', `p${pair}-cpu.ndjson`), `pairs/p${pair}-cpu.ndjson`)).find(p => p !== null) ?? null;
+}
+
 const ndjson = file => (existsSync(file) ? readFileSync(file, 'utf8').split('\n').filter(Boolean).flatMap(l => { try { return [JSON.parse(l)]; } catch { return []; } }) : []);
 
 /** The sampler's samples inside one session's window (`meta.startedAt` to `meta.exitedAt`; `endedAt` for a meta without it). */

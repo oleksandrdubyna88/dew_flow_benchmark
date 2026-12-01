@@ -2,7 +2,7 @@
 // facts of `pilot-context.mjs` and v1's vocabulary (`aa-check.mjs`): a check is `holds`, `refuted` or `unknown`, and a row is the worst of its checks. v1's own G-12 cannot be called: it reads a session that cannot be read as no evidence,
 // and the rules file says that is NO GO.
 import { appliesToSeries } from '../../../spikes/minigit-bench/lib/amendments.mjs';
-import { combine, holds, latestOf, leaf, lineFor, refuted, unknown } from '../../../spikes/minigit-bench/lib/aa-check.mjs';
+import { combine, holds, latestOf, leaf, refuted, unknown } from '../../../spikes/minigit-bench/lib/aa-check.mjs';
 
 const HEX12 = /(?<![0-9a-f])[0-9a-f]{12}(?![0-9a-f])/g;
 const named = f => `${f.rid} (attempt ${f.entry.attempt})`;
@@ -22,30 +22,35 @@ const evidenceProblems = ({ line, identity }) => [
   ...((line.evidence.match(HEX12) ?? []).includes(identity) ? [] : [`it does not name the series' harness identity ${identity}`]),
 ];
 
-/** The replacing evidence of a G-12 nobody exercised: the latest dated G-12 `holds` line that names P-6 and the harness identity the series is at. `{ replacing }` or `{ replacing: null, why }`. */
+/** The replacing evidence of a G-12 nobody exercised: the latest dated G-12 `holds` line that names P-6 and the SERIES' harness identity (the 12 hex of its manifest identity; never an instrument line's). `{ replacing }` or `{ replacing: null, why }`. */
 function capEvidence(ctx) {
   const line = latestOf(ctx.amendments.verdicts.filter(v => v.g === 'G-12' && v.verdict === 'holds'));
   if (line === undefined) return { replacing: null, why: 'no dated G-12 holds line' };
-  const identity = latestOf(ctx.amendments.instrument)?.identity ?? ctx.map.harnessIdentity?.slice(0, 12);
+  const identity = ctx.map.harnessIdentity?.slice(0, 12);
   const problems = evidenceProblems({ line, identity });
   return problems.length === 0 ? { replacing: `dated G-12 line for ${line.rid}: ${line.evidence}` } : { replacing: null, why: `the latest dated G-12 line (${line.date}) is no evidence: ${problems.join(' and ')}` };
 }
 
 const g12Base = { id: 'G-12', title: 'the cap stops a session that reaches it at settled spend >= the cap', stopIfRefuted: true, replacing: null };
 
-/** The attempts G-12 sorts: `{ cap, atCap, failed, unread }`. */
+/** The dated G-12 `refuted` lines of this series: each refutes the row, whatever later line exists (no "latest line wins": a P-6 line must not mask a refutation). */
+const refutedLines = ctx => ctx.amendments.verdicts.filter(v => v.g === 'G-12' && v.verdict === 'refuted' && appliesToSeries(v, ctx.series));
+
+/** The attempts G-12 sorts: `{ cap, atCap, failed, hand, unread }`. */
 function g12Facts(ctx) {
   const cap = ctx.map.caps.capUsd;
   const attempts = [...ctx.aa, ...ctx.pilot];
   const atCap = attempts.filter(f => readable(f) && reached(f, cap));
-  const hand = attempts.filter(f => lineFor(ctx, 'G-12', f.rid)?.verdict === 'refuted');
-  return { cap, atCap, failed: [...new Set([...atCap.filter(f => !stopped(f, cap)), ...hand])], unread: attempts.filter(f => !readable(f)) };
+  return { cap, atCap, failed: atCap.filter(f => !stopped(f, cap)), hand: refutedLines(ctx), unread: attempts.filter(f => !readable(f)) };
 }
 
+const refutedText = ({ cap, failed, hand }) => [
+  ...(failed.length > 0 ? [`the cap ${usd(cap)} did not stop ${failed.map(named).join(', ')} (class and settled spend)`] : []),
+  ...(hand.length > 0 ? [`a dated G-12 refuted line (${hand.map(l => `${l.date} ${l.rid}`).join(', ')})`] : []),
+].join('; ');
+
 /** The verdict of the attempts that are evidence, or null when there is none (a refusal outranks an unread attempt, which outranks a hold). */
-const g12Verdict = ({ cap, atCap, failed, unread }) => (failed.length > 0
-  ? { verdict: 'refuted', observed: `the cap ${usd(cap)} did not stop ${failed.map(named).join(', ')} (class and settled spend, or a dated refuted line)` }
-  : g12Unread({ cap, atCap, unread }));
+const g12Verdict = facts => (facts.failed.length + facts.hand.length > 0 ? { verdict: 'refuted', observed: refutedText(facts) } : g12Unread(facts));
 
 const g12Unread = ({ cap, atCap, unread }) => (unread.length > 0
   ? { verdict: 'not exercised', observed: `cannot tell whether ${unread.map(named).join(', ')} reached the cap ${usd(cap)}: its stop-rule figure or class cannot be read` }
@@ -84,12 +89,20 @@ export const g16Row = ctx => ({ id: 'G-16', title: 'the three drivers by hand: t
 
 // ---- G-18 -----------------------------------------------------------------------------------------------------------------
 
-/** The quiet gaps of a session (ms): from `meta.startedAt` to the first stamped line and between consecutive lines, or null when the stream or the start cannot be read. */
+/** The largest of a list without spreading it into a call (a stream of 150,000 lines is more than a call takes). */
+export const maxOf = list => list.reduce((largest, x) => (x > largest ? x : largest), -Infinity);
+
+const gapsReadable = ({ start, end, times }) => ![start, end].some(Number.isNaN) && times.length > 0 && times.every(t => typeof t === 'number') && end >= times.at(-1);
+
+/**
+ * The quiet gaps of a session (ms): from `meta.startedAt` to the first stamped line, between consecutive lines and from the last line to the session's end (`meta.endedAt`); or null when the stream, the start or the end cannot be read, or
+ * the end is before the last line (a silent tail is a gap, and an end that cannot be read leaves the longest gap unknown).
+ */
 export function quietGapsOf(f) {
-  const start = Date.parse(f.loaded?.meta?.startedAt);
-  const times = (f.loaded?.stamped ?? []).map(l => l.t);
-  if (Number.isNaN(start) || times.length === 0 || !times.every(t => typeof t === 'number')) return null;
-  const marks = [start, ...times.toSorted((a, b) => a - b)];
+  const [start, end] = [Date.parse(f.loaded?.meta?.startedAt), Date.parse(f.loaded?.meta?.endedAt)];
+  const times = (f.loaded?.stamped ?? []).map(l => l.t).toSorted((a, b) => a - b);
+  if (!gapsReadable({ start, end, times })) return null;
+  const marks = [start, ...times, end];
   return marks.slice(1).map((t, i) => t - marks[i]);
 }
 
@@ -107,7 +120,7 @@ function crossCheckOf(ctx, task) {
 
 /** The figures the wall-and-stall print and G-18 read, over the six sessions of the last attempts: `{ gaps, walls, longestGap, longestWall, crossChecks, stallMs, capUsd }`. */
 export function pilotFigures({ ctx, state, stallMs }) {
-  const gaps = figuresFrom(ctx, f => { const g = quietGapsOf(f); return g === null ? undefined : Math.max(...g); });
+  const gaps = figuresFrom(ctx, f => { const g = quietGapsOf(f); return g === null ? undefined : maxOf(g); });
   const walls = figuresFrom(ctx, f => leaf(f.record, 'time', 'wallMs'));
   return { gaps, walls, longestGap: maxBy(gaps), longestWall: maxBy(walls), crossChecks: { daemon: crossCheckOf(ctx, state.pilot.daemon), web: crossCheckOf(ctx, state.pilot.web) }, stallMs, capUsd: ctx.map.caps.capUsd };
 }

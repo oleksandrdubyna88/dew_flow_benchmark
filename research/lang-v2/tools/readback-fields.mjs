@@ -13,7 +13,7 @@ const sameValue = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const row = (what, stored, expected) => ({ what, stored, expected, same: sameValue(stored, expected) });
 const rowsOf = list => list.map(([what, stored, expected]) => row(what, stored, expected));
 const fileHash = file => { try { return sha256(readFileSync(file)); } catch { return `unreadable (${file})`; } };
-const after = (argv, flag) => argv[argv.indexOf(flag) + 1];
+const after = (argv, flag) => (argv.includes(flag) ? argv[argv.indexOf(flag) + 1] : undefined);
 
 /** The extra and the absent entries of two lists, as sorted lists. */
 const setDifference = (stored, expected) => ({ extra: stored.filter(k => !expected.includes(k)).sort(), absent: expected.filter(k => !stored.includes(k)).sort() });
@@ -73,11 +73,14 @@ export function cacheField({ session, inputs }) {
 
 const entryKey = e => JSON.stringify(e);
 
+const LISTED_DIFFERENCES = 5;
+
 export function packagesField({ session, inputs }) {
-  const stored = session.facts.cache.packages.value.map(entryKey);
-  const expected = [...inputs.snapshots.csharp.packages, ...inputs.snapshots.node.packages].map(entryKey);
-  const positions = Array.from({ length: Math.max(stored.length, expected.length) }, (_, i) => i).filter(i => stored[i] !== expected[i]);
-  return [row('entries of the stored package list that are extra, absent or different from csharp.packages followed by node.packages', { count: positions.length, listed: stored.length }, { count: 0, listed: expected.length })];
+  const stored = session.facts.cache.packages.value;
+  const expected = [...inputs.snapshots.csharp.packages, ...inputs.snapshots.node.packages];
+  const positions = Array.from({ length: Math.max(stored.length, expected.length) }, (_, i) => i).filter(i => entryKey(stored[i]) !== entryKey(expected[i]));
+  const named = positions.slice(0, LISTED_DIFFERENCES).map(at => ({ at, stored: stored[at] ?? null, registered: expected[at] ?? null }));
+  return [row('entries of the stored package list that are extra, absent or different from csharp.packages followed by node.packages (the first five, by position)', { count: positions.length, listed: stored.length, differing: named }, { count: 0, listed: expected.length, differing: [] })];
 }
 
 // ---- the agent box's environment keys ---------------------------------------------------------------------------------------

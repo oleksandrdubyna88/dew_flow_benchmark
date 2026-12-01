@@ -1,10 +1,11 @@
 // The fixtures of the tools' tests (F3.S2, PR 7): a git repository with the registered files at a tag, and a Stage 1 series in a temp home with the six sessions of the pilot, each laid out as the frozen harness lays it out. Nothing private is
 // read: the registered rules and registry are the repository's own public files (the tag's blobs equal them), every session is synthetic. Every dated line of the amendments is built here, one function per kind.
 import '../../../../spikes/minigit-bench/test/fake-home.mjs';
-import { spawnSync } from 'node:child_process';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { tmpDir } from '../../../../spikes/minigit-bench/test/helpers.mjs';
+import { git as runGit } from '../../../../spikes/lang-explore/lib/leak-git.mjs';
 import { REPO } from '../../../../spikes/lang-explore/lib/paths.mjs';
 import { REQUIRED_PATHS, SCORED_PATHS, STAGE_PATHS } from '../../../../spikes/lang-explore/lib/records.mjs';
 
@@ -27,7 +28,12 @@ export const REGISTERED = Object.freeze({
 });
 
 const GIT = ['-c', 'user.name=t', '-c', 'user.email=t@example.test', '-c', 'commit.gpgsign=false', '-c', 'tag.gpgsign=false'];
-export const git = (cwd, args) => { const r = spawnSync('git', [...GIT, ...args], { cwd, encoding: 'utf8' }); if (r.status !== 0) throw new Error(`git ${args.join(' ')}: ${r.stderr}`); return r.stdout.trim(); };
+/** One git command with the repository's bounded launcher (a timeout and a kill of the process group): the trimmed output, or a throw naming the command. */
+export async function git(cwd, args) {
+  const r = await runGit(cwd, [...GIT, ...args]);
+  if (!r.ok || r.value.code !== 0) throw new Error(`git ${args.join(' ')}: ${r.ok ? r.value.stderr : r.reason}`);
+  return r.value.stdout.trim();
+}
 
 /** Write `files` (`{ path: text }`) under `root`. */
 export function writeFiles(root, files) {
@@ -37,16 +43,31 @@ export function writeFiles(root, files) {
   }
 }
 
-/** A repository whose one commit holds `files` and is tagged `TAG`. `over` replaces or adds files (a value `null` leaves the file out). -> `{ repo, tag, commit }`. */
-export function fixtureRepo({ files = REGISTERED, over = {}, tag = TAG } = {}) {
-  const repo = tmpDir('lv2-repo');
-  const all = Object.fromEntries(Object.entries({ ...files, ...over }).filter(([, text]) => text !== null));
-  git(repo, ['init', '-q']);
+const templates = new Map();
+
+/** Make a repository whose one commit holds `all` and is tagged `tag`, in a folder of its own. */
+async function buildRepo({ all, tag }) {
+  const repo = tmpDir('lv2-repo-template');
+  await git(repo, ['init', '-q']);
   writeFiles(repo, all);
-  git(repo, ['add', '-A']);
-  git(repo, ['commit', '-q', '-m', 'registered']);
-  git(repo, ['tag', tag]);
-  return { repo, tag, commit: git(repo, ['rev-parse', 'HEAD']) };
+  await git(repo, ['add', '-A']);
+  await git(repo, ['commit', '-q', '-m', 'registered']);
+  await git(repo, ['tag', tag]);
+  return { repo, commit: await git(repo, ['rev-parse', 'HEAD']) };
+}
+
+/**
+ * A repository whose one commit holds `files` and is tagged `TAG`. `over` replaces or adds files (a value `null` leaves the file out). The repository for one set of files is made once per process and copied for each caller, so a test
+ * may change its working tree freely. -> `{ repo, tag, commit }`.
+ */
+export async function fixtureRepo({ files = REGISTERED, over = {}, tag = TAG } = {}) {
+  const all = Object.fromEntries(Object.entries({ ...files, ...over }).filter(([, text]) => text !== null));
+  const key = createHash('sha256').update(JSON.stringify([all, tag])).digest('hex');
+  if (!templates.has(key)) templates.set(key, buildRepo({ all, tag }));
+  const template = await templates.get(key);
+  const repo = tmpDir('lv2-repo');
+  cpSync(template.repo, repo, { recursive: true });
+  return { repo, tag, commit: template.commit };
 }
 
 // ---- the dated lines --------------------------------------------------------------------------------------------------------
@@ -85,12 +106,13 @@ export function goodRecord(over = {}) {
 const lines = items => `${items.map(i => JSON.stringify(i)).join('\n')}\n`;
 
 /** One session's folder, as the frozen harness lays it out (only what the tools read). `at` is the session's start in ms; `quietGapMs` the longest gap of its stamped stream. */
-function writeSession({ series, session, at, record, quietGapMs }) {
+function writeSession({ series, session, at, record, quietGapMs, tailMs, withEnd }) {
   const dir = path.join(series, 's', session.rid);
   const [start, end] = [at, at + 12000];
+  const lastLine = start + quietGapMs + 500;
   writeFiles(dir, {
     'record.json': `${JSON.stringify(record, null, 2)}\n`,
-    'meta.json': `${JSON.stringify({ rid: session.rid, startedAt: new Date(start).toISOString(), exitedAt: new Date(end).toISOString(), samplers: { realInCmdline: 0, realInEnviron: 0 } })}\n`,
+    'meta.json': `${JSON.stringify({ rid: session.rid, startedAt: new Date(start).toISOString(), exitedAt: new Date(end).toISOString(), ...(withEnd ? { endedAt: new Date(lastLine + tailMs).toISOString() } : {}), samplers: { realInCmdline: 0, realInEnviron: 0 } })}\n`,
     'readback.json': '{ "ok": true }\n', 'stream.ndjson': lines([{ type: 'system' }, { type: 'result' }]), 'otel/otel-raw.ndjson': lines([{ n: 1 }]), 'broker.ndjson': lines([{ n: 1 }]), 'box/out/audit.ndjson': lines([{ n: 1 }]),
     'transcripts/t.jsonl': lines([{ type: 'user' }]), 'score/score.json': '{}\n',
     'stream.stamped.ndjson': lines([{ t: start + quietGapMs, line: '{}' }, { t: start + quietGapMs + 500, line: '{}' }]),
@@ -101,11 +123,11 @@ function writeSession({ series, session, at, record, quietGapMs }) {
 /**
  * The series of the pilot in `home` (`~/rsd/lang-v2/explore/x-20261201-aaaa`) with its six sessions. `records` replaces a session's record by rid (`(rid) => record`), `quietGapMs` is the longest gap of each stamped stream. -> `{ series, explore, sessions }`.
  */
-export function fixtureSeries({ home, records = () => goodRecord(), quietGapMs = 3000, harness = HARNESS, state = {}, sessions = SESSIONS } = {}) {
+export function fixtureSeries({ home, records = () => goodRecord(), quietGapMs = 3000, tailMs = 500, withEnd = true, harness = HARNESS, state = {}, sessions = SESSIONS } = {}) {
   const explore = path.join(home, 'rsd', 'lang-v2', 'explore');
   const series = path.join(explore, 'x-20261201-aaaa');
   const map = Object.fromEntries(sessions.map(s => [s.rid, { rid: s.rid, pair: 0, stack: s.stack, phase: 'v1', attempt: s.attempt ?? 1, kind: s.kind, label: 'paired', mask: s.mask, task: s.task, round: null, arm: 'bare', status: 'scored', class: 'completed', data: false, ...(s.twin ? { twin: s.twin } : {}) }]));
-  const samples = sessions.flatMap((s, i) => writeSession({ series, session: s, at: T0 + i * 100000, record: records(s.rid), quietGapMs }));
+  const samples = sessions.flatMap((s, i) => writeSession({ series, session: s, at: T0 + i * 100000, record: records(s.rid), quietGapMs, tailMs, withEnd }));
   writeFiles(series, {
     'explore-series.json': `${JSON.stringify({ seriesId: 'x-20261201-aaaa', stage: 1, arm: 'bare', tasks: ['04', '05', '06', '07', '08', '10'], rounds: 5, preregTag: TAG, preregCommit: 'c', seedSha256: 'd'.repeat(64), pilot: { aa: { task: '05', stack: 'node' }, daemon: '10', web: '04' }, ...state })}\n`,
     'inputs.json': `${JSON.stringify({ stage: 1, arm: 'bare', harnessIdentity: harness, tasks: {} })}\n`,
@@ -137,12 +159,24 @@ export function nest(flat) {
   return Object.entries(flat).reduce((tree, [dotted, value]) => put(tree, dotted.split('.'), value), {});
 }
 
-/** The private package records G-17 reads: one per task, every witness caught, with the count the registry holds. */
-export function writePackageRecords({ home, packages = JSON.parse(REGISTERED['spikes/lang-explore/inputs/packages.json']), over = {} }) {
+/** The registry's fields a package record was written from (`package-registry.mjs`): the material's hashes and counts, the memory value, the verdicts, the load, the pins and the gate. */
+const recordOf = (entry, witnesses) => ({
+  run: '20261118T102209Z-78656cf2', material: Object.fromEntries(['specSha256', 'formatSha256', 'heldoutTreeSha256', 'manifestSha256', 'refsTreeSha256', 'witnessesTreeSha256', 'twinsTreeSha256', 'counts'].map(k => [k, entry[k]])),
+  memoryBytes: entry.memoryBytes, referenceVerdicts: entry.referenceVerdicts, load: entry.load, pins: entry.pins, gate: entry.gate, items: { witnesses },
+});
+
+/**
+ * The private package records G-17 reads: for each task the run the registry row was written from (every field the row copies equals the record's) and a NEWER complete run that differs, which a reader taking "the newest" would read.
+ * `over` replaces the witnesses of the registered run by task; `decoy` is what the newer run says.
+ */
+export function writePackageRecords({ home, packages = JSON.parse(REGISTERED['spikes/lang-explore/inputs/packages.json']), over = {}, onlyDecoy = false, extraMatching = false }) {
   for (const [task, entry] of Object.entries(packages)) {
     const n = entry.counts.witnesses;
-    const record = { items: { witnesses: { ok: true, witnesses: n, caught: n, notCaught: [], ...(over[task] ?? {}) } } };
-    writeFiles(path.join(home, 'rsd', 'lang-v2', 'explore', `package-${task}`, '20261118T102209Z-78656cf2'), { 'record.json': `${JSON.stringify(record)}\n` });
+    const root = path.join(home, 'rsd', 'lang-v2', 'explore', `package-${task}`);
+    const registered = recordOf(entry, { ok: true, witnesses: n, caught: n, notCaught: [], ...(over[task] ?? {}) });
+    if (!onlyDecoy) writeFiles(path.join(root, registered.run), { 'record.json': `${JSON.stringify(registered)}\n` });
+    if (extraMatching) writeFiles(path.join(root, '20261119T000000Z-aaaaaaaa'), { 'record.json': `${JSON.stringify({ ...registered, run: '20261119T000000Z-aaaaaaaa' })}\n` });
+    writeFiles(path.join(root, '20261201T000000Z-ffffffff'), { 'record.json': `${JSON.stringify({ ...recordOf({ ...entry, memoryBytes: 1 }, { ok: true, witnesses: n, caught: n - 1, notCaught: ['x'] }), run: '20261201T000000Z-ffffffff' })}\n` });
   }
 }
 
@@ -163,11 +197,11 @@ export function amendmentsFile(text) {
 }
 
 /** The whole GO fixture: home, repository at the tag, the pilot's series, the rehearsal beside it, the package records and the amendments file. `tweak` hooks change the parts before they are written. */
-export function goFixture({ records, quietGapMs, repoOver, rehearsalOver, extra, packagesOver, noRehearsal = false, sessions } = {}) {
+export async function goFixture({ records, quietGapMs, tailMs, withEnd, repoOver, rehearsalOver, extra, packagesOver, noRehearsal = false, sessions, onlyDecoy, extraMatching } = {}) {
   const home = tmpDir('lv2-home');
-  const registered = fixtureRepo({ over: repoOver });
-  const built = fixtureSeries({ home, records, quietGapMs, sessions });
+  const registered = await fixtureRepo({ over: repoOver });
+  const built = fixtureSeries({ home, records, quietGapMs, tailMs, withEnd, sessions });
   if (!noRehearsal) fixtureRehearsal({ explore: built.explore, over: rehearsalOver });
-  writePackageRecords({ home, over: packagesOver });
+  writePackageRecords({ home, over: packagesOver, onlyDecoy, extraMatching });
   return { home, ...registered, ...built, amendments: amendmentsFile(goAmendments({ extra, sessions: built.sessions })), options: { home, repo: registered.repo, tag: registered.tag, harnessFiles: [], smoke: () => null, gated: () => Object.fromEntries(['04', '05', '06', '07', '08', '10'].map(t => [t, []])), now: () => new Date('2026-12-03T09:00:00Z'), who: 'the team lead' } };
 }
