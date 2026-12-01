@@ -1797,6 +1797,67 @@ M20 was not red at first: no test gave a replacing line without P-6. The test wa
 
 **Not covered here, and why.** The real A/A and pilot sessions (step P is the owner's go); the read-back on a real launch (the first real slot); the CPU affinity of a real pass (the fixture lays out the files, a test cannot observe a kernel mask).
 
+### PR 7 review fixes (2026-12-01, same branch; a coai code round and an independent Opus review, every finding accepted by the team lead; commit `5398bc4f`, tools and tests only)
+
+Same method, and this time the tests were written first against the code of `ecc80a57`, so the RED below is on real code, not on skeletons. A convention-only change has no red test: the fixture's git launcher is now the repository's bounded one (`leak-git.mjs` `git`: a timeout and a kill of the process group, item 16), and the fixture repository for one set of files is made once per process and copied (the suite went from 14.9 s to 26 s with the bounded launcher, and to 26 s again after the copy; each test copies a template, it never builds a repository). The decoy "newest" package run that the fixture now lays beside the registered one turns the tests that expect G-17 to hold red on the old code; that is item 14's own RED.
+
+**RED** (3 files, 54 tests: 31 fail on the code of `ecc80a57`, 23 pass; the first line of each message, abridged):
+
+```
+✖ G_4_shows_what_it_read_when_the_smoke_fixture_replaces_...            (the print has no twins' statuses, no tag commit, no sentence)
+✖ A_twin_without_time_children_or_a_T3_or_T4_status_is_not_exercised_for_G_4_and_NO_GO   time.children (exit 0, not 2: v1's g4 read a missing count as 0)
+✖ A_dated_refuted_G_12_line_refutes_whatever_later_line_exists_and_is_a_STOP   a later holds line for the same session: (VERDICT: not STOP)
+✖ A_missing_broker_or_envelope_total_makes_G_5_not_exercised_...        brokerUsd: 0 !== 2
+✖ The_G_12_replacing_evidence_names_the_series_harness_identity_...      no match for `does not name the series' harness identity 16843ca7b224`
+✖ Alias_drift_of_the_one_twin_there_is_is_a_STOP_...                    the drift of the twin there is outranks the missing twin
+✖ A_rules_file_whose_bytes_are_not_the_registered_ones_is_a_refusal_naming_both_hashes (pilot and read-back)   Expected values to be strictly equal: 0 !== 4
+✖ The_quiet_gap_includes_the_silent_tail_to_the_end_time_...            no match for `its longest quiet gap 2800000 ms is not below the stall 2700000 ms`
+✖ The_longest_quiet_gap_of_a_stream_of_two_hundred_thousand_lines_...  RangeError: Maximum call stack size exceeded
+✖ A_package_record_is_the_run_the_registry_row_was_written_from_and_never_the_newest   a newer run that differs from the row is not read
+✖ A_malformed_line_of_the_samplers_file_is_a_refusal_naming_the_file_and_the_line   Expected values to be strictly equal: 1 !== 4 (exit 0)
+✖ A_linked_input_file_is_refused_before_it_is_read / A_linked_stored_file_is_refused_before_it_is_read   Expected values to be strictly equal
+✖ A_malformed_stored_file_is_a_refusal_with_a_sentence_and_never_a_stack_trace   TypeError: Cannot convert undefined or null to object
+✖ The_amendable_inputs_are_read_in_force_at_the_checkout_and_the_artefact_names_that_source   the stall of the checkout's explore.json is in force, the tag's is not read
+✖ A_sub_field_the_comparison_reads_and_does_not_find_is_a_refusal_naming_it_and_never_a_differs_row   a flag of the argv: (a row prints, no refusal)
+✖ A_series_named_by_a_relative_or_a_linked_path_is_compared_as_its_real_path   the session's own binds are not strays when the path is relative
+✖ A_completed_pass_file_that_cannot_be_read_is_a_refusal_naming_it_and_never_no_completed_pass   Expected values to be strictly equal
+✖ A_read_back_names_the_entries_of_the_package_list_...                 the position and the stored entry
+✖ A_read_back_reads_the_amendable_inputs_in_force_at_the_checkout_...   explore.json of the checkout is in force
+... and the ten older tests that expect G-17 or a GO (decoy newest run), each red for item 14
+```
+
+**GREEN:** 80 of 80, none skipped (`pilot-verdicts.test.mjs` 31, `readback.test.mjs` 15, `boundary.test.mjs` 8, `code-shape.test.mjs` 26). The shape scan was kept clean for every new function (a function was split each time it counted over 4).
+
+**The old code back as one mutation per fix; RED each time, the fix restored, the suite green again** (M01 to M21 of the first take were run again on the fixed code, all red; M22 was replaced by M28):
+
+| # | The fix | The mutation | The test that went red, and its message |
+|---|---|---|---|
+| M23 | G-4: a twin that lacks a figure is `not exercised` | `lacksOf` returns nothing | `A_twin_without_time_children_...`: `time.children: a twin without it is NO GO although the smoke fixture is there: 0 !== 2` |
+| M24 | G-4: a failing B-T1 replaces nothing | `ctx.smoke.ok` no longer required | `G_4_shows_what_it_read_...`: `a recomputed B-T1 that fails is NO GO: 0 !== 2` |
+| M25 | G-12: no "latest line wins" | a later `holds` line hides the `refuted` one | `A_dated_refuted_G_12_line_refutes_...`: `a later holds line for the same session:` (the table shows the verdict is not STOP) |
+| M26 | G-5: a missing total is `not exercised` | the check removed | `A_missing_broker_or_envelope_total_...`: `brokerUsd: 0 !== 2` |
+| M27 | G-12 evidence names the series' identity | the latest instrument line's identity is required | `The_G_12_replacing_evidence_names_...`: `a line that names the latest instrument line's identity is no evidence: 0 !== 2` |
+| M28 | G-7 drift of the one twin is a STOP | `stopIfRefuted: false` | `Alias_drift_of_the_one_twin_there_is_...`: `the drift of the twin there is outranks the missing twin` |
+| M29 | the read-back refuses an absent sub-field | the sub-field check not run | `A_sub_field_the_comparison_reads_...`: `a flag of the argv:` (the print is there, no refusal) |
+| M30 | `--series` is a real path | `realpath` not taken | `A_series_named_by_a_relative_or_a_linked_path_...`: `the session's own binds are not strays when the path is relative` |
+| M31 | a pass file that cannot be read is named | `unreadable` is empty | `A_completed_pass_file_that_cannot_be_read_...`: `Expected values to be strictly equal: 0 !== 4` |
+| M32 | a malformed file is a refusal, not a stack | `guarded` rethrows | `A_malformed_stored_file_is_a_refusal_...`: `TypeError: Cannot convert undefined or null to object` |
+| M33 | amendable inputs are read in force | read in the working directory's checkout, not the tool's own | `A_row_or_a_rule_the_registered_file_leaves_open_...` and `The_amendable_inputs_are_read_in_force_...`: `the sampler's interval is not defaulted to a figure of v1's` |
+| M34 | the rules are bound to their sha256 | any bytes accepted | `A_rules_file_whose_bytes_are_not_the_registered_ones_...` (pilot and read-back): `0 !== 4` |
+| M35 | the silent tail is a gap | the end time left out | `The_quiet_gap_includes_the_silent_tail_...`: `a silent tail longer than the stall of 45 minutes is a gap: 0 !== 2` |
+| M36 | no spread into `Math.max` | `Math.max(...list)` | `The_longest_quiet_gap_of_a_stream_of_two_hundred_thousand_lines_...`: `RangeError: Maximum call stack size exceeded` |
+| M37 | G-17 reads the registered run | the newest run is read | `GO_needs_every_row_to_hold_...` and nine more: the GO fixture is NO GO (G-17 refuted by the decoy run) |
+| M38 | a malformed sampler line is a refusal | the line is not looked for | `A_malformed_line_of_the_samplers_file_...`: `Expected values to be strictly equal: 0 !== 4` (the first try, `null ?? x`, changed nothing and was not red; the mutation was corrected) |
+| M39 | a linked input is refused before it is read | `linkProblem` answers null | `A_linked_input_file_is_refused_before_it_is_read` and `A_linked_stored_file_...`: `0 !== 4` |
+| M40 | the package comparison names entries | only a count | `A_read_back_names_the_entries_...` and `A_read_back_value_that_differs_...`: `a package entry: the differing value is named beside the registered one` |
+
+**The item-6 runs again, on the final code** (`~/rsd/lang-v2/explore/r-20261120-69d1`; the earlier run's `derived/` files were removed by literal path first, and the new run left one artefact and its identical immutable copy, 19,087 bytes each; counts and classes only):
+
+- `pilot-verdicts.mjs --series <r-20261120-69d1>`: exit 2, `VERDICT: NO GO`, no STOP, no GO line. 17 rows: 2 hold (G-14 and G-17), 1 recorded (G-9), 1 refuted (G-7, fewer than two twins), 13 not exercised; 14 rows do not pass. `T3 rule: fallback-t2`. G-17 holds with the registry's own run named by content: for task 05 that is NOT the newest complete run, so the old "newest" reading read the wrong record there. The artefact names `checkout:` for `explore.json` and `quiet.json`, `tag:` for the manifest, the registry and the smoke fixture and the price file, and `home:` for the six package runs.
+- `readback.mjs --series <r-20261120-69d1> --pair 1`: exit 4, one line, a refusal: for each of the 2 sessions it lacks `launch.affinity` (stored as unknown) and the launch's read-back file. Nothing written. The message now reads `<rid> (<stack>) lacks: <field> (<why>); <field> (<why>)`.
+
+**The PR's own check:** `git diff --name-only origin/main...HEAD` lists 34 paths (31 under `research/lang-v2/tools/` in the code commits, and the three docs); none is under `spikes/`, `.agents/conventions` or any `STAGE_HARNESS_DIRS` folder, and none is a registered file. The Stage 1 harness identity at HEAD is `origin/main`'s (8708d4c8a6f6...), not the manifest's (16843ca7b224...), because of the rules-pin bump on `main` (#247) before this branch; this PR does not move it.
+
 ## Test leftovers — the C# helper, the start-of-run sweep, the audit, the container pass (E6)
 
 Every test that makes a folder outside its own process keeps the four promises of the leftovers rule: a name from one helper, an owner record, removal by its run, and collection by the next run when this one was killed. The tests of this repository get that from a helper in `tests/Bench.Tests/Leftovers/`. This section says what the helper is, what runs at the start and the end of a run, and what it does not cover.
