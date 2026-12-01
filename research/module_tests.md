@@ -1888,6 +1888,34 @@ The throw of the smoke (item 1) had a behaviour test already in the old fixture;
 
 **The item-6 runs again on the final code** (`r-20261120-69d1`; the previous run's `derived/` files were removed by literal path; the new run left one artefact and its identical immutable copy, 19,410 bytes each): `pilot-verdicts.mjs` exit 2, `VERDICT: NO GO`, no STOP, no GO line; 17 rows: 2 hold (G-14, G-17), 1 recorded (G-9), 1 refuted (G-7), 13 not exercised, 14 rows do not pass, `T3 rule: fallback-t2`; the artefact names `tag:` and `checkout:` (with `fields: caps.wallMs, caps.stallMs`) for `explore.json`. `readback.mjs --pair 1`: exit 4, the same refusal (2 sessions, 2 fields each). **The PR's own check:** 38 paths, 35 under `research/lang-v2/tools/` and the three docs; none under `spikes/`, `.agents/conventions` or a registered file.
 
+### PR 7 review fixes, round 3 (2026-12-01, same branch; three findings of the coai code round, accepted by the team lead; tools and tests only)
+
+Same method: tests first, RED on the code of `5398bc4f` plus round 2 (the sources of the three fixes put back from `HEAD`, the new tests kept), the fix, GREEN, the old code back as one mutation per fix, RED again, the fix restored. The work was done in a second worktree of the same commit while the team lead's whole-suite run held the first one.
+
+**RED** (2 files, 55 tests: 6 fail, 49 pass; the first line of each message):
+
+```
+✖ A_malformed_stored_file_is_a_refusal_with_a_sentence_and_never_a_stack_trace            no match for `pilot-verdicts refuses: ... dmn000: record.json time.partition lacks categories` (the old text named the exception)
+✖ An_unexpected_error_is_logged_with_the_exception_first_and_rethrown_never_reported_as_a_malformed_file   Missing expected rejection: the error goes on, the command ends non-zero
+✖ An_unexpected_error_in_the_read_back_is_logged_and_rethrown_never_reported_as_a_malformed_file          Missing expected rejection.
+✖ A_registry_row_that_carries_a_field_the_record_matcher_does_not_know_is_refused_naming_it   Expected values to be strictly equal: 0 !== 2
+✖ A_bind_that_is_a_link_out_of_the_session_folder_is_a_stray_and_a_host_that_cannot_be_resolved_is_a_refusal   a bind spelled inside the folder that points outside is a stray
+```
+
+(The test of the bind folders first failed on a missing import in the test itself; fixed before the red was taken.)
+
+**GREEN:** 90 of 90, none skipped. The fixture now creates every bind host as a real folder, since the read-back resolves each.
+
+| # | The fix | The mutation | The test that went red, and its message |
+|---|---|---|---|
+| M46 | an unexpected exception is rethrown | it is reported as "a malformed file" | both `An_unexpected_error_...` tests: `Missing expected rejection: the error goes on, the command ends non-zero` |
+| M47 | a malformed partition is a value at its source | the shape check removed | `A_malformed_stored_file_is_a_refusal_...`: `TypeError: Cannot convert undefined or null to object` (the rule threw, nothing caught it) |
+| M48 | an unknown registry field is refused | ignored | `A_registry_row_that_carries_a_field_...`: `Expected values to be strictly equal: 0 !== 2` |
+| M49 | bind containment by real path | by the spelling | `A_bind_that_is_a_link_out_of_the_session_folder_...`: `a bind spelled inside the folder that points outside is a stray` |
+| M50 | an unresolvable bind host is a refusal | it passes | the same test: `Expected values to be strictly equal: 0 !== 4` |
+
+**The item-6 runs again on the final code** (`r-20261120-69d1`; the previous run's `derived/` files removed by literal path; one artefact and its identical immutable copy, 19,410 bytes each): `pilot-verdicts.mjs` exit 2, `VERDICT: NO GO`, no STOP, no GO line, 17 rows (2 hold, 1 recorded, 1 refuted, 13 not exercised), 14 rows do not pass, `T3 rule: fallback-t2`; `readback.mjs --pair 1` exit 4, the same refusal (2 sessions, 2 fields each). **The PR's own check:** 38 paths, 35 under `research/lang-v2/tools/` and the three docs (no new file in this round); none under `spikes/`, `.agents/conventions` or a registered file.
+
 ## Test leftovers — the C# helper, the start-of-run sweep, the audit, the container pass (E6)
 
 Every test that makes a folder outside its own process keeps the four promises of the leftovers rule: a name from one helper, an owner record, removal by its run, and collection by the next run when this one was killed. The tests of this repository get that from a helper in `tests/Bench.Tests/Leftovers/`. This section says what the helper is, what runs at the start and the end of a run, and what it does not cover.
