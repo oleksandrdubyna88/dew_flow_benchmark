@@ -1,4 +1,4 @@
-// The amendable inputs, read IN FORCE (F3.S2, PR 7 review): `quiet.json`, the two cap fields of `explore.json`, `package-flags.json` and `crosscheck-policy.json` may change after the tag by one dated line each, and `stage-sync` carries that to the
+// The amendable inputs, read IN FORCE (F3.S2, PR 7 review): `quiet.json`, `package-flags.json` and `crosscheck-policy.json` (and the two cap fields of `explore.json`, which `explore-caps.mjs` takes from here and nothing else of that file) may change after the tag by one dated line each, and `stage-sync` carries that to the
 // series' branch; the tool reads them in the checkout it runs in (the series' branch head, whose blob equals origin/main's under the guard), never at the tag, and the artefact names that source (`checkout:<path>`). The rules and every other
 // registered file are read at the tag. A link is refused before it is read.
 import { lstatSync, readFileSync } from 'node:fs';

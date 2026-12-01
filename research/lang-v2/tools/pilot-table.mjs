@@ -6,7 +6,7 @@ import { g14Facts, g14Row, qualifies, rehearsalCandidates } from './pilot-g14.mj
 import { exploreRoot } from '../../../spikes/lang-explore/lib/paths.mjs';
 import { g17Problems, gatedFromTaskRepo, packageRuns } from './pilot-g17.mjs';
 import { fingerprintsOf, linkProblem } from './reads.mjs';
-import { pilotEntries, samplerProblem, sessionReadPaths } from './session-facts.mjs';
+import { pilotEntries, samplersOf, sessionReadPaths } from './session-facts.mjs';
 import { v1Rows, withMissing } from './pilot-rows.mjs';
 import { g12Row, g16Row, g18Row, pilotFigures } from './pilot-rows-own.mjs';
 import { smokeAtTag } from './smoke-at-tag.mjs';
@@ -63,11 +63,14 @@ const smokeReads = ({ smoke, repo }) => (smoke === null ? [] : [
   ...fingerprintsOf({ root: repo, rels: smoke.inForceRels ?? [] }).map(f => ({ ...f, path: `checkout:${f.path}` })),
 ]);
 
-/** The sentence refusing a link among a session's files, or a malformed line of the sampler's file, or null. */
-function seriesProblem({ series, loaded }) {
+/** What the series' sessions are read from: `{ problem }` for a link among a session's files or a malformed sampler line, else `{ samplers }` (each pair's file read once). */
+function seriesInputs({ series, loaded, readSampler }) {
   const entries = pilotEntries(loaded.map);
   const read = [...entries.twinAttempts, ...entries.pilotAttempts].map(entry => sessionReadPaths({ series, entry }));
-  return linkProblem({ root: series, rels: read.flatMap(r => [...r.files, ...r.folders]) }) ?? samplerProblem({ series, entries });
+  const linked = linkProblem({ root: series, rels: read.flatMap(r => [...r.files, ...r.folders]) });
+  if (linked !== null) return { problem: linked };
+  const samplers = samplersOf({ series, entries, read: readSampler });
+  return samplers.problem === null ? { samplers } : { problem: samplers.problem };
 }
 
 /** The rows in the rules file's order: `ok({ rows, figures, contexts, caps })` | `fail`. */
@@ -75,10 +78,10 @@ export async function pilotTable({ series, loaded, prepared, options }) {
   const { reader, rules, data, lines } = prepared;
   const caps = capsInForce({ lines, explore: data.explore });
   if (caps.problem !== undefined) return fail(caps.problem);
-  const unreadable = seriesProblem({ series, loaded });
-  if (unreadable !== null) return fail(unreadable);
+  const inputs = seriesInputs({ series, loaded, readSampler: options.readSampler });
+  if (inputs.problem !== undefined) return fail(inputs.problem);
   const smoke = await smokeOf({ reader, data, options });
-  const contexts = pilotContexts({ series, loaded, tagData: data, amendments: lines, smoke, tag: { name: reader.tag, commit: reader.commit } });
+  const contexts = pilotContexts({ series, loaded, tagData: data, amendments: lines, smoke, tag: { name: reader.tag, commit: reader.commit }, samplers: inputs.samplers });
   const figures = pilotFigures({ ctx: contexts.last, state: loaded.state, stallMs: caps.stallMs });
   const own = await registryRows({ series, loaded: { ...loaded, inputs: contexts.last.inputs }, data, rehearsal: options.rehearsal, options });
   if (!own.ok) return own;

@@ -169,11 +169,12 @@ const recordOf = (entry, witnesses) => ({
  * The private package records G-17 reads: for each task the run the registry row was written from (every field the row copies equals the record's) and a NEWER complete run that differs, which a reader taking "the newest" would read.
  * `over` replaces the witnesses of the registered run by task; `decoy` is what the newer run says.
  */
-export function writePackageRecords({ home, packages = JSON.parse(REGISTERED['spikes/lang-explore/inputs/packages.json']), over = {}, onlyDecoy = false, extraMatching = false }) {
+export function writePackageRecords({ home, packages = JSON.parse(REGISTERED['spikes/lang-explore/inputs/packages.json']), over = {}, onlyDecoy = false, extraMatching = false, materialOver = {} }) {
   for (const [task, entry] of Object.entries(packages)) {
     const n = entry.counts.witnesses;
     const root = path.join(home, 'rsd', 'lang-v2', 'explore', `package-${task}`);
-    const registered = recordOf(entry, { ok: true, witnesses: n, caught: n, notCaught: [], ...(over[task] ?? {}) });
+    const base = recordOf(entry, { ok: true, witnesses: n, caught: n, notCaught: [], ...(over[task] ?? {}) });
+    const registered = materialOver[task] === undefined ? base : { ...base, material: materialOver[task] };
     if (!onlyDecoy) writeFiles(path.join(root, registered.run), { 'record.json': `${JSON.stringify(registered)}\n` });
     if (extraMatching) writeFiles(path.join(root, '20261119T000000Z-aaaaaaaa'), { 'record.json': `${JSON.stringify({ ...registered, run: '20261119T000000Z-aaaaaaaa' })}\n` });
     writeFiles(path.join(root, '20261201T000000Z-ffffffff'), { 'record.json': `${JSON.stringify({ ...recordOf({ ...entry, memoryBytes: 1 }, { ok: true, witnesses: n, caught: n - 1, notCaught: ['x'] }), run: '20261201T000000Z-ffffffff' })}\n` });
@@ -197,11 +198,11 @@ export function amendmentsFile(text) {
 }
 
 /** The whole GO fixture: home, repository at the tag, the pilot's series, the rehearsal beside it, the package records and the amendments file. `tweak` hooks change the parts before they are written. */
-export async function goFixture({ records, quietGapMs, tailMs, withEnd, repoOver, rehearsalOver, extra, packagesOver, noRehearsal = false, sessions, onlyDecoy, extraMatching } = {}) {
+export async function goFixture({ records, quietGapMs, tailMs, withEnd, repoOver, rehearsalOver, extra, packagesOver, noRehearsal = false, sessions, onlyDecoy, extraMatching, materialOver } = {}) {
   const home = tmpDir('lv2-home');
   const registered = await fixtureRepo({ over: repoOver });
   const built = fixtureSeries({ home, records, quietGapMs, tailMs, withEnd, sessions });
   if (!noRehearsal) fixtureRehearsal({ explore: built.explore, over: rehearsalOver });
-  writePackageRecords({ home, over: packagesOver, onlyDecoy, extraMatching });
+  writePackageRecords({ home, over: packagesOver, onlyDecoy, extraMatching, materialOver });
   return { home, ...registered, ...built, amendments: amendmentsFile(goAmendments({ extra, sessions: built.sessions })), options: { home, repo: registered.repo, tag: registered.tag, harnessFiles: [], smoke: () => null, gated: () => Object.fromEntries(['04', '05', '06', '07', '08', '10'].map(t => [t, []])), now: () => new Date('2026-12-03T09:00:00Z'), who: 'the team lead' } };
 }

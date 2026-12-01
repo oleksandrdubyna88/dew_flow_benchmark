@@ -1,7 +1,7 @@
 // The eight fields of the read-back (F3.S2, PR 7; `pilot-rules.json`, `readback.fields`): what a session stored, beside what the registered inputs say, row by row. A row is `{ what, stored, expected, same }`; a field is refuted when one of its rows
 // differs (the rule's `difference`), and a field a session has no completed pass for says so and is not refuted alone. Each field function reads only what `readback-session.mjs` stored in the session object and the registered inputs at the tag.
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { affinityProblem } from '../../../spikes/lang-explore/lib/affinity.mjs';
 import { allowFor, heapKeys } from '../../../spikes/lang-bench/lib/exec-layer/env.mjs';
@@ -41,19 +41,28 @@ export function argvField({ session, inputs, home }) {
 
 // ---- the agent box's binds --------------------------------------------------------------------------------------------------
 
-const insideOwn = (host, own) => host === own || host.startsWith(`${own}/`);
-const placeholder = (text, own) => text.replaceAll(own, '<session folder>');
+/** Is `target` the folder `own` or below it, by path segments (`own/../other` and `ownx` are outside)? Both are resolved first; `own` is the real session folder. */
+function insideOwn(target, own) {
+  const rel = path.relative(own, path.resolve(target));
+  return rel === '' || (rel !== '..' && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel));
+}
+
+/** The path with the session's own folder written as one placeholder; a path outside it is as it was written. */
+const placeholder = (text, own) => (insideOwn(text, own) ? path.posix.join('<session folder>', path.relative(own, path.resolve(text))) : text);
 const pairKey = (p, own) => `${placeholder(p.host, own)} -> ${placeholder(p.box, own)}`;
 
 /** The folders a bind outside the session's own folder may be: the pinned CLI copy and the pinned toolchain folders. */
 const pinnedHosts = ({ inputs, home }) => [path.join(home, ...inputs.explore.cli.pathParts), ...Object.values(inputs.stacks.directories).map(dir => path.join(home, ...inputs.stacks.storeRoot, dir))];
 
+/** The real path of a folder, or the path as it is when it cannot be resolved (the session folder was read, so it is there). */
+const realOrSame = folder => { try { return realpathSync(folder); } catch { return folder; } };
+
 export function bindsField({ session, partner, inputs, home, series }) {
-  const own = path.join(series, 's', session.rid);
+  const own = realOrSame(path.join(series, 's', session.rid));
   const pairs = session.facts.agent.binds.value;
   const pinned = pinnedHosts({ inputs, home });
   const stray = pairs.filter(p => !insideOwn(p.host, own)).filter(p => p.host !== p.box || !pinned.includes(p.host)).map(p => pairKey(p, own));
-  const theirs = partner.facts.agent.binds.value.map(p => pairKey(p, path.join(series, 's', partner.rid)));
+  const theirs = partner.facts.agent.binds.value.map(p => pairKey(p, realOrSame(path.join(series, 's', partner.rid))));
   return [
     row('binds outside the session\'s own folder that are not the same path inside and the pinned CLI copy or a pinned toolchain folder', stray, []),
     differenceRow('the session\'s binds against its pair partner\'s, the session\'s own folder written as one placeholder', pairs.map(p => pairKey(p, own)), theirs),

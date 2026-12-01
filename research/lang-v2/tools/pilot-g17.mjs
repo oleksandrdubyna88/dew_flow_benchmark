@@ -91,7 +91,11 @@ const sortedKeys = x => Object.fromEntries(Object.entries(x).sort(([a], [b]) => 
 const canon = value => JSON.stringify(value, (_key, x) => (isPlain(x) ? sortedKeys(x) : x));
 
 /** The fields a registry row copies from the record of its package run (`package-registry.mjs`, `entryOf`): the material's hashes and counts, the memory value, the reference verdicts, the load, the pins and the gate. */
-const copiedFrom = (record, entry) => [...Object.keys(record.material ?? {}).map(k => [record.material[k], entry[k]]), ...['memoryBytes', 'referenceVerdicts', 'load', 'pins', 'gate'].map(k => [record[k], entry[k]])].every(([a, b]) => canon(a) === canon(b)) && record.material !== undefined;
+const MATERIAL_FIELDS = Object.freeze(['specSha256', 'formatSha256', 'heldoutTreeSha256', 'manifestSha256', 'refsTreeSha256', 'witnessesTreeSha256', 'twinsTreeSha256', 'counts']);
+const RECORD_FIELDS = Object.freeze(['memoryBytes', 'referenceVerdicts', 'load', 'pins', 'gate']);
+
+/** Every field the row copies must be there in the record and equal: an empty material, or one that lacks a field, matches nothing. */
+const copiedFrom = (record, entry) => [...MATERIAL_FIELDS.map(k => [record.material?.[k], entry[k]]), ...RECORD_FIELDS.map(k => [record[k], entry[k]])].every(([a, b]) => a !== undefined && canon(a) === canon(b));
 
 /** The complete runs of a task's package folder (`~/rsd/lang-v2/explore/package-NN/<run>/record.json`), oldest first: `[{ run, rel, record }]`. */
 function completeRuns({ home, task }) {

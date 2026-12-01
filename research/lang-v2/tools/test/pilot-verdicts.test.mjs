@@ -494,11 +494,63 @@ test('The_amendable_inputs_are_read_in_force_at_the_checkout_and_the_artefact_na
   assert.match(text(raised), /the stall in force: 3600000 ms/);
   const reads = JSON.parse(readFileSync(path.join(f.series, 'derived', 'pilot-verdicts.json'), 'utf8')).reads.map(r => r.path);
   assert.ok(reads.includes('checkout:spikes/lang-explore/inputs/explore.json') && reads.includes('checkout:spikes/minigit-bench/inputs/quiet.json'), reads.join(', '));
-  assert.ok(!reads.includes('tag:spikes/lang-explore/inputs/explore.json'), 'an amendable input is not read at the tag');
+  assert.ok(reads.includes('tag:spikes/lang-explore/inputs/explore.json'), 'explore.json is read at the tag as well: only its two caps come from the checkout');
   assert.ok(reads.includes('tag:spikes/lang-explore/inputs/prereg/manifest.json'), 'the other registered files still are');
   writeFileSync(path.join(f.repo, 'spikes/minigit-bench/inputs/quiet.json'), '{ "intervalMs": 1000 }\n');
   const quiet = await run(f);
   assert.match(rowText(quiet, 'G-11'), /G-11 +refuted/, 'the sampler interval of the checkout\'s quiet.json is in force');
   writeFileSync(path.join(f.repo, RULES), '{}');
   assert.equal((await run(f)).exit, 2, 'the rules are still read at the tag: an edited working copy changes nothing (the sampler interval above still refutes G-11)');
+});
+
+// ---- PR 7 review fixes, round 2 -------------------------------------------------------------------------------------------
+
+test('A_smoke_fixture_or_policy_that_cannot_be_loaded_is_a_value_that_says_so_and_replaces_nothing', async () => {
+  const f = await goFixture({ records: noChildrenRecord, repoOver: smokeFiles() });
+  writeFileSync(path.join(f.repo, 'spikes/lang-explore/inputs/prereg/crosscheck-policy.json'), '{ not json');
+  const result = await run(f, { smoke: undefined });
+  assert.equal(result.exit, 2);
+  assert.match(rowText(result, 'G-4'), /G-4 +not exercised/);
+  assert.match(rowText(result, 'G-4'), /the smoke fixture or the policy cannot be loaded \(/, 'the reason is in the row, not lost as a null');
+  assert.doesNotMatch(rowText(result, 'G-4'), /replacing evidence/);
+  assert.match(text(result), /T3 rule: fallback-t2/);
+});
+
+test('Only_the_two_caps_of_explore_json_are_taken_from_the_checkout_and_the_rest_comes_from_the_tag', async () => {
+  const f = await goFixture({ records: noChildrenRecord, repoOver: smokeFiles(), quietGapMs: 2_700_000 });
+  const explore = path.join(f.repo, 'spikes/lang-explore/inputs/explore.json');
+  const amended = JSON.parse(readFileSync(explore, 'utf8'));
+  writeFileSync(explore, JSON.stringify({ ...amended, cli: { ...amended.cli, version: '9.9.9' }, locale: 'C', caps: { ...amended.caps, stallMs: 3_600_000 } }, null, 2));
+  const result = await run(f, { smoke: undefined });
+  assert.equal(result.exit, 0, text(result));
+  assert.match(rowText(result, 'G-4'), /fixture folder claude-2.1.329-bare-smoke/, 'a changed cli.version in the checkout does not move the fixture');
+  assert.match(text(result), /the stall in force: 3600000 ms/, 'a changed cap does');
+  const reads = JSON.parse(readFileSync(path.join(f.series, 'derived', 'pilot-verdicts.json'), 'utf8')).reads;
+  assert.ok(reads.some(r => r.path === 'tag:spikes/lang-explore/inputs/explore.json'), 'the tag is named as a source');
+  assert.deepEqual(reads.find(r => r.path === 'checkout:spikes/lang-explore/inputs/explore.json')?.fields, ['caps.wallMs', 'caps.stallMs'], 'and the checkout, with the fields taken from it');
+  writeFileSync(explore, JSON.stringify({ ...amended, caps: { ...amended.caps, stallMs: 'soon' } }));
+  const refused = await run(f, { smoke: undefined });
+  assert.equal(refused.exit, 4, 'a cap in the checkout that is no number is a refusal');
+});
+
+test('A_package_record_with_an_empty_or_incomplete_material_matches_no_registry_row', async () => {
+  const cases = [['an empty material', {}], ['a material without a key', { specSha256: 'a'.repeat(64) }]];
+  for (const [name, material] of cases) {
+    const result = await run(await goFixture({ materialOver: { '04': material } }));
+    assert.match(rowText(result, 'G-17'), /G-17 +refuted[\s\S]*no complete run of the package of task 04 holds what the registry row of task 04 copied from its record/, name);
+    assert.equal(result.exit, 2, name);
+  }
+  const registeredMaterial = JSON.parse(REGISTERED['spikes/lang-explore/inputs/packages.json'])['04'];
+  const { counts: _gone, ...partial } = Object.fromEntries(['specSha256', 'formatSha256', 'heldoutTreeSha256', 'manifestSha256', 'refsTreeSha256', 'witnessesTreeSha256', 'twinsTreeSha256', 'counts'].map(k => [k, registeredMaterial[k]]));
+  const missing = await run(await goFixture({ materialOver: { '04': partial } }));
+  assert.match(rowText(missing, 'G-17'), /no complete run of the package of task 04/, 'a record that lacks one field the row carries');
+});
+
+test('Each_pairs_sampler_file_is_read_and_validated_once_per_run_and_not_once_per_attempt', async () => {
+  const f = await goFixture();
+  const reads = [];
+  const readSampler = (file, encoding) => { reads.push(path.basename(file)); return readFileSync(file, encoding); };
+  const result = await run(f, { readSampler });
+  assert.equal(result.exit, 0, text(result));
+  assert.deepEqual(reads, ['p0-cpu.ndjson'], 'six sessions share the pair 0 file: one read');
 });

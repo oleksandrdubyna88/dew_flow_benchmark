@@ -3,7 +3,7 @@
 // the scoring box's heap keys derive from) and `specs.d/spec-states.json` (the frozen specs' hashes). One that is not at the tag is a refusal naming it.
 import { fail, ok } from '../../../spikes/minigit-bench/lib/result.mjs';
 import { PREREG_DIR } from '../../../spikes/lang-explore/lib/stage-lists.mjs';
-import { fingerprintInForce, readInForce } from './in-force.mjs';
+import { exploreWithCaps } from './explore-caps.mjs';
 import { fingerprintOfTagText } from './reads.mjs';
 
 export const READBACK_INPUTS = Object.freeze({
@@ -21,11 +21,11 @@ async function readOne({ reader, name, file }) {
 
 const { explore: EXPLORE_FILE, ...AT_THE_TAG } = READBACK_INPUTS;
 
-/** `ok({ explore, manifest, ..., tagReads })` | `fail` naming the first input that is not there or is not JSON. `explore.json` is read in force in the checkout `root` (it is amendable), the others at the tag. */
+/** `ok({ explore, manifest, ..., tagReads })` | `fail` naming the first input that is not there or is not JSON. `explore.json` is the tag's with only its two caps taken from the checkout `root` (it is amendable in those two fields), the others are read at the tag. */
 export async function readbackInputs(reader, root) {
-  const inForce = readInForce({ root, file: EXPLORE_FILE });
+  const explore = await exploreWithCaps({ reader, root, file: EXPLORE_FILE });
   const read = await Promise.all(Object.entries(AT_THE_TAG).map(([name, file]) => readOne({ reader, name, file })));
-  const refused = [inForce, ...read].find(r => !r.ok);
+  const refused = [explore, ...read].find(r => !r.ok);
   if (refused) return fail(refused.reason);
-  return ok({ explore: inForce.value.json, ...Object.fromEntries(read.map(r => [r.value.name, r.value.json])), tagReads: [fingerprintInForce(inForce.value), ...read.map(r => fingerprintOfTagText({ file: r.value.file, bytes: r.value.bytes }))] });
+  return ok({ explore: explore.value.json, ...Object.fromEntries(read.map(r => [r.value.name, r.value.json])), tagReads: [...explore.value.fingerprints, ...read.map(r => fingerprintOfTagText({ file: r.value.file, bytes: r.value.bytes }))] });
 }

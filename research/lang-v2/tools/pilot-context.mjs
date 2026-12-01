@@ -6,8 +6,8 @@ import { factsOf, jsonOr, missingSessions, pilotEntries } from './session-facts.
 import path from 'node:path';
 
 /** The facts of every attempt of every twin and pilot session, by rid. */
-function factsByRid({ series, entries }) {
-  return new Map([...entries.twinAttempts, ...entries.pilotAttempts].map(entry => [entry.rid, factsOf({ series, entry })]));
+function factsByRid({ series, entries, samplers }) {
+  return new Map([...entries.twinAttempts, ...entries.pilotAttempts].map(entry => [entry.rid, factsOf({ series, entry, samplers })]));
 }
 
 const pick = (facts, list) => list.map(entry => facts.get(entry.rid));
@@ -21,11 +21,11 @@ function contextOf({ base, aa, pilot }) {
 
 /**
  * The two contexts (the last attempts, and every attempt) and what the series lacks: `{ last, every, entries, missing }`. `tagData` is `{ explore, quiet }` read at the tag; `amendments` the dated lines (`parseStageAmendments(...)`);
- * `smoke` the smoke fixture's B-T1 (`{ ok, cli, fixture, observed }`) or null; `tag` is `{ name, commit }`.
+ * `smoke` the smoke fixture's B-T1 (`{ ok, cli, fixture, observed }`) or null; `tag` is `{ name, commit }`; `samplers` is `samplersOf`'s answer (each pair's file read once).
  */
-export function pilotContexts({ series, loaded, tagData, amendments, smoke, tag }) {
+export function pilotContexts({ series, loaded, tagData, amendments, smoke, tag, samplers }) {
   const entries = pilotEntries(loaded.map);
-  const facts = factsByRid({ series, entries });
+  const facts = factsByRid({ series, entries, samplers });
   const inputs = jsonOr(path.join(series, 'inputs.json'), null);
   const base = {
     series: loaded.map.seriesId, map: registeredMap({ runMap: loaded.map, tagData }), ledger: readLedger(path.join(series, 'ledger.ndjson')), baseline: jsonOr(path.join(series, 'aliases.json'), null),

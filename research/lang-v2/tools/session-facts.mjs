@@ -28,36 +28,38 @@ export function missingSessions({ state, entries }) {
   return { twins, pilot: tasks.filter(t => !entries.pilot.some(s => s.task === t.task && s.stack === t.stack)).map(t => `the pilot session of task ${t.task} in ${t.stack} has no session in the run-map`) };
 }
 
-/** The sentence for the first line of a sampler file that is not JSON, or null: a line that does not parse is a refusal naming the file and the line, never dropped. */
-function badLine(file, rel) {
-  if (!existsSync(file)) return null;
-  const lines = readFileSync(file, 'utf8').split('\n');
-  const at = lines.findIndex(l => l.trim() !== '' && !parses(l));
-  return at < 0 ? null : `${rel} line ${at + 1} is not JSON: the sampler's samples are read whole or not at all`;
-}
-
 const parses = line => { try { JSON.parse(line); return true; } catch { return false; } };
 
-/** The sentence refusing a malformed line in the sampler files the sessions are cut from (`pairs/p<pair>-cpu.ndjson`), or null. */
-export function samplerProblem({ series, entries }) {
-  const pairs = [...new Set([...entries.twinAttempts, ...entries.pilotAttempts].map(e => e.pair))].sort();
-  return pairs.map(pair => badLine(path.join(series, 'pairs', `p${pair}-cpu.ndjson`), `pairs/p${pair}-cpu.ndjson`)).find(p => p !== null) ?? null;
+/** One pair's sampler file, read once: `{ samples }` (a file that is not there has none) or `{ problem }` naming the first line that is not JSON (a line that does not parse is a refusal, never dropped). `read(file, 'utf8')` is the seam of a test. */
+function readSampler({ file, rel, read }) {
+  if (!existsSync(file)) return { samples: [] };
+  const lines = read(file, 'utf8').split('\n');
+  const at = lines.findIndex(l => l.trim() !== '' && !parses(l));
+  return at < 0 ? { samples: lines.filter(l => l.trim() !== '').map(l => JSON.parse(l)) } : { problem: `${rel} line ${at + 1} is not JSON: the sampler's samples are read whole or not at all` };
 }
 
-const ndjson = file => (existsSync(file) ? readFileSync(file, 'utf8').split('\n').filter(Boolean).flatMap(l => { try { return [JSON.parse(l)]; } catch { return []; } }) : []);
+/**
+ * The sampler files of the sessions' pairs (`pairs/p<pair>-cpu.ndjson`), each read and validated ONCE for the run and cut into a session's window afterwards: `{ problem, byPair: Map(pair -> samples) }`. `problem` is the first malformed line's
+ * sentence, or null.
+ */
+export function samplersOf({ series, entries, read = readFileSync }) {
+  const pairs = [...new Set([...entries.twinAttempts, ...entries.pilotAttempts].map(e => e.pair))].sort();
+  const parsed = pairs.map(pair => [pair, readSampler({ file: path.join(series, 'pairs', `p${pair}-cpu.ndjson`), rel: `pairs/p${pair}-cpu.ndjson`, read })]);
+  return { problem: parsed.map(([, r]) => r.problem).find(p => p !== undefined) ?? null, byPair: new Map(parsed.map(([pair, r]) => [pair, r.samples ?? []])) };
+}
 
 /** The sampler's samples inside one session's window (`meta.startedAt` to `meta.exitedAt`; `endedAt` for a meta without it). */
-function samplesIn({ series, entry, meta }) {
+function windowOf({ samples, meta }) {
   const [from, to] = [Date.parse(meta?.startedAt), Date.parse(meta?.exitedAt ?? meta?.endedAt)];
-  return ndjson(path.join(series, 'pairs', `p${entry.pair}-cpu.ndjson`)).filter(s => s.t >= from && s.t <= to);
+  return samples.filter(s => s.t >= from && s.t <= to);
 }
 
-/** One session's facts. */
-export function factsOf({ series, entry }) {
+/** One session's facts; `samplers` is `samplersOf`'s answer. */
+export function factsOf({ series, entry, samplers }) {
   const dir = path.join(series, 's', entry.rid);
   const loaded = loadSessionDir(dir);
   const value = loaded.ok ? loaded.value : null;
-  return { rid: entry.rid, entry, record: jsonOr(path.join(dir, 'record.json'), null), loaded: value, loadWhy: loaded.ok ? null : loaded.reason, samples: samplesIn({ series, entry, meta: value?.meta }), hasScore: existsSync(path.join(dir, 'score', 'score.json')) };
+  return { rid: entry.rid, entry, record: jsonOr(path.join(dir, 'record.json'), null), loaded: value, loadWhy: loaded.ok ? null : loaded.reason, samples: windowOf({ samples: samplers.byPair.get(entry.pair) ?? [], meta: value?.meta }), hasScore: existsSync(path.join(dir, 'score', 'score.json')) };
 }
 
 /** The paths (from the series) of the files a session's facts were read from that exist: the loader's named files, the transcripts, the record, the sampler's file. */

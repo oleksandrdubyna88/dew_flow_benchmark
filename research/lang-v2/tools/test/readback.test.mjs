@@ -232,17 +232,30 @@ test('A_read_back_names_the_entries_of_the_package_list_that_differ_by_position_
   assert.match(line, /"registered":\{"ecosystem":"nuget","name":"xunit"/, 'and the registered one');
 });
 
-test('A_read_back_reads_the_amendable_inputs_in_force_at_the_checkout_and_the_rest_at_the_tag', async () => {
+test('A_read_back_takes_only_the_two_caps_of_explore_json_from_the_checkout_and_names_both_sources', async () => {
   const f = await readbackFixture();
   const explore = path.join(f.repo, 'spikes/lang-explore/inputs/explore.json');
   const amended = JSON.parse(readFileSync(explore, 'utf8'));
-  writeFileSync(explore, JSON.stringify({ ...amended, caps: { ...amended.caps, capUsd: 40 } }));
+  writeFileSync(explore, JSON.stringify({ ...amended, cli: { ...amended.cli, model: 'sonnet', sha256: 'f'.repeat(64) }, locale: 'C', caps: { ...amended.caps, capUsd: 40, stallMs: 3_600_000 } }));
   const result = await run(f);
-  assert.match(wrongLines(result).join('\n'), /the value after --max-budget-usd: stored "50", registered "40"/, 'explore.json of the checkout is in force');
+  assert.equal(result.exit, 0, text(result));
+  assert.deepEqual(wrongLines(result), [], 'the CLI, the culture and the cap of the read-back are the tag\'s: a changed checkout moves none of them');
   const [name] = readdirSync(path.join(f.series, 'derived'));
-  const reads = JSON.parse(readFileSync(path.join(f.series, 'derived', name), 'utf8')).reads.map(r => r.path);
-  assert.ok(reads.includes('checkout:spikes/lang-explore/inputs/explore.json'));
-  assert.ok(reads.includes('tag:spikes/lang-explore/inputs/prereg/manifest.json'));
+  const reads = JSON.parse(readFileSync(path.join(f.series, 'derived', name), 'utf8')).reads;
+  assert.ok(reads.some(r => r.path === 'tag:spikes/lang-explore/inputs/explore.json'));
+  assert.deepEqual(reads.find(r => r.path === 'checkout:spikes/lang-explore/inputs/explore.json')?.fields, ['caps.wallMs', 'caps.stallMs']);
+  assert.ok(reads.some(r => r.path === 'tag:spikes/lang-explore/inputs/prereg/manifest.json'));
+});
+
+test('A_bind_is_inside_the_session_folder_by_path_segments_so_dot_dot_and_a_sibling_name_are_strays', async () => {
+  const f = await readbackFixture();
+  const own = path.join(f.series, 's', f.rids.node);
+  const extra = [{ host: `${own}/../other`, box: `${own}/../other` }, { host: `${own}x`, box: `${own}x` }, { host: `${own}/box/deeper`, box: `${own}/box/deeper` }];
+  f.editJson(f.rids.node, 'stage-facts.json', s => ({ ...s, agent: { ...s.agent, binds: { known: true, value: [...s.agent.binds.value, ...extra] } } }));
+  const lines = wrongLines(await run(f)).join('\n');
+  assert.match(lines, /s\/rbn003\/\.\.\/other -> /, 'a bind that leaves the folder by .. is a stray');
+  assert.match(lines, /rbn003x -> /, 'and so is a sibling whose name starts with the folder\'s');
+  assert.doesNotMatch(lines, /deeper -> [^\n]*stored/, 'a bind below the folder is not');
 });
 
 test('A_rules_file_whose_bytes_are_not_the_registered_ones_is_a_refusal_for_the_read_back_too', async () => {
