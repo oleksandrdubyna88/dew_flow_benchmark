@@ -1858,6 +1858,36 @@ Same method, and this time the tests were written first against the code of `ecc
 
 **The PR's own check:** `git diff --name-only origin/main...HEAD` lists 37 paths (34 under `research/lang-v2/tools/`, and the three docs); none is under `spikes/`, `.agents/conventions` or any `STAGE_HARNESS_DIRS` folder, and none is a registered file. The Stage 1 harness identity at HEAD is `origin/main`'s (8708d4c8a6f6...), not the manifest's (16843ca7b224...), because of the rules-pin bump on `main` (#247) before this branch; this PR does not move it.
 
+### PR 7 review fixes, round 2 (2026-12-01, same branch; five findings of the coai code round, accepted by the team lead; commit `05fc262e`, tools and tests only)
+
+Same method: tests first, RED on the code of `5398bc4f`, the fix, GREEN, the old code back as one mutation per fix, RED again, the fix restored. The sixth finding (the read-back's newest-first search of the launch read-backs) was rejected: a slot has a handful of them.
+
+**RED** (2 files, 51 tests: 7 fail, 44 pass; the first line of each message):
+
+```
+✖ A_smoke_fixture_or_policy_that_cannot_be_loaded_is_a_value_that_says_so_and_replaces_nothing    the reason is in the row, not lost as a null
+✖ Only_the_two_caps_of_explore_json_are_taken_from_the_checkout_and_the_rest_comes_from_the_tag  (G-4 lost its fixture: the checkout's cli.version 9.9.9 moved it)
+✖ The_amendable_inputs_are_read_in_force_at_the_checkout_and_the_artefact_names_that_source       explore.json is read at the tag as well: only its two caps come from the checkout
+✖ A_package_record_with_an_empty_or_incomplete_material_matches_no_registry_row                   an empty material
+✖ Each_pairs_sampler_file_is_read_and_validated_once_per_run_and_not_once_per_attempt            six sessions share the pair 0 file: one read
+✖ A_read_back_takes_only_the_two_caps_of_explore_json_from_the_checkout_and_names_both_sources    readback refuses: ... harness/settings.json lacks modelSettings.sonnet.effortLevel (the checkout's cli.model moved the read-back)
+✖ A_bind_is_inside_the_session_folder_by_path_segments_so_dot_dot_and_a_sibling_name_are_strays   a bind that leaves the folder by .. is a stray
+```
+
+**GREEN:** 86 of 86, none skipped (`pilot-verdicts.test.mjs` 35, `readback.test.mjs` 16, `boundary.test.mjs` 8, `code-shape.test.mjs` 27). The shape scan stayed clean (two functions were split).
+
+| # | The fix | The mutation | The test that went red, and its message |
+|---|---|---|---|
+| M41 | no throw for the smoke: a fixture or policy that cannot be loaded is a value | the old bare null | `A_smoke_fixture_or_policy_that_cannot_be_loaded_...`: `the reason is in the row, not lost as a null` |
+| M42 | only the two caps come from the checkout | the whole checkout file is taken | `Only_the_two_caps_of_explore_json_...` and the read-back's test: the fixture or the CLI moves |
+| M43 | every field the row carries must be in the record | a record is matched by the keys it has | `A_package_record_with_an_empty_or_incomplete_material_...`: `an empty material` |
+| M44 | bind containment by path segments | a string prefix | `A_bind_is_inside_the_session_folder_by_path_segments_...`: `a bind that leaves the folder by .. is a stray` |
+| M45 | each pair's sampler is read once | one read per attempt | `Each_pairs_sampler_file_is_read_and_validated_once_per_run_...`: `six sessions share the pair 0 file: one read` (six reads) |
+
+The throw of the smoke (item 1) had a behaviour test already in the old fixture; the new test pins the reason in the row, and M41 is its mutation.
+
+**The item-6 runs again on the final code** (`r-20261120-69d1`; the previous run's `derived/` files were removed by literal path; the new run left one artefact and its identical immutable copy, 19,410 bytes each): `pilot-verdicts.mjs` exit 2, `VERDICT: NO GO`, no STOP, no GO line; 17 rows: 2 hold (G-14, G-17), 1 recorded (G-9), 1 refuted (G-7), 13 not exercised, 14 rows do not pass, `T3 rule: fallback-t2`; the artefact names `tag:` and `checkout:` (with `fields: caps.wallMs, caps.stallMs`) for `explore.json`. `readback.mjs --pair 1`: exit 4, the same refusal (2 sessions, 2 fields each). **The PR's own check:** 38 paths, 35 under `research/lang-v2/tools/` and the three docs; none under `spikes/`, `.agents/conventions` or a registered file.
+
 ## Test leftovers — the C# helper, the start-of-run sweep, the audit, the container pass (E6)
 
 Every test that makes a folder outside its own process keeps the four promises of the leftovers rule: a name from one helper, an owner record, removal by its run, and collection by the next run when this one was killed. The tests of this repository get that from a helper in `tests/Bench.Tests/Leftovers/`. This section says what the helper is, what runs at the start and the end of a run, and what it does not cover.
