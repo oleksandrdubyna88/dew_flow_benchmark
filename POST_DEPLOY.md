@@ -1,6 +1,6 @@
 # Post-deploy checks — dew_flow_benchmark
 
-Per [`.agents/conventions/common/post-deploy-checks.md`](.agents/conventions/common/post-deploy-checks.md).
+Per [`.agents/conventions/common/release-deploy.md`](.agents/conventions/common/release-deploy.md) (section "Post-deploy checks").
 
 Nothing is deployed anywhere: the API, the collector and the CLI are started on the machine that runs
 a campaign. So "prod" is that machine's installation, and this list runs at every release against it —
