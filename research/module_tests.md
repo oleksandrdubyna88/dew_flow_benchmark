@@ -1929,10 +1929,10 @@ Same method: tests first, RED on the code of `5398bc4f` plus round 2 (the source
 | minigit-bench (v1) | 1353 tests, 1352 pass, 1 fail | 1353 of 1353 |
 | lang-bench | 2613 tests, 2578 pass, 34 skipped, 1 fail | 2618 tests, 2616 pass, 2 fail |
 
-- Three failures are timing under load. Each passed 3 of 3 when run alone:
-  - `A_witness_that_only_the_memory_bound_catches_is_caught_through_the_certified_box` (lang-explore, sandbox): `MM-object-c` read `wrong answer`, not `memory limit`;
+- Three failures are **open and not diagnosed**. Each passed 3 of 3 when run alone, and each passed in the whole runs of 2026-12-01 at `d7e2fc51` (PR 7). By the testing rule, a test that passes alone and fails in the suite is a shared-state defect until shown otherwise, so these are not called flakes here. They are left open because the code that decides each verdict is harness code frozen by the tag `prereg/lang-v2-20261120` (the memory and time bounds of the run layer, and v1's sampler): a change there moves the Stage 1 identity. The team lead takes them up after the series, or before it if one fails again. What is known:
+  - `A_witness_that_only_the_memory_bound_catches_is_caught_through_the_certified_box` (lang-explore, sandbox): `MM-object-c` read `wrong answer`, not `memory limit`. **It failed again** in the second plain lang-explore run on the fix branch (81 s; the same message), so it failed in 2 of the 5 whole lang-explore runs of the day, in both modes. The kernel log of the day holds no out-of-memory kill of a C# process, only of the Node and Python toys. In the failed cases, the C# toy (`BoomObjects` on its own thread, `quick-package-toys.mjs`) was not killed by its memory cgroup: it ran out inside the .NET runtime, and the run layer read the outcome as a wrong answer. The machine had about 5 GB of its 15 GB available, and other sessions were using it. **This is a risk for the series:** a C# solution that runs out of memory on a loaded machine may get `wrong answer` where `memory limit` is right. The verdict is decided in harness code frozen by the tag, so nothing is changed here, and the team lead must look at it before the pilot;
   - `The_sampler_counts_the_cells_of_the_phase_as_ours_and_a_stranger_as_foreign` (v1, plain): "the phase sampler wrote 1 samples";
-  - `A_V8_heap_limit_abort_through_the_real_layer_is_memory_limit_with_the_runtime_abort_recorded` (lang-bench, sandbox): `time limit: 1.011 s over 1.000 s (against the floor)`, not `memory limit`.
+  - `A_V8_heap_limit_abort_through_the_real_layer_is_memory_limit_with_the_runtime_abort_recorded` (lang-bench, sandbox): `time limit: 1.011 s over 1.000 s (against the floor)`, not `memory limit`. In the whole sandbox run on the fix branch (below) it passed.
 - One failure is a test defect, in both lang-bench runs: `record_writes_the_accepted_freeze_entry_and_the_six_spec_rows_to_one_file_and_nothing_else` (`spec-freeze-record.test.mjs`). The message was `Expected "actual" to be strictly unequal to: '2026-12-02'`. The test fixes the accepting leak check's day at `2026-12-02` (the day after the fixture tag's `20261201`). It then asserts that `acceptedOn` is not W's commit day. The fixture made W's commit with the wall clock, so on 2026-12-02 the two days were equal.
 
 **The fix (branch `fix/lang-bench-freeze-test-date`, tests only):** `squashMerge` and `fullFreeze` (`test/support/freeze-fixtures.mjs`) take an optional commit date (`workspaceDate` for W). Every other caller is unchanged. The test dates W's commit `2026-12-01T12:00:00Z`, the tag's day, and asserts that day before it compares. The freeze tools do not read commit dates.
@@ -1941,6 +1941,23 @@ Same method: tests first, RED on the code of `5398bc4f` plus round 2 (the source
 - RED: the failure above, on `main` at `565ad31c`.
 - GREEN: `spec-freeze-record.test.mjs` 27 of 27.
 - RED again, W dated `2026-12-02T12:00:00Z`: `the fixture dates W's commit`. With that assertion also removed: `Expected "actual" to be strictly unequal to:`, the original message. The fix was restored after each.
+
+**The whole runs on the fix branch (2026-12-02, commit `324327f0` and this record):**
+
+| Suite | Plain | `BENCH_REQUIRE_SANDBOX=1` |
+|---|---|---|
+| tools | 90 of 90 | — |
+| lang-explore | first run 1522 tests, 1518 pass, 3 skipped, 1 fail (`/tmp/.git`, below); second run 1522 tests, 1518 pass, 3 skipped, 1 fail (the memory-bound witness `MM-object-c` again, below) | 1522 tests, 1521 pass, 1 skipped |
+| minigit-bench (v1) | 1353 of 1353 | 1353 of 1353 |
+| lang-bench | 2613 tests, 2579 pass, 34 skipped | 2618 of 2618 |
+
+`spikes/lang-explore/test/quick-freeze-record.test.mjs`, the one lang-explore file that imports the changed helper, passed 1 of 1.
+
+**A second open item: the plain lang-explore failure is another process's `/tmp/.git`.**
+- The failure was `The_check_finds_one_changed_byte_in_a_committed_workspace_and_passes_an_equal_one` (`quick-freeze-workspaces.test.mjs`): `the destination /tmp/testsToDelete-u1000-bench-wsout-…/ws is under /tmp, which holds a .git entry`. The guard refuses such a destination by design.
+- The file run alone right after that gave 14 of 15 failed, 14 of 15 failed, then 15 of 15 passed. While the file was not running, an empty directory `/tmp/.git` (owner `jinx`, created 19:30:31) was seen, and it was gone again within seconds.
+- Other sessions were working on the machine at that time. No process of this suite was running then, and the process that made it was not caught.
+- The guard is right to refuse. The tests share `/tmp` with every other process of the user, so a stray `.git` there turns them red. Moving their temporary root out of `/tmp` is a todo for the team lead. It is not done here.
 
 ## Test leftovers — the C# helper, the start-of-run sweep, the audit, the container pass (E6)
 
