@@ -46,11 +46,19 @@ test('A_word_is_placed_from_the_directory_or_by_its_own_root_and_unplaced_when_r
   assert.deepEqual(['$HOME/x', '${HOME}', '~/x'].map(w => resolvable(w)), [true, true, true]);
 });
 
+// Linear, not quadratic: the time for n segments against the time for n / 4, the best of three runs each. The machine's load slows both alike, so the RATIO states the
+// guarantee (about 4 when linear, about 16 when every segment copies the steps before it), where a fixed 500 ms failed on a loaded host (574 ms, 2026-12-02).
+const LINEAR_GROWTH = 8;
+const SEGMENTS = 30000;
+const commandOf = n => Array.from({ length: n }, (_, i) => `echo ${i}`).join(' && ');
+
+/** The best of three timings of `run(size)`, in ms. */
+const bestOfThree = (run, size) => Math.min(...[0, 1, 2].map(() => { const started = performance.now(); run(size); return performance.now() - started; }));
+
 test('A_command_of_many_segments_is_stepped_in_linear_time', () => {
-  const command = Array.from({ length: 30000 }, (_, i) => `echo ${i}`).join(' && ');
-  const started = performance.now();
-  const steps = shellSteps(command, ctx);
-  const ms = performance.now() - started;
-  assert.equal(steps.length, 30000);
-  assert.ok(ms < 500, `${ms.toFixed(0)} ms: copying the steps again at every segment is quadratic`);
+  const commands = new Map([SEGMENTS / 4, SEGMENTS].map(n => [n, commandOf(n)]));
+  const run = n => assert.equal(shellSteps(commands.get(n), ctx).length, n);
+  for (const n of commands.keys()) run(n); // untimed runs of both sizes first: otherwise the first timed run is also the compiler's warm-up (a ratio of about 6, not about 4.4)
+  const ratio = bestOfThree(run, SEGMENTS) / bestOfThree(run, SEGMENTS / 4);
+  assert.ok(ratio < LINEAR_GROWTH, `4x the segments took ${ratio.toFixed(1)}x the time: copying the steps again at every segment grows about 16x`);
 });

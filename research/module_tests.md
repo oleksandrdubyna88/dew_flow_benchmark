@@ -1995,7 +1995,20 @@ The C# object toy had 0.56 s of margin. With a nice-19 busy load on CPUs 6 and 7
 The memory-bound witness passed in both lang-explore runs. The three v1 failures are in files this branch does not touch, and each passed 3 of 3 when run alone:
 - `The_proxy_allows_only_the_listed_hosts_on_443` (`egress-box.test.mjs`, plain): curl through the proxy to the listed hosts answered `000` with exit 56 and 7. The test reaches real hosts on the internet.
 - `The_sampler_counts_the_cells_of_the_phase_as_ours_and_a_stranger_as_foreign` (sandbox): "the phase sampler wrote 1 samples", the open item above.
-- `A_command_of_many_segments_is_stepped_in_linear_time` (`contamination-cwd.test.mjs`, sandbox): `574 ms` against a fixed bound of 500 ms. A fixed number of milliseconds fails on a loaded host; the shared rules fixed the same shape by comparing n with n/4 (conventions #213). A todo, not done here.
+- `A_command_of_many_segments_is_stepped_in_linear_time` (`contamination-cwd.test.mjs`, sandbox): `574 ms` against a fixed bound of 500 ms. A fixed number of milliseconds fails on a loaded host; the shared rules fixed the same shape by comparing n with n/4 (conventions #213). Fixed the same way in the next branch (the section below).
+
+## The v1 linear-time test: a ratio, not a fixed 500 ms (2026-12-02)
+
+**The defect.** `A_command_of_many_segments_is_stepped_in_linear_time` (`spikes/minigit-bench/test/contamination-cwd.test.mjs`) timed `shellSteps` on 30,000 segments against a fixed 500 ms. On a loaded host it took 574 ms (the sandbox v1 run above), and it passed 3 of 3 alone. A fixed number of milliseconds measures the host, not the growth.
+
+**The fix (branch `test/v1-linear-time-ratio`, tests only).** The test times 30,000 and 7,500 segments, the best of three runs each, after one untimed run of each size, and asserts that the ratio is below 8 (`LINEAR_GROWTH`): about 4 when linear, about 16 or more when every segment copies the steps before it. Without the untimed runs, the first timed run was also the compiler's warm-up, and the first ratio of a process was about 6.
+
+**Measured (2026-12-02, `low-priority.mjs`, `taskset -c 0-5`).** With the untimed runs: 30 ratios in three fresh processes, from 2.56 to 4.58. A temporary quadratic probe (each step copied into a new array with all the steps before it): 51.2, 51.8 and 54.3. The probe was removed before the commit.
+
+**Red, green, red again.**
+- RED: the fixed bound, `574 ms` in the whole sandbox v1 run on `ce3bb2e1`.
+- GREEN: 3 of 3 with the ratio.
+- RED again: the quadratic probe, `4x the segments took 54.3x the time`.
 
 ## Test leftovers — the C# helper, the start-of-run sweep, the audit, the container pass (E6)
 
