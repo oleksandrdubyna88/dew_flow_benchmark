@@ -79,11 +79,12 @@ test('A_command_of_many_segments_is_stepped_in_linear_time', () => {
   assert.ok(ratio < LINEAR_GROWTH, `${SIZE_FACTOR}x the segments took ${ratio.toFixed(1)}x the CPU time: copying the steps again at every segment grows more than 30x at this size`);
 });
 
-// The refuted approach, kept so a reader sees what the bound rejects: every segment copies the steps before it. It is measured at the guarded size, because the
-// growth shows only at that scale (CPU time, 2026-12-02: about 7.5x at 8,000 segments, under the bound; 24x to 29x at 16,000; 31x to 45x at 30,000). It takes about 17 s.
+// The refuted approach, kept so a reader sees what the bound rejects: every segment copies the steps before it. The growth shows only at scale (CPU time,
+// 2026-12-02: about 7.5x at 8,000 segments, under the bound; 24x to 29x at 16,000; 31x to 45x at 30,000), so it is measured at 16,000: far over the bound in about 4 s.
+const REFUTED_SEGMENTS = 16000;
 const copyingAtEverySegment = command => shellSteps(command, ctx).reduce((copy, step) => [...copy, step], []);
 
 test('The_steps_copied_again_at_every_segment_would_grow_far_beyond_the_bound', () => {
-  const ratio = growthOf(copyingAtEverySegment, SEGMENTS);
+  const ratio = growthOf(copyingAtEverySegment, REFUTED_SEGMENTS);
   assert.ok(ratio >= LINEAR_GROWTH, `copying at every segment grew only ${ratio.toFixed(1)}x for ${SIZE_FACTOR}x the segments: the bound of ${LINEAR_GROWTH} would not catch it`);
 });

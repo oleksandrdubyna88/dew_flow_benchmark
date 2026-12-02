@@ -2016,7 +2016,7 @@ The memory-bound witness passed in both lang-explore runs. The three v1 failures
 
 A temporary quadratic probe (each step copied into a new array with all the steps before it) gave 51.2 to 54.3 in wall time and 37.5 in the chosen CPU time.
 
-**The refuted approach is kept as a test** (the testing rule; a finding of the second coai code round): `The_steps_copied_again_at_every_segment_would_grow_far_beyond_the_bound` runs the same growth check on that copy and asserts a ratio of at least 8. It is measured at the guarded size, 30,000 segments, because the growth shows only at that scale: about 7.5 at 8,000 segments (under the bound), 24 to 29 at 16,000, and 31 to 45 at 30,000. It takes about 17 s. With the copy made linear (`push` into one array), it fails: `grew only 4.2x`.
+**The refuted approach is kept as a test** (the testing rule; a finding of the second coai code round): `The_steps_copied_again_at_every_segment_would_grow_far_beyond_the_bound` runs the same growth check on that copy and asserts a ratio of at least 8. The growth shows only at scale: about 7.5 at 8,000 segments (under the bound), 24 to 29 at 16,000, and 31 to 45 at 30,000. It is measured at 16,000 (`REFUTED_SEGMENTS`), far over the bound in about 4 s; at the guarded 30,000 it took about 17 s (the third coai code round). With the copy made linear (`push` into one array), it fails: `grew only 4.2x` at 30,000 and `grew only 5.8x` at 16,000.
 
 **Red, green, red again.**
 - RED: the fixed bound, `574 ms` in the whole sandbox v1 run on `ce3bb2e1`.
