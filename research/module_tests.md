@@ -1916,6 +1916,32 @@ Same method: tests first, RED on the code of `5398bc4f` plus round 2 (the source
 
 **The item-6 runs again on the final code** (`r-20261120-69d1`; the previous run's `derived/` files removed by literal path; one artefact and its identical immutable copy, 19,410 bytes each): `pilot-verdicts.mjs` exit 2, `VERDICT: NO GO`, no STOP, no GO line, 17 rows (2 hold, 1 recorded, 1 refuted, 13 not exercised), 14 rows do not pass, `T3 rule: fallback-t2`; `readback.mjs --pair 1` exit 4, the same refusal (2 sessions, 2 fields each). **The PR's own check:** 38 paths, 35 under `research/lang-v2/tools/` and the three docs (no new file in this round); none under `spikes/`, `.agents/conventions` or a registered file.
 
+## The whole runs on main of 2026-12-02, and the freeze-record test's calendar day
+
+**Why the runs.** On 2026-12-01 the bench started taking the shared rules' release automatically (#251, #261 to #264), and #264 moved `.agents/conventions` to `40fe0c8`. The harness imports the rules' `tools/lib/owned.mjs`, so every suite ran again on `main` at `565ad31c`, in a fresh worktree (`low-priority.mjs`, `taskset -c 0-5`, `--test-concurrency=1`). `owned.mjs` is the same in `c598a11` and `40fe0c8`.
+
+**Observed (2026-12-02, host load 8 to 9 during the runs):**
+
+| Suite | Plain | `BENCH_REQUIRE_SANDBOX=1` |
+|---|---|---|
+| tools (`research/lang-v2/tools/test/`) | 90 of 90 | — |
+| lang-explore | 1522 tests, 1519 pass, 3 skipped | 1522 tests, 1520 pass, 1 skipped, 1 fail |
+| minigit-bench (v1) | 1353 tests, 1352 pass, 1 fail | 1353 of 1353 |
+| lang-bench | 2613 tests, 2578 pass, 34 skipped, 1 fail | 2618 tests, 2616 pass, 2 fail |
+
+- Three failures are timing under load. Each passed 3 of 3 when run alone:
+  - `A_witness_that_only_the_memory_bound_catches_is_caught_through_the_certified_box` (lang-explore, sandbox): `MM-object-c` read `wrong answer`, not `memory limit`;
+  - `The_sampler_counts_the_cells_of_the_phase_as_ours_and_a_stranger_as_foreign` (v1, plain): "the phase sampler wrote 1 samples";
+  - `A_V8_heap_limit_abort_through_the_real_layer_is_memory_limit_with_the_runtime_abort_recorded` (lang-bench, sandbox): `time limit: 1.011 s over 1.000 s (against the floor)`, not `memory limit`.
+- One failure is a test defect, in both lang-bench runs: `record_writes_the_accepted_freeze_entry_and_the_six_spec_rows_to_one_file_and_nothing_else` (`spec-freeze-record.test.mjs`). The message was `Expected "actual" to be strictly unequal to: '2026-12-02'`. The test fixes the accepting leak check's day at `2026-12-02` (the day after the fixture tag's `20261201`). It then asserts that `acceptedOn` is not W's commit day. The fixture made W's commit with the wall clock, so on 2026-12-02 the two days were equal.
+
+**The fix (branch `fix/lang-bench-freeze-test-date`, tests only):** `squashMerge` and `fullFreeze` (`test/support/freeze-fixtures.mjs`) take an optional commit date (`workspaceDate` for W). Every other caller is unchanged. The test dates W's commit `2026-12-01T12:00:00Z`, the tag's day, and asserts that day before it compares. The freeze tools do not read commit dates.
+
+**Red, green, red again (2026-12-02):**
+- RED: the failure above, on `main` at `565ad31c`.
+- GREEN: `spec-freeze-record.test.mjs` 27 of 27.
+- RED again, W dated `2026-12-02T12:00:00Z`: `the fixture dates W's commit`. With that assertion also removed: `Expected "actual" to be strictly unequal to:`, the original message. The fix was restored after each.
+
 ## Test leftovers — the C# helper, the start-of-run sweep, the audit, the container pass (E6)
 
 Every test that makes a folder outside its own process keeps the four promises of the leftovers rule: a name from one helper, an owner record, removal by its run, and collection by the next run when this one was killed. The tests of this repository get that from a helper in `tests/Bench.Tests/Leftovers/`. This section says what the helper is, what runs at the start and the end of a run, and what it does not cover.

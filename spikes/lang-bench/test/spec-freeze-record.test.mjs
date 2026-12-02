@@ -33,7 +33,8 @@ async function record(f, { c, w, tag = TAG, over = {}, leak = {}, extra = [], ch
 
 test('record_writes_the_accepted_freeze_entry_and_the_six_spec_rows_to_one_file_and_nothing_else', async t => {
   const f = makeFreezeRepo(t);
-  const { c, w } = fullFreeze(f);
+  // W's commit is dated the tag's day, so its day differs from the accepting check's day on every calendar day (with the wall clock, the run on 2026-12-02 failed).
+  const { c, w } = fullFreeze(f, { workspaceDate: '2026-12-01T12:00:00Z' });
   await f.run('hashes', ['--commit', w, '--write']);
   const before = readdirSync(f.inputs, { recursive: true }).sort();
   const result = await record(f, { c, w, list: false });
@@ -54,6 +55,7 @@ test('record_writes_the_accepted_freeze_entry_and_the_six_spec_rows_to_one_file_
   assert.equal(states.freeze.state, 'accepted');
   assert.equal(states.freeze.provisionalFrom, '2026-12-01');
   assert.equal(states.freeze.acceptedOn, '2026-12-02', 'acceptedOn is the date of the clean leak check of W (the accepting step), not the commit\'s day');
+  assert.equal(commitDay(f.repo, w), '2026-12-01', 'the fixture dates W\'s commit');
   assert.notEqual(states.freeze.acceptedOn, commitDay(f.repo, w));
   assert.deepEqual(states.freeze.superseded, []);
   assert.deepEqual(states.freeze.workspacesCheck, { commit: w, exit: 0, date: '2026-12-02' });
