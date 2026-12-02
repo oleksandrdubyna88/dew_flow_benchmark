@@ -1164,7 +1164,11 @@ rehearsal series. The series runs from one worktree on its own branch, cut at th
    so under O2's words if they cover a repeat, else under a new go. The repeat is two more sessions than the 66 the
    projection counts: the reserve is recomputed before it with those two and everything still to run, and it is refused
    when the rest of the series would no longer fit (PR 4). A second NO GO on the same row goes to the owner before a third
-   pair is paid for (v1's rule). *(2026-11-20, epoch 11: as written, (b) reverted to the brief: the fix is on `main`
+   pair is paid for (v1's rule). *(2026-12-03, the re-review for epoch 12:)* a harness fix accepted this way makes PR 7's
+   tools refuse (condition 3; PR 7's note (17)), so before the pilot is run again a pull request, **PR 7b**, lets both
+   tools check their imports against the accepted commit that the newest dated `instrument | harness:` line names
+   (`commit:<40 hex>`) instead of the tag: red, green, red with an unaccepted change refused and the accepted commit's
+   blobs read; the tools' tests whole; its own check. It exists only if a harness fix is accepted. *(2026-11-20, epoch 11: as written, (b) reverted to the brief: the fix is on `main`
    first; its dated `instrument | harness:<12 hex>` line carries the harness identity of the fixed folders as the 12 hex
    and names that commit as the token `commit:<40 hex>` that begins its reason; `stage-sync --accept-harness <12 hex>`
    repeats the identity, refuses a commit not reachable from `origin/main` after a fetch, takes the harness
@@ -1176,7 +1180,9 @@ rehearsal series. The series runs from one worktree on its own branch, cut at th
 9. PR 9 carries steps 5, 7 and 8, the GO line the tool printed, and the table's result as counts. It runs D68's whole runs
    before it merges. Then `stage-sync`. The pilot's spend is on its two ledger lines.
 
-**Done when:** the immutable verdict copy the GO line names says GO and its dated line is on `main`; the by-hand lines, the `caps` line and
+**Done when:** the immutable verdict copy the GO line names says GO and its dated line is on `main`; every pilot session
+stored the fields the read-back reads (`launch.affinity` known, the harness's own `storedProblems` empty, checked FREE
+over the pilot's records; the rehearsal could not show it, PR 7's note (11)), and a gap is fixed before step R; the by-hand lines, the `caps` line and
 `seed.txt` are on `main` and on the series' branch; no data session has been launched.
 
 ### (b) the paid rounds — step R · the owner's go (O3)
@@ -1292,7 +1298,9 @@ tool has nothing to decide: a rule the file does not hold is a refusal.** PR 7's
    The step `revised` writes **`adjudication/revised.json`**, once (`wx`; a later run writes a new dated file beside it and
    never over it). It holds one row for **every** data session of the series, also one with no packet, so the record
    tools need no rule of their own: `{ rid, task, stack, round, attempt, primaryVerdict, revisedVerdict, primaryAccepted,
-   revisedAccepted, packets, droppedCases, buildFailed }`, the last three as counts and a flag; per task the count of
+   revisedAccepted, packets, droppedCases, buildFailed, harnessCases, harnessPivotal }`, the last five as counts and
+   flags (`harnessCases`: the session's cases classified `harness` in step 2; `harnessPivotal`: true when such a case was
+   the session's only failing case, open point 15); per task the count of
    dropped cases; `complete: true`; the artefact's head (the tool's version, the tag, the rule file's sha256); and a
    fingerprint, the sha256 over the sessions' `score.json` hashes it was computed from. **What it must not hold (D41 and
    the blind rule):** no case id, no blind id, no reason text (a reason may quote a case), no packet content, no
@@ -1339,7 +1347,9 @@ never by copy, and on PR 7's boundary module. It may be built during the rounds.
    line's `verdicts:<12 hex>` names (its sha256 prefix checked, so a later tool run that rewrote `pilot-verdicts.json`
    changes nothing it reads; entry 11.1), the
    registered amendments, `adjudication/summary.json` and `adjudication/revised.json` (PR 12). From the last it takes each
-   session's revised verdict and `revisedAccepted`, by rid. It refuses, naming the count, when that file is absent or not
+   session's revised verdict and `revisedAccepted`, by rid, and `harnessCases` and `harnessPivotal`, so the report lists
+   each session with a `harness` case and whether it was pivotal (open point 15); the evidence, the step-2 reason, stays in
+   the private `adjudication/` folder (D41), and the report names that file by its sha256. It refuses, naming the count, when that file is absent or not
    `complete`, when its rows are not exactly the data sessions of the run-map, or when its fingerprint is not the one of
    the sessions' `score.json` files now (a re-score after the adjudication makes it stale). It never opens the packets or
    the verdict files. It writes the data file: per session the kind, task, round, stack, `arm`, `model`, class, flags, the
