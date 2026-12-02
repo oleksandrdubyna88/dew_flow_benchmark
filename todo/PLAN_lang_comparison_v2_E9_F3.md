@@ -160,6 +160,8 @@ F1's §3 and F2's §3 hold here unchanged (roles, the merge conditions, red-gree
   is refused while the submodule is off its recorded commit or has local changes. The first bullet's "every pull request
   that changes a folder of the Stage 1 harness identity is one of PRs 2 to 5" binds F3's own pull requests; another
   plan's change to a harness folder before PR 6 (#232, #234 and the rules pins so far) is read by PR 6's manifest.
+  After the tag, a rules pin (since 2026-12-01 Dependabot bumps the pin by itself) moves `main`'s identity only; so a
+  pull request's own check compares its head with its base, not with the manifest (entry 11.2; §6, PR 7's own check).
 - **Three tools stand outside the harness identity** (the team lead's decision of 2026-11-19, below).
 - **No task-repository pull request.** Merge condition 5 does not bite in F3. Merge conditions 1 to 4 do, and §8 says which for
   each pull request.
@@ -1048,7 +1050,8 @@ GO; every session is classed; no round k+1 starts with round k unscored; the rea
 and this pull request builds the shared part that keeps them (item 5), which PRs 12 and 13 reuse.
 
 1. **`pilot-verdicts.mjs --series <dir> [--amendments <file>]`** (read only but for its one artefact,
-   `<series>/derived/pilot-verdicts.json`; exit 0 GO, 2 NO GO or STOP, 4 a refusal). It interprets the registered
+   `<series>/derived/pilot-verdicts.json`, and that file's immutable copy `<series>/derived/pilot-verdicts-<12 hex>.json`,
+   created once and never overwritten (entry 11.1); exit 0 GO, 2 NO GO or STOP, 4 a refusal). It interprets the registered
    `pilot-rules.json`, read at the tag's commit; a row id it does not know, or a row whose rule the file leaves open, is a
    refusal. Where one of v1's exported rule functions fits the facts as they are, it is imported and called
    (`spikes/minigit-bench/lib/aa-rules.mjs` `SESSION_ROWS`, `aa-rules-twins.mjs` `g4` to `g14` and `t3Rule`, the helpers of
@@ -1071,7 +1074,8 @@ and this pull request builds the shared part that keeps them (item 5), which PRs
      session that reached $50 is `killed: cap`.
 2. **The GO line is the team lead's, and the harness reads only the line.** The tool ends by printing the dated line to
    write, `YYYY-MM-DD | pilot | GO | verdicts:<12 hex of the sha256 of the file it wrote> | <who>`, and writes no line
-   itself. The by-hand lines it reads are not on `main` yet when it first runs, so it takes them from the pull request's
+   itself. The `<12 hex>` also names the immutable copy of those bytes (entry 11.1), so a later run of the tool does not
+   change the evidence a GO line names. The by-hand lines it reads are not on `main` yet when it first runs, so it takes them from the pull request's
    branch (`--amendments`); its artefact names the sha256 of the text it read.
 3. **The wall and the stall, once.** The tool prints the longest quiet gap and the longest wall of the pilot. The team lead
    writes one dated `caps` line (PR 3's kind) with the new `wallMs` and `stallMs` for both stacks, or a line that keeps the
@@ -1124,7 +1128,10 @@ series built in the test; no private file):
     - 92h. `A_tool_refuses_when_a_harness_file_it_imports_is_not_the_tags_blob` (condition 3)
 
 **The pull request's own check** (also PRs 12 and 13): `git diff --name-only origin/main...HEAD` lists no path under a folder
-of `STAGE_HARNESS_DIRS` and no registered file, and the Stage 1 harness identity at its head is the manifest's.
+of `STAGE_HARNESS_DIRS` and no registered file, and the Stage 1 harness identity at its head equals the identity at its
+merge base with `origin/main` (entry 11.2). A rules pin on `main` moves `main`'s identity (§3, epoch 11 (c)); a pull
+request that changes no harness path keeps its base's. The series' own identity is checked against the manifest at run
+time, from the series' branch, as before.
 
 **Done when:** the scenarios went red, green, red; both tools ran over the rehearsal series; §8's row for PR 7.
 
@@ -1169,7 +1176,7 @@ rehearsal series. The series runs from one worktree on its own branch, cut at th
 9. PR 9 carries steps 5, 7 and 8, the GO line the tool printed, and the table's result as counts. It runs D68's whole runs
    before it merges. Then `stage-sync`. The pilot's spend is on its two ledger lines.
 
-**Done when:** `derived/pilot-verdicts.json` says GO and its dated line is on `main`; the by-hand lines, the `caps` line and
+**Done when:** the immutable verdict copy the GO line names says GO and its dated line is on `main`; the by-hand lines, the `caps` line and
 `seed.txt` are on `main` and on the series' branch; no data session has been launched.
 
 ### (b) the paid rounds — step R · the owner's go (O3)
@@ -1328,7 +1335,9 @@ identity, built on v1's `research/minigit/tools/` by import (`format.mjs`, `pair
 never by copy, and on PR 7's boundary module. It may be built during the rounds.
 
 1. **`extract.mjs --series <dir> [--out research/lang-v2/data/<series>.json]`.** Read only. It reads the run-map, the ledger,
-   the pair records, every session's `record.json` and the files PR 3's item 11 stored, `derived/pilot-verdicts.json`, the
+   the pair records, every session's `record.json` and the files PR 3's item 11 stored, the immutable verdict copy the GO
+   line's `verdicts:<12 hex>` names (its sha256 prefix checked, so a later tool run that rewrote `pilot-verdicts.json`
+   changes nothing it reads; entry 11.1), the
    registered amendments, `adjudication/summary.json` and `adjudication/revised.json` (PR 12). From the last it takes each
    session's revised verdict and `revisedAccepted`, by rid. It refuses, naming the count, when that file is absent or not
    `complete`, when its rows are not exactly the data sessions of the run-map, or when its fingerprint is not the one of
@@ -1477,7 +1486,7 @@ for it condition (2) is CI's checks, and the tools' own tests run whole where a 
 | 5 | F3.S1 (b) | `feat/lang-v2-f3s1-prereg-tools` | the pre-registration tools, the widened guard, the series' branch and `stage-sync`, the seed, the CLI pin | the gates; lang-explore and minigit-bench whole runs, both ways; line scan | (1), (2), (3) line scan, (4) |
 | 6 | F3.S1 (b) | `docs/lang-v2-prereg` | the pre-registration files, the two rule files among them; the manifest read after PRs 2 to 5 | every generator's `--check`; `identityProblems` empty on its head; the document gate; lang-explore whole runs, both ways; the three `--check` tools of lang-bench; `leakcheck`; line scan; CI | (2) in full: its files are inputs of the lang-explore suite; (3) with `leakcheck`: public text over the private side; (4) |
 | T | F3.S1 (b) | — | the dry run and the stub round on the final harness, **the tag — the owner's go (O1)** | step T's steps 0 to 6 | (3): the tag's message is public text |
-| 7 | F3.S2 (a), (c) | `feat/lang-v2-f3s2-pilot-readback-tools` | the GO table's and the read-back's tools and the boundary module, under `research/lang-v2/tools/` | the gates; the tools' tests, whole; its own check (no harness path, no registered file, the harness identity is the manifest's); one run over the rehearsal series; line scan; CI | (1); (2) no suite's file is touched: CI's checks and the tools' tests; (3) line scan; (4) |
+| 7 | F3.S2 (a), (c) | `feat/lang-v2-f3s2-pilot-readback-tools` | the GO table's and the read-back's tools and the boundary module, under `research/lang-v2/tools/` | the gates; the tools' tests, whole; its own check (no harness path, no registered file, the harness identity at its head is its base's, entry 11.2); one run over the rehearsal series; line scan; CI | (1); (2) no suite's file is touched: CI's checks and the tools' tests; (3) line scan; (4) |
 | 8 | F3.S2 (a) | `docs/lang-v2-go-pilot` | the owner's go line for the pilot; the tag's dated line in `checkpoints.md` | lang-explore and lang-bench whole runs, both ways (one file of each spike changes); line scan; CI | (2) in full; (3) line scan |
 | P | F3.S2 (a) | — | `stage-init`; **the A/A and the two pilot pairs — the owner's go (O2)**; the by-hand reads; `pilot-verdicts.mjs` | step P | — |
 | 9 | F3.S2 (a) | `docs/lang-v2-pilot-record` | the by-hand lines, the GO line, the `caps` line with `explore.json`'s two fields, the policy if it moved, `seed.txt`, the go line for the rounds | lang-explore whole runs, both ways; `leakcheck`; line scan; CI | (2) in full; (3) with `leakcheck` |
@@ -1696,7 +1705,7 @@ who are asked first for everything else.
       from the tag in amendable registered files only.
 - [ ] F3.S2 (a): PR 7 merged after the tag and before the pilot, its tools run over the rehearsal series first; **the pilot
       run under the owner's go (O2)**, the reserve checked before every launch and before any repeat pair; the by-hand lines,
-      the GO line, the one `caps` line and the revealed seed on `main`; `derived/pilot-verdicts.json` says GO; G-17 and G-18
+      the GO line, the one `caps` line and the revealed seed on `main`; the verdict copy the GO line names says GO; G-17 and G-18
       read; the pilot's spend on its own lines.
 - [ ] F3.S2 (b): **the rounds run under the owner's go (O3)**; **the 30 data pairs ran** (five rounds of six tasks, the
       parent's `:458`), every data session scored by the ten passes with its `record.json`, `arm` and `model`; every attempt
