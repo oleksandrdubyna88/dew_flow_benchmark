@@ -100,10 +100,10 @@ export function freezeBranch(fixture, { tag = TAG, from = 'main', more = {}, row
 }
 
 /** A squash merge of `branch` into `main` and a push to the bare repository, as GitHub does it: a new commit whose parent is main's previous tip. Returns it. */
-export function squashMerge(fixture, branch, message = `squash ${branch}`) {
+export function squashMerge(fixture, branch, message = `squash ${branch}`, { date } = {}) {
   git(fixture.repo, 'checkout', '-q', 'main');
   git(fixture.repo, 'merge', '--squash', branch);
-  git(fixture.repo, 'commit', '-q', '-m', message);
+  gitWithEnv(fixture.repo, date === undefined ? {} : { GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: date }, 'commit', '-q', '-m', message);
   git(fixture.repo, 'push', '-q', 'origin', 'main');
   return git(fixture.repo, 'rev-parse', 'HEAD');
 }
@@ -147,12 +147,12 @@ export function workspacesBranch(fixture, { tag = TAG, from, files = workspaceFi
 }
 
 /** The whole sequence of (e) in the fixture: T1 merged as C, the tag on C pushed, T2 merged as W. Returns `{ c, w, tag, messageFile }`. */
-export function fullFreeze(fixture, { tag = TAG, files = workspaceFiles() } = {}) {
+export function fullFreeze(fixture, { tag = TAG, files = workspaceFiles(), workspaceDate } = {}) {
   const { c } = freezeAndMerge(fixture, { tag });
   const messageFile = annotate(fixture, { tag, at: c });
   pushTag(fixture, tag);
   const branch = workspacesBranch(fixture, { tag, from: c, files });
-  return { c, w: squashMerge(fixture, branch, 'T2'), tag, messageFile };
+  return { c, w: squashMerge(fixture, branch, 'T2', { date: workspaceDate }), tag, messageFile };
 }
 
 /** `yyyy-mm-dd` of a freeze tag's own date, and of the day after it. */
