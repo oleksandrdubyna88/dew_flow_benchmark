@@ -2014,12 +2014,15 @@ The memory-bound witness passed in both lang-explore runs. The three v1 failures
 | main-thread CPU time (`process.threadCpuUsage()`), best of 3 / best of 5 | up to 6.48 / up to 6.93 | more noise |
 | **process CPU time, best of 5, in turn (chosen)** | **3.67 to 5.64** | |
 
-A temporary quadratic probe (each step copied into a new array with all the steps before it) gave 51.2 to 54.3 in wall time and 37.5 in the chosen CPU time. It was removed before each commit.
+A temporary quadratic probe (each step copied into a new array with all the steps before it) gave 51.2 to 54.3 in wall time and 37.5 in the chosen CPU time.
+
+**The refuted approach is kept as a test** (the testing rule; a finding of the second coai code round): `The_steps_copied_again_at_every_segment_would_grow_far_beyond_the_bound` runs the same growth check on that copy and asserts a ratio of at least 8. It is measured at the guarded size, 30,000 segments, because the growth shows only at that scale: about 7.5 at 8,000 segments (under the bound), 24 to 29 at 16,000, and 31 to 45 at 30,000. It takes about 17 s. With the copy made linear (`push` into one array), it fails: `grew only 4.2x`.
 
 **Red, green, red again.**
 - RED: the fixed bound, `574 ms` in the whole sandbox v1 run on `ce3bb2e1`.
 - GREEN: 3 of 3 with each version of the test, the last with the chosen method.
 - RED again: the quadratic probe, `4x the segments took 37.5x the CPU time` with the chosen method (`54.3x` and `53.8x` with the earlier wall-time versions).
+- The refuted-approach test: GREEN 3 of 3 with the copy; RED with the copy made linear.
 
 ## Test leftovers — the C# helper, the start-of-run sweep, the audit, the container pass (E6)
 
