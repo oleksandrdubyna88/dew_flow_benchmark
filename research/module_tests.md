@@ -1930,7 +1930,7 @@ Same method: tests first, RED on the code of `5398bc4f` plus round 2 (the source
 | lang-bench | 2613 tests, 2578 pass, 34 skipped, 1 fail | 2618 tests, 2616 pass, 2 fail |
 
 - Three failures are **open and not diagnosed**. Each passed 3 of 3 when run alone, and each passed in the whole runs of 2026-12-01 at `d7e2fc51` (PR 7). By the testing rule, a test that passes alone and fails in the suite is a shared-state defect until shown otherwise, so these are not called flakes here. They are left open because the code that decides each verdict is harness code frozen by the tag `prereg/lang-v2-20261120` (the memory and time bounds of the run layer, and v1's sampler): a change there moves the Stage 1 identity. The team lead takes them up after the series, or before it if one fails again. What is known:
-  - `A_witness_that_only_the_memory_bound_catches_is_caught_through_the_certified_box` (lang-explore, sandbox): `MM-object-c` read `wrong answer`, not `memory limit`. **It failed again** in the second plain lang-explore run on the fix branch (81 s; the same message), so it failed in 2 of the 5 whole lang-explore runs of the day, in both modes. The kernel log of the day holds no out-of-memory kill of a C# process, only of the Node and Python toys. In the failed cases, the C# toy (`BoomObjects` on its own thread, `quick-package-toys.mjs`) was not killed by its memory cgroup: it ran out inside the .NET runtime, and the run layer read the outcome as a wrong answer. The machine had about 5 GB of its 15 GB available, and other sessions were using it. **This is a risk for the series:** a C# solution that runs out of memory on a loaded machine may get `wrong answer` where `memory limit` is right. The verdict is decided in harness code frozen by the tag, so nothing is changed here, and the team lead must look at it before the pilot;
+  - `A_witness_that_only_the_memory_bound_catches_is_caught_through_the_certified_box` (lang-explore, sandbox): `MM-object-c` read `wrong answer`, not `memory limit`. **It failed again** in the second plain lang-explore run on the fix branch (81 s; the same message), so it failed in 2 of the 5 whole lang-explore runs of the day, in both modes. The kernel log of the day holds no out-of-memory kill of a C# process, only of the Node and Python toys. In the failed cases, the C# toy (`BoomObjects` on its own thread, `quick-package-toys.mjs`) was not killed by its memory cgroup: it ran out inside the .NET runtime, and the run layer read the outcome as a wrong answer. The machine had about 5 GB of its 15 GB available, and other sessions were using it. At first this was recorded as a risk for the series (a C# solution that runs out of memory on a loaded machine could get `wrong answer`). **Later the same day it was diagnosed as a defect of the test's scenario, not of the harness, and fixed** (the section "The memory-bound witness: the 2 s receive window" below);
   - `The_sampler_counts_the_cells_of_the_phase_as_ours_and_a_stranger_as_foreign` (v1, plain): "the phase sampler wrote 1 samples";
   - `A_V8_heap_limit_abort_through_the_real_layer_is_memory_limit_with_the_runtime_abort_recorded` (lang-bench, sandbox): `time limit: 1.011 s over 1.000 s (against the floor)`, not `memory limit`. In the whole sandbox run on the fix branch (below) it passed.
 - One failure is a test defect, in both lang-bench runs: `record_writes_the_accepted_freeze_entry_and_the_six_spec_rows_to_one_file_and_nothing_else` (`spec-freeze-record.test.mjs`). The message was `Expected "actual" to be strictly unequal to: '2026-12-02'`. The test fixes the accepting leak check's day at `2026-12-02` (the day after the fixture tag's `20261201`). It then asserts that `acceptedOn` is not W's commit day. The fixture made W's commit with the wall clock, so on 2026-12-02 the two days were equal.
@@ -1958,6 +1958,44 @@ Same method: tests first, RED on the code of `5398bc4f` plus round 2 (the source
 - The file run alone right after that gave 14 of 15 failed, 14 of 15 failed, then 15 of 15 passed. While the file was not running, an empty directory `/tmp/.git` (owner `jinx`, created 19:30:31) was seen, and it was gone again within seconds.
 - Other sessions were working on the machine at that time. No process of this suite was running then, and the process that made it was not caught.
 - The guard is right to refuse. The tests share `/tmp` with every other process of the user, so a stray `.git` there turns them red. Moving their temporary root out of `/tmp` is a todo for the team lead. It is not done here.
+
+## The memory-bound witness: the 2 s receive window (2026-12-02)
+
+**The cause.** `A_witness_that_only_the_memory_bound_catches_is_caught_through_the_certified_box` (`quick-package-real.test.mjs`) gave its memory cases the default scenario of the toys (`wordScenario`): send the word, then `recv` within the default 2 s. The memory toys never answer; they allocate until the limit stops them. A `recv` that ends at its deadline is an actual-only entry, so the runner ends the scenario at once (`rs_session.py`, `add`) and kills the program's cgroup. Then there is no `oom_kill` and no runtime abort, and the case is judged on its transcript: `wrong answer`. So the verdict depended on which came first, the memory limit or the 2 s deadline.
+
+**Measured alone (2026-12-02, the runner's answer files copied during the run):**
+
+| Witness | Case time | Peak of 512 MiB | How it ended |
+|---|---|---|---|
+| `MM-object-c` | 1439 ms | 487.5 MB | the .NET runtime's own abort (`Out of memory.`, exit 134) |
+| `MM-object-n` | 1610 ms | 512 MiB | the kernel's `oom_kill` |
+| `MM-typed-c` | 341 ms | 479.0 MB | the .NET runtime's own abort |
+| `MM-typed-n` | 510 ms | 512 MiB | the kernel's `oom_kill` |
+
+The C# object toy had 0.56 s of margin. With a nice-19 busy load on CPUs 6 and 7 (the 2-CPU profile) it took 1609 ms and passed, so CPU load alone did not explain the failures. On the failed runs the host also had little free memory; memory pressure was not made on purpose on a shared host.
+
+**What it means for the series.** The harness rules are as designed: a memory verdict needs the kernel's kill or the runtime's abort with evidence (`rs_abort.py`), and a scenario that fails first is judged on its transcript. The defect was the test's 2 s window. The other memory suite (`quick-memory-real.test.mjs`, `boomScenario`) already waits 15 s and gives the exit 60 s. No harness file changes.
+
+**The fix (branch `test/memory-witness-deadline`, tests only).** The memory cases of that test (`h002` `boom`, `h003` `boomobj`) use `wordScenario(word, { within: 60 })` (`MEMORY_CASE_WITHIN_S`). The reference answers at once, so it still passes those cases.
+
+**Red, green, red again.** A temporary probe made the C# object toy slow (`Thread.Sleep(400)` after each allocation step, so it reaches the limit after about 6 s). The probe was removed before the commit.
+- RED, with the 2 s window: `MM-object-c: the case reads memory limit`, actual `'wrong answer'`, the message of the failed whole runs.
+- GREEN, with the 60 s window: 1 of 1.
+- RED again, the window set back to 2 s: the same message. Then the window was restored to 60 s.
+
+**The whole runs on the fix branch (2026-12-02, commit `ce3bb2e1`):**
+
+| Suite | Plain | `BENCH_REQUIRE_SANDBOX=1` |
+|---|---|---|
+| tools | 90 of 90 | — |
+| lang-explore | 1522 tests, 1519 pass, 3 skipped | 1522 tests, 1521 pass, 1 skipped |
+| minigit-bench (v1) | 1353 tests, 1352 pass, 1 fail | 1353 tests, 1351 pass, 2 fail |
+| lang-bench | 2613 tests, 2579 pass, 34 skipped | 2618 of 2618 |
+
+The memory-bound witness passed in both lang-explore runs. The three v1 failures are in files this branch does not touch, and each passed 3 of 3 when run alone:
+- `The_proxy_allows_only_the_listed_hosts_on_443` (`egress-box.test.mjs`, plain): curl through the proxy to the listed hosts answered `000` with exit 56 and 7. The test reaches real hosts on the internet.
+- `The_sampler_counts_the_cells_of_the_phase_as_ours_and_a_stranger_as_foreign` (sandbox): "the phase sampler wrote 1 samples", the open item above.
+- `A_command_of_many_segments_is_stepped_in_linear_time` (`contamination-cwd.test.mjs`, sandbox): `574 ms` against a fixed bound of 500 ms. A fixed number of milliseconds fails on a loaded host; the shared rules fixed the same shape by comparing n with n/4 (conventions #213). A todo, not done here.
 
 ## Test leftovers — the C# helper, the start-of-run sweep, the audit, the container pass (E6)
 
