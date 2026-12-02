@@ -2001,14 +2001,14 @@ The memory-bound witness passed in both lang-explore runs. The three v1 failures
 
 **The defect.** `A_command_of_many_segments_is_stepped_in_linear_time` (`spikes/minigit-bench/test/contamination-cwd.test.mjs`) timed `shellSteps` on 30,000 segments against a fixed 500 ms. On a loaded host it took 574 ms (the sandbox v1 run above), and it passed 3 of 3 alone. A fixed number of milliseconds measures the host, not the growth.
 
-**The fix (branch `test/v1-linear-time-ratio`, tests only).** The test times 30,000 and 7,500 segments, the best of three runs each, after one untimed run of each size, and asserts that the ratio is below 8 (`LINEAR_GROWTH`): about 4 when linear, about 16 or more when every segment copies the steps before it. Without the untimed runs, the first timed run was also the compiler's warm-up, and the first ratio of a process was about 6.
+**The fix (branch `test/v1-linear-time-ratio`, tests only).** The test times 30,000 and 7,500 segments, the best of three runs each, after one untimed run of each size. The two sizes are timed in turn, round by round (small, large, small, large, …), so a burst of load falls on both and not on one alone (a finding of the coai plan round). It asserts that the ratio is below 8 (`LINEAR_GROWTH`): about 4 when linear, about 16 or more when every segment copies the steps before it. Without the untimed runs, the first timed run was also the compiler's warm-up, and the first ratio of a process was about 6.
 
-**Measured (2026-12-02, `low-priority.mjs`, `taskset -c 0-5`).** With the untimed runs: 30 ratios in three fresh processes, from 2.56 to 4.58. A temporary quadratic probe (each step copied into a new array with all the steps before it): 51.2, 51.8 and 54.3. The probe was removed before the commit.
+**Measured (2026-12-02, `low-priority.mjs`, `taskset -c 0-5`).** With the untimed runs, sizes one after the other: 30 ratios in three fresh processes, from 2.56 to 4.58. Timed in turn, while the whole suites of this branch ran: 30 ratios from 2.78 to 5.05. A temporary quadratic probe (each step copied into a new array with all the steps before it): 51.2, 51.8, 54.3 and, timed in turn, 53.8. The probe was removed before each commit.
 
 **Red, green, red again.**
 - RED: the fixed bound, `574 ms` in the whole sandbox v1 run on `ce3bb2e1`.
-- GREEN: 3 of 3 with the ratio.
-- RED again: the quadratic probe, `4x the segments took 54.3x the time`.
+- GREEN: 3 of 3 with the ratio, and 3 of 3 again when timed in turn.
+- RED again: the quadratic probe, `4x the segments took 54.3x the time`; timed in turn, `53.8x`.
 
 ## Test leftovers — the C# helper, the start-of-run sweep, the audit, the container pass (E6)
 
