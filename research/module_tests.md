@@ -1983,6 +1983,20 @@ The C# object toy had 0.56 s of margin. With a nice-19 busy load on CPUs 6 and 7
 - GREEN, with the 60 s window: 1 of 1.
 - RED again, the window set back to 2 s: the same message. Then the window was restored to 60 s.
 
+**The whole runs on the fix branch (2026-12-02, commit `ce3bb2e1`):**
+
+| Suite | Plain | `BENCH_REQUIRE_SANDBOX=1` |
+|---|---|---|
+| tools | 90 of 90 | — |
+| lang-explore | 1522 tests, 1519 pass, 3 skipped | 1522 tests, 1521 pass, 1 skipped |
+| minigit-bench (v1) | 1353 tests, 1352 pass, 1 fail | 1353 tests, 1351 pass, 2 fail |
+| lang-bench | 2613 tests, 2579 pass, 34 skipped | 2618 of 2618 |
+
+The memory-bound witness passed in both lang-explore runs. The three v1 failures are in files this branch does not touch, and each passed 3 of 3 when run alone:
+- `The_proxy_allows_only_the_listed_hosts_on_443` (`egress-box.test.mjs`, plain): curl through the proxy to the listed hosts answered `000` with exit 56 and 7. The test reaches real hosts on the internet.
+- `The_sampler_counts_the_cells_of_the_phase_as_ours_and_a_stranger_as_foreign` (sandbox): "the phase sampler wrote 1 samples", the open item above.
+- `A_command_of_many_segments_is_stepped_in_linear_time` (`contamination-cwd.test.mjs`, sandbox): `574 ms` against a fixed bound of 500 ms. A fixed number of milliseconds fails on a loaded host; the shared rules fixed the same shape by comparing n with n/4 (conventions #213). A todo, not done here.
+
 ## Test leftovers — the C# helper, the start-of-run sweep, the audit, the container pass (E6)
 
 Every test that makes a folder outside its own process keeps the four promises of the leftovers rule: a name from one helper, an owner record, removal by its run, and collection by the next run when this one was killed. The tests of this repository get that from a helper in `tests/Bench.Tests/Leftovers/`. This section says what the helper is, what runs at the start and the end of a run, and what it does not cover.
