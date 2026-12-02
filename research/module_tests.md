@@ -2001,14 +2001,25 @@ The memory-bound witness passed in both lang-explore runs. The three v1 failures
 
 **The defect.** `A_command_of_many_segments_is_stepped_in_linear_time` (`spikes/minigit-bench/test/contamination-cwd.test.mjs`) timed `shellSteps` on 30,000 segments against a fixed 500 ms. On a loaded host it took 574 ms (the sandbox v1 run above), and it passed 3 of 3 alone. A fixed number of milliseconds measures the host, not the growth.
 
-**The fix (branch `test/v1-linear-time-ratio`, tests only).** The test times 30,000 and 7,500 segments, the best of three runs each, after one untimed run of each size. The two sizes are timed in turn, round by round (small, large, small, large, …), so a burst of load falls on both and not on one alone (a finding of the coai plan round). It asserts that the ratio is below 8 (`LINEAR_GROWTH`): about 4 when linear, about 16 or more when every segment copies the steps before it. Without the untimed runs, the first timed run was also the compiler's warm-up, and the first ratio of a process was about 6.
+**The fix (branch `test/v1-linear-time-ratio`, tests only).** The test measures the process's CPU time (`process.cpuUsage()`, user and system) for 30,000 and 7,500 segments (`SIZE_FACTOR` 4). Before it measures, it does one untimed run of each size. Then it times the two sizes in turn for 5 rounds and takes the best time of each size. It asserts that the ratio is below 8 (`LINEAR_GROWTH`): about 4 to 5 when linear, about 16 or more when every segment copies the steps before it. CPU time leaves out the time the process waits while other processes run, and the ratio leaves out the host's speed.
 
-**Measured (2026-12-02, `low-priority.mjs`, `taskset -c 0-5`).** With the untimed runs, sizes one after the other: 30 ratios in three fresh processes, from 2.56 to 4.58. Timed in turn, while the whole suites of this branch ran: 30 ratios from 2.78 to 5.05. A temporary quadratic probe (each step copied into a new array with all the steps before it): 51.2, 51.8, 54.3 and, timed in turn, 53.8. The probe was removed before each commit.
+**How the method was chosen (2026-12-02, `low-priority.mjs`, `taskset -c 0-5`; 30 ratios each, in three fresh processes):**
+
+| Method | Ratios | Note |
+|---|---|---|
+| wall time, best of 3, sizes one after the other, no untimed runs (20 ratios in one process) | 3.34 to 6.10 | the first ratio of each process was about 6: the compiler's warm-up |
+| wall time, best of 3, with the untimed runs | 2.56 to 4.58 | |
+| wall time, sizes in turn, while this branch's whole suites ran | 2.78 to 5.05 | the coai plan round's finding: a burst of load can hit one size only |
+| process CPU time, best of 3, in turn | 2.33 to 6.52 | the coai code round: wall time still counts the waits; CPU time also counts the garbage collector's helper threads |
+| main-thread CPU time (`process.threadCpuUsage()`), best of 3 / best of 5 | up to 6.48 / up to 6.93 | more noise |
+| **process CPU time, best of 5, in turn (chosen)** | **3.67 to 5.64** | |
+
+A temporary quadratic probe (each step copied into a new array with all the steps before it) gave 51.2 to 54.3 in wall time and 37.5 in the chosen CPU time. It was removed before each commit.
 
 **Red, green, red again.**
 - RED: the fixed bound, `574 ms` in the whole sandbox v1 run on `ce3bb2e1`.
-- GREEN: 3 of 3 with the ratio, and 3 of 3 again when timed in turn.
-- RED again: the quadratic probe, `4x the segments took 54.3x the time`; timed in turn, `53.8x`.
+- GREEN: 3 of 3 with each version of the test, the last with the chosen method.
+- RED again: the quadratic probe, `4x the segments took 37.5x the CPU time` with the chosen method (`54.3x` and `53.8x` with the earlier wall-time versions).
 
 ## Test leftovers — the C# helper, the start-of-run sweep, the audit, the container pass (E6)
 
