@@ -46,11 +46,45 @@ test('A_word_is_placed_from_the_directory_or_by_its_own_root_and_unplaced_when_r
   assert.deepEqual(['$HOME/x', '${HOME}', '~/x'].map(w => resolvable(w)), [true, true, true]);
 });
 
+// Linear, not quadratic: the CPU time for n segments against the CPU time for n / SIZE_FACTOR, the best of five runs each. CPU time leaves out the time the
+// process waits while others run, and a ratio leaves out the host's speed, so together they state the guarantee (about 4 when linear, about 16 when every
+// segment copies the steps before it, and more than 30 at this size), where a fixed 500 ms of wall time failed on a loaded host (574 ms, 2026-12-02).
+const LINEAR_GROWTH = 8;
+const SEGMENTS = 30000;
+const SIZE_FACTOR = 4;
+const ROUNDS = 5;
+const commandOf = n => Array.from({ length: n }, (_, i) => `echo ${i}`).join(' && ');
+
+/** The CPU time (user and system) of one `run(size)`, in microseconds. */
+const cpuTimed = (run, size) => { const started = process.cpuUsage(); run(size); const used = process.cpuUsage(started); return used.user + used.system; };
+
+/** The best CPU time of each size, the sizes measured in turn round by round: `[best of small, best of large]`. */
+function bestInTurn(run, small, large) {
+  const rounds = Array.from({ length: ROUNDS }, () => [cpuTimed(run, small), cpuTimed(run, large)]);
+  return [Math.min(...rounds.map(r => r[0])), Math.min(...rounds.map(r => r[1]))];
+}
+
+/** The CPU-time growth of `stepper` (a command -> its steps) from n / SIZE_FACTOR to n segments. */
+function growthOf(stepper, n) {
+  const small = n / SIZE_FACTOR;
+  const commands = new Map([small, n].map(size => [size, commandOf(size)]));
+  const run = size => assert.equal(stepper(commands.get(size)).length, size);
+  for (const size of commands.keys()) run(size); // untimed runs of both sizes first: otherwise the first timed run is also the compiler's warm-up (a ratio of about 6, not about 4.4)
+  const [smallUs, largeUs] = bestInTurn(run, small, n);
+  return largeUs / smallUs;
+}
+
 test('A_command_of_many_segments_is_stepped_in_linear_time', () => {
-  const command = Array.from({ length: 30000 }, (_, i) => `echo ${i}`).join(' && ');
-  const started = performance.now();
-  const steps = shellSteps(command, ctx);
-  const ms = performance.now() - started;
-  assert.equal(steps.length, 30000);
-  assert.ok(ms < 500, `${ms.toFixed(0)} ms: copying the steps again at every segment is quadratic`);
+  const ratio = growthOf(command => shellSteps(command, ctx), SEGMENTS);
+  assert.ok(ratio < LINEAR_GROWTH, `${SIZE_FACTOR}x the segments took ${ratio.toFixed(1)}x the CPU time: copying the steps again at every segment grows more than 30x at this size`);
+});
+
+// The refuted approach, kept so a reader sees what the bound rejects: every segment copies the steps before it. The growth shows only at scale (CPU time,
+// 2026-12-02: about 7.5x at 8,000 segments, under the bound; 24x to 29x at 16,000; 31x to 45x at 30,000), so it is measured at 16,000: far over the bound in about 4 s.
+const REFUTED_SEGMENTS = 16000;
+const copyingAtEverySegment = command => shellSteps(command, ctx).reduce((copy, step) => [...copy, step], []);
+
+test('The_steps_copied_again_at_every_segment_would_grow_far_beyond_the_bound', () => {
+  const ratio = growthOf(copyingAtEverySegment, REFUTED_SEGMENTS);
+  assert.ok(ratio >= LINEAR_GROWTH, `copying at every segment grew only ${ratio.toFixed(1)}x for ${SIZE_FACTOR}x the segments: the bound of ${LINEAR_GROWTH} would not catch it`);
 });

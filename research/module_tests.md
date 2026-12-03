@@ -1995,7 +1995,34 @@ The C# object toy had 0.56 s of margin. With a nice-19 busy load on CPUs 6 and 7
 The memory-bound witness passed in both lang-explore runs. The three v1 failures are in files this branch does not touch, and each passed 3 of 3 when run alone:
 - `The_proxy_allows_only_the_listed_hosts_on_443` (`egress-box.test.mjs`, plain): curl through the proxy to the listed hosts answered `000` with exit 56 and 7. The test reaches real hosts on the internet.
 - `The_sampler_counts_the_cells_of_the_phase_as_ours_and_a_stranger_as_foreign` (sandbox): "the phase sampler wrote 1 samples", the open item above.
-- `A_command_of_many_segments_is_stepped_in_linear_time` (`contamination-cwd.test.mjs`, sandbox): `574 ms` against a fixed bound of 500 ms. A fixed number of milliseconds fails on a loaded host; the shared rules fixed the same shape by comparing n with n/4 (conventions #213). A todo, not done here.
+- `A_command_of_many_segments_is_stepped_in_linear_time` (`contamination-cwd.test.mjs`, sandbox): `574 ms` against a fixed bound of 500 ms. A fixed number of milliseconds fails on a loaded host; the shared rules fixed the same shape by comparing n with n/4 (conventions #213). Fixed the same way in the next branch (the section below).
+
+## The v1 linear-time test: a ratio, not a fixed 500 ms (2026-12-02)
+
+**The defect.** `A_command_of_many_segments_is_stepped_in_linear_time` (`spikes/minigit-bench/test/contamination-cwd.test.mjs`) timed `shellSteps` on 30,000 segments against a fixed 500 ms. On a loaded host it took 574 ms (the sandbox v1 run above), and it passed 3 of 3 alone. A fixed number of milliseconds measures the host, not the growth.
+
+**The fix (branch `test/v1-linear-time-ratio`, tests only).** The test measures the process's CPU time (`process.cpuUsage()`, user and system) for 30,000 and 7,500 segments (`SIZE_FACTOR` 4). Before it measures, it does one untimed run of each size. Then it times the two sizes in turn for 5 rounds and takes the best time of each size. It asserts that the ratio is below 8 (`LINEAR_GROWTH`): about 4 to 5 when linear, about 16 or more when every segment copies the steps before it. CPU time leaves out the time the process waits while other processes run, and the ratio leaves out the host's speed.
+
+**How the method was chosen (2026-12-02, `low-priority.mjs`, `taskset -c 0-5`; 30 ratios each, in three fresh processes):**
+
+| Method | Ratios | Note |
+|---|---|---|
+| wall time, best of 3, sizes one after the other, no untimed runs (20 ratios in one process) | 3.34 to 6.10 | the first ratio of each process was about 6: the compiler's warm-up |
+| wall time, best of 3, with the untimed runs | 2.56 to 4.58 | |
+| wall time, sizes in turn, while this branch's whole suites ran | 2.78 to 5.05 | the coai plan round's finding: a burst of load can hit one size only |
+| process CPU time, best of 3, in turn | 2.33 to 6.52 | the coai code round: wall time still counts the waits; CPU time also counts the garbage collector's helper threads |
+| main-thread CPU time (`process.threadCpuUsage()`), best of 3 / best of 5 | up to 6.48 / up to 6.93 | more noise |
+| **process CPU time, best of 5, in turn (chosen)** | **3.67 to 5.64** | |
+
+A temporary quadratic probe (each step copied into a new array with all the steps before it) gave 51.2 to 54.3 in wall time and 37.5 in the chosen CPU time.
+
+**The refuted approach is kept as a test** (the testing rule; a finding of the second coai code round): `The_steps_copied_again_at_every_segment_would_grow_far_beyond_the_bound` runs the same growth check on that copy and asserts a ratio of at least 8. The growth shows only at scale: about 7.5 at 8,000 segments (under the bound), 24 to 29 at 16,000, and 31 to 45 at 30,000. It is measured at 16,000 (`REFUTED_SEGMENTS`), far over the bound in about 4 s; at the guarded 30,000 it took about 17 s (the third coai code round). With the copy made linear (`push` into one array), it fails: `grew only 4.2x` at 30,000 and `grew only 5.8x` at 16,000.
+
+**Red, green, red again.**
+- RED: the fixed bound, `574 ms` in the whole sandbox v1 run on `ce3bb2e1`.
+- GREEN: 3 of 3 with each version of the test, the last with the chosen method.
+- RED again: the quadratic probe, `4x the segments took 37.5x the CPU time` with the chosen method (`54.3x` and `53.8x` with the earlier wall-time versions).
+- The refuted-approach test: GREEN 3 of 3 with the copy; RED with the copy made linear.
 
 ## Test leftovers — the C# helper, the start-of-run sweep, the audit, the container pass (E6)
 
