@@ -29,3 +29,5 @@ The line forms (the fields are separated by ` | `):
   planned.
 
 No dated line is written yet.
+
+2026-12-03 | owner-go | pilot | «разрешаю запускать любые платные тесты, все что нужно что б закончить и получить результаты» (in English: "I allow running any paid tests, everything needed to finish and get the results"), the owner, in the team lead's session
