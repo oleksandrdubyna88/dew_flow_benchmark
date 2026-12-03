@@ -279,6 +279,21 @@ from a poisoned asset is a verdict on the asset, not on the mechanism. The offli
 score candidate prompts against stored material without writing to the index — cost $0 and is the
 right shape for that check.
 
+## 7a. A required check that never starts blocks every merge (2026-12-02)
+
+From about 22:50 UTC on 2026-12-02, every run of `pr-title.yml` (then on `pull_request_target`) ended in
+startup_failure with **zero jobs**, and the run page blamed "a workflow file issue" for a file that had not changed.
+Cause: GitHub's new default blocks `pull_request_target` in public repositories. The required check
+`pr · semantic title` never appeared, so pull requests #268 to #270 and #272 could not merge, also with `--admin`
+(admins are enforced). Measured RED and GREEN on GitHub itself: the old trigger failed on every pull request from
+22:55 on; the same job on `pull_request` (#271) ran and passed on its first event.
+
+**The guard this weakens, and why it is accepted.** Under `pull_request` the workflow file is the branch's own, so a
+pull request that edits `pr-title.yml` can change its own title check; `pull_request_target` read it from `main`. The
+check is a style rule for the history line, not a security control: it reads the title with a read-only token, checks
+out nothing, and an edit of the workflow shows in the diff the merge is judged on. The alternative, an Actions event
+policy that allows `pull_request_target` again, is a repository setting outside the code.
+
 ## 8. Provenance
 
 These findings live in the DewFlow / `claudeRag` repository under `research/` (chiefly
