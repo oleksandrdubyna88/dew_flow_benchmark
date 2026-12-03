@@ -12,6 +12,9 @@ name: pr · title
 # by default, and every run ended in startup_failure with no job, so the required check `pr · semantic title` never
 # appeared and no pull request could merge. This job needs only to read the pull request, which the `pull_request`
 # token allows also for Dependabot's and a fork's pull requests; it checks out nothing and runs no code from the branch.
+# The trade-off: under `pull_request` the workflow file is the branch's own, so a pull request that edits this file can
+# change its own title check. The check is a style rule, not a security control, and such an edit is in the diff the
+# merge reads (and a fork's first run waits for approval).
 on:
   pull_request:
     types: [opened, edited, synchronize, reopened]
