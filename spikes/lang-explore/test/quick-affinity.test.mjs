@@ -115,7 +115,7 @@ test('A_Stage_1_unit_reads_back_the_masks_its_planned_sessions_carry_in_the_run_
   const seriesDir = tmpDir('stage-mask-preflight');
   const runMapFile = path.join(seriesDir, 'run-map.json');
   const session = (pair, kind, mask, twin) => ({ pair, kind, stack: 'node', mask, twin, status: 'planned', attempt: 1, task: '05' });
-  writeFileSync(runMapFile, `${JSON.stringify({ sessions: { aaa001: session(0, 'aa', '0-5', 'a'), aaa002: session(0, 'aa', '8-13', 'b'), ppp001: session(1, 'pilot', '2-3', 'a') } })}\n`);
+  writeFileSync(runMapFile, `${JSON.stringify({ sessions: { aaa001: session(0, 'aa', '0-5', 'a'), aaa002: session(0, 'aa', '8-13', 'b'), kind01: session(0, 'pilot', '2-3', 'a'), pair01: session(1, 'aa', '4-5', 'a') } })}\n`);
   const ctx = { kind: 'aa', pair: 0, seriesDir, runMapFile, series: { stage: 1 } };
   const probed = [];
   const good = await maskReadBack({ ctx, probe: async cpus => { probed.push(cpus); return ok(cpus); }, now: () => new Date('2026-12-05T12:00:00.000Z') });
@@ -128,4 +128,13 @@ test('A_Stage_1_unit_reads_back_the_masks_its_planned_sessions_carry_in_the_run_
   assert.match(none.reason ?? '', /pair 7 \(aa\) has no planned session with a mask/, 'no planned mask is a refusal, never a launch with nothing probed');
   const unreadable = await maskReadBack({ ctx: { ...ctx, runMapFile: path.join(seriesDir, 'absent.json') }, probe: async cpus => ok(cpus) });
   assert.match(unreadable.reason ?? '', /cannot be read for the masks of pair 0/);
+  // the loop's gates (the ones a Stage 1 unit runs through, v1's) turn each refusal into a resumable halt, and nothing is launched
+  for (const [name, preflight] of [['a mask not applied', () => maskReadBack({ ctx, probe: async cpus => ok(cpus === '0-5' ? '0-4' : cpus) })], ['an unreadable run-map', () => maskReadBack({ ctx: { ...ctx, runMapFile: path.join(seriesDir, 'absent.json') }, probe: async cpus => ok(cpus) })], ['no planned mask', () => maskReadBack({ ctx: { ...ctx, pair: 7 }, probe: async cpus => ok(cpus) })]]) {
+    let launched = 0;
+    const deps = { guard: async () => ({ ok: true }), retireStale: async () => {}, preflight, launch: () => { launched += 1; } };
+    const halt = await gates({ ctx, deps, step: { phase: 'v1', sessions: [] }, state: {}, h: { get: () => ({ sessions: {} }) }, say: () => {} });
+    assert.equal(halt.exit, EXIT.halt, name);
+    assert.match(halt.message, /the preflight refuses: /, name);
+    assert.equal(launched, 0, `${name}: nothing is launched`);
+  }
 });
