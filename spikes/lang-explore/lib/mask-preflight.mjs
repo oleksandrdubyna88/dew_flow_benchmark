@@ -19,14 +19,25 @@ function keepReadback({ seriesDir, pair, seen, now }) {
   return publishNamed({ dir: path.join(seriesDir, 'readback'), names: n => `p${pair}-${stamp}${n === 1 ? '' : `-${n}`}.json`, text });
 }
 
-/** The masks of the unit's planned sessions in the run-map (`ctx.runMapFile`), sorted: `ok([mask])` | `fail`. */
-function plannedMasks(ctx) {
+const CPU_LIST = /^\d+(-\d+)?(,\d+(-\d+)?)*$/;
+
+/** The sessions of the unit (its pair and kind) in the run-map (`ctx.runMapFile`): `ok([session])` | `fail`. */
+function unitSessions(ctx) {
   try {
     const map = JSON.parse(readFileSync(ctx.runMapFile, 'utf8'));
-    return ok([...new Set(Object.values(map.sessions ?? {}).filter(s => s.pair === ctx.pair && s.kind === ctx.kind && typeof s.mask === 'string').map(s => s.mask))].sort());
+    return ok(Object.values(map.sessions ?? {}).filter(s => s.pair === ctx.pair && s.kind === ctx.kind));
   } catch (e) {
     return fail(`the run-map ${ctx.runMapFile} cannot be read for the masks of pair ${ctx.pair}: ${e.message}`);
   }
+}
+
+/** The masks of the unit's sessions, sorted and distinct: `ok([mask])` | `fail` when one of them carries no CPU list (that session's mask could not be read back, so none is launched). */
+function plannedMasks(ctx) {
+  const sessions = unitSessions(ctx);
+  if (!sessions.ok) return sessions;
+  const bad = sessions.value.find(s => typeof s.mask !== 'string' || !CPU_LIST.test(s.mask));
+  if (bad !== undefined) return fail(`a session of pair ${ctx.pair} (${ctx.kind}) carries no CPU mask in the run-map (${JSON.stringify(bad.mask ?? null)}): its mask cannot be read back before the launch`);
+  return ok([...new Set(sessions.value.map(s => s.mask))].sort());
 }
 
 /**
