@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fail, ok } from '../../minigit-bench/lib/result.mjs';
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { findOnPath } from '../../minigit-bench/lib/find-on-path.mjs';
@@ -106,4 +106,26 @@ test('On_this_host_a_pass_child_started_under_each_profile_reads_back_exactly_th
   assert.equal(normalizeCpuList(seen['0-7']), '0-7', 'a child may widen past its parent\'s mask');
   assert.equal(normalizeCpuList(seen['6-7']), '6-7');
   assert.equal(affinityProblem({ wanted: '0-7', observed: seen['0-7'] }), null);
+});
+
+// 2026-12-05, the first paid unit of Stage 1 (series x-20261205-ff18, the A/A): a Stage 1 series has no `draw`, and the read-back threw
+// `Cannot read properties of undefined (reading 'csharpHigh')` after the pair was planned and before anything was launched. A Stage 1 unit's
+// masks are the ones its schedule gave the planned sessions, kept in the run-map.
+test('A_Stage_1_unit_reads_back_the_masks_its_planned_sessions_carry_in_the_run_map_and_refuses_when_none_is_planned', async () => {
+  const seriesDir = tmpDir('stage-mask-preflight');
+  const runMapFile = path.join(seriesDir, 'run-map.json');
+  const session = (pair, kind, mask, twin) => ({ pair, kind, stack: 'node', mask, twin, status: 'planned', attempt: 1, task: '05' });
+  writeFileSync(runMapFile, `${JSON.stringify({ sessions: { aaa001: session(0, 'aa', '0-5', 'a'), aaa002: session(0, 'aa', '8-13', 'b'), ppp001: session(1, 'pilot', '2-3', 'a') } })}\n`);
+  const ctx = { kind: 'aa', pair: 0, seriesDir, runMapFile, series: { stage: 1 } };
+  const probed = [];
+  const good = await maskReadBack({ ctx, probe: async cpus => { probed.push(cpus); return ok(cpus); }, now: () => new Date('2026-12-05T12:00:00.000Z') });
+  assert.equal(good.ok, true, good.reason);
+  assert.deepEqual(probed.toSorted(), ['0-5', '8-13'], 'exactly the masks of the unit\'s planned sessions: not another pair\'s, not another kind\'s');
+  assert.deepEqual(JSON.parse(readFileSync(path.join(seriesDir, 'readback', readdirSync(path.join(seriesDir, 'readback'))[0]), 'utf8')).masks, { '0-5': '0-5', '8-13': '8-13' });
+  const wrong = await maskReadBack({ ctx, probe: async cpus => ok(cpus === '8-13' ? '8-12' : cpus) });
+  assert.match(wrong.reason ?? '', /^affinity-not-applied: wanted 8-13, observed 8-12/, 'a mask the kernel did not apply refuses, as in the quick run');
+  const none = await maskReadBack({ ctx: { ...ctx, pair: 7 }, probe: async cpus => ok(cpus) });
+  assert.match(none.reason ?? '', /pair 7 \(aa\) has no planned session with a mask/, 'no planned mask is a refusal, never a launch with nothing probed');
+  const unreadable = await maskReadBack({ ctx: { ...ctx, runMapFile: path.join(seriesDir, 'absent.json') }, probe: async cpus => ok(cpus) });
+  assert.match(unreadable.reason ?? '', /cannot be read for the masks of pair 0/);
 });
