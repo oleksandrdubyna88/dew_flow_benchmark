@@ -7,6 +7,8 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { REPO } from '../../../../spikes/lang-explore/lib/paths.mjs';
 import { tmpDir } from '../../../../spikes/minigit-bench/test/helpers.mjs';
+import { harnessIdentity } from '../../../../spikes/minigit-bench/lib/prereg-guard.mjs';
+import { STAGE_HARNESS_LISTS } from '../../../../spikes/lang-explore/lib/stage-lists.mjs';
 import { HARNESS_IMPORTS, TOOL_FILES, artefactHead, blobIdOf, importsBase, importsProblem, sha256Of, writeDerived } from '../boundary.mjs';
 import { pilotVerdicts } from '../pilot-verdicts.mjs';
 import { readback } from '../readback.mjs';
@@ -123,7 +125,9 @@ async function committedFix(repo, files, message = 'fix') {
   await git(repo, ['commit', '-q', '-m', message]);
   return git(repo, ['rev-parse', 'HEAD']);
 }
-const harnessLine = ({ date = '2026-12-05', hex = 'abcdef012345', commit, reason = 'the fix' }) => `${date} | instrument | harness:${hex} | commit:${commit} ${reason}`;
+const harnessLine = ({ date = '2026-12-05', hex, commit, reason = 'the fix' }) => `${date} | instrument | harness:${hex} | commit:${commit} ${reason}`;
+/** The 12 hex of the harness identity of `commit` in `repo`, as stage-sync computes it. */
+const identityOf = async (repo, commit) => (await harnessIdentity(repo, STAGE_HARNESS_LISTS, commit)).value.slice(0, 12);
 
 // PR 7b (F3 §6 step P item 6; PR 7's note (17)): once a harness fix is accepted onto the series' branch, the tools compare their imports with the commit the newest dated `instrument | harness:` line names, not the tag.
 test('A_tool_checks_its_imports_against_the_commit_the_newest_dated_harness_line_accepted_and_still_refuses_an_unaccepted_change', async () => {
@@ -132,19 +136,22 @@ test('A_tool_checks_its_imports_against_the_commit_the_newest_dated_harness_line
   const fixed = await committedFix(repo, { [file]: 'export const dummy = 2;\n' });
   assert.match(await importsProblem({ tool: 'x', root: repo, tag, files: [file] }), /not the blob of the tag/, 'with no dated line the fixed file is not the tag\'s blob: refused, as before');
   assert.match(await importsProblem({ tool: 'x', root: repo, tag, text: 'no dated line here\n', files: [file] }), /not the blob of the tag/, 'and amendments with no harness line keep the tag');
-  const text = `${harnessLine({ commit: fixed })}\n`;
-  assert.deepEqual(importsBase({ text, tag }).value.ref, fixed, 'the base is the commit the line names');
+  const hex = await identityOf(repo, fixed);
+  const text = `${harnessLine({ hex, commit: fixed })}\n`;
+  assert.deepEqual((await importsBase({ text, tag, repo })).value?.ref, fixed, 'the base is the commit the line names');
   assert.equal(await importsProblem({ tool: 'x', root: repo, tag, text, files: [file] }), null, 'the accepted commit\'s blob passes');
   writeFiles(repo, { [file]: 'export const dummy = 3;\n' });
   const unaccepted = await importsProblem({ tool: 'x', root: repo, tag, text, files: [file] });
-  assert.match(unaccepted ?? '', new RegExp(`not the blob of commit ${fixed.slice(0, 12)}, the harness the dated line of 2026-12-05 accepted \\(harness:abcdef012345\\): ${file}`), 'a change that no line accepted is refused, naming the commit');
+  assert.match(unaccepted ?? '', new RegExp(`not the blob of commit ${fixed.slice(0, 12)}, the harness the dated line of 2026-12-05 accepted \\(harness:${hex}\\): ${file}`), 'a change that no line accepted is refused, naming the commit');
   const later = await committedFix(repo, { [file]: 'export const dummy = 3;\n' }, 'a second fix');
-  const two = `${harnessLine({ date: '2026-12-06', hex: '0123456789ab', commit: later })}\n${harnessLine({ commit: fixed })}\n`;
-  assert.equal(importsBase({ text: two, tag }).value.ref, later, 'the newest line by date wins, wherever it stands');
+  const two = `${harnessLine({ date: '2026-12-06', hex: await identityOf(repo, later), commit: later })}\n${harnessLine({ hex, commit: fixed })}\n`;
+  assert.equal((await importsBase({ text: two, tag, repo })).value?.ref, later, 'the newest line by date wins, wherever it stands');
   assert.equal(await importsProblem({ tool: 'x', root: repo, tag, text: two, files: [file] }), null);
-  const noToken = await importsProblem({ tool: 'x', root: repo, tag, text: '2026-12-05 | instrument | harness:abcdef012345 | the fix, with no commit\n', files: [file] });
+  const noToken = await importsProblem({ tool: 'x', root: repo, tag, text: `2026-12-05 | instrument | harness:${hex} | the fix, with no commit\n`, files: [file] });
   assert.match(noToken ?? '', /cannot be checked: .*does not begin its reason with `commit:<40 hex>`/, 'a line without its commit token is refused, never guessed');
-  assert.match(await importsProblem({ tool: 'x', root: repo, tag, text: `${harnessLine({ commit: 'f'.repeat(40) })}\n`, files: [file] }) ?? '', /cannot be read at the tag f{40}/, 'a commit the checkout does not hold is refused');
+  assert.match(await importsProblem({ tool: 'x', root: repo, tag, text: `${harnessLine({ hex, commit: 'f'.repeat(40) })}\n`, files: [file] }) ?? '', /cannot be checked: the harness of commit f{12}.*cannot be read/, 'a commit the checkout does not hold is refused');
+  const bound = await importsProblem({ tool: 'x', root: repo, tag, text: `${harnessLine({ hex: '0'.repeat(12), commit: fixed })}\n`, files: [file] });
+  assert.match(bound ?? '', new RegExp(`names harness:0{12}, but commit ${fixed.slice(0, 12)} holds the harness ${hex}`), 'a line whose 12 hex is not the named commit\'s harness is refused: the line, the commit and the bytes agree');
 });
 
 test('Both_tools_pass_their_import_check_with_an_accepted_fix_and_refuse_without_its_line', async () => {
@@ -156,14 +163,14 @@ test('Both_tools_pass_their_import_check_with_an_accepted_fix_and_refuse_without
   const refused = await run(pilot.amendments);
   assert.equal(refused.exit, 4, 'without the line the fixed file is refused');
   assert.match(refused.lines.join('\n'), /not the blob of the tag/);
-  writeFileSync(pilot.amendments, `${before.trimEnd()}\n${harnessLine({ commit: fixed })}\n`);
+  writeFileSync(pilot.amendments, `${before.trimEnd()}\n${harnessLine({ hex: await identityOf(pilot.repo, fixed), commit: fixed })}\n`);
   const accepted = await run(pilot.amendments);
   assert.doesNotMatch(accepted.lines.join('\n'), /not the blob of|cannot be checked/, `with it the import check passes: ${accepted.lines.join(' / ')}`);
   const rb = await readbackFixture({ repoOver: { [file]: 'export const dummy = 1;\n' } });
   const rbFixed = await committedFix(rb.repo, { [file]: 'export const dummy = 2;\n' });
   const read = text => readback({ series: rb.series, pair: rb.slot, amendments: amendmentsFile(text), ...rb.options, root: rb.repo, harnessFiles: [file] });
   assert.match((await read('')).lines.join('\n'), /not the blob of the tag/, 'the read-back refuses without the line');
-  assert.doesNotMatch((await read(harnessLine({ commit: rbFixed }))).lines.join('\n'), /not the blob of|cannot be checked/, 'and passes its import check with it');
+  assert.doesNotMatch((await read(harnessLine({ hex: await identityOf(rb.repo, rbFixed), commit: rbFixed }))).lines.join('\n'), /not the blob of|cannot be checked/, 'and passes its import check with it');
 });
 
 test('A_tool_writes_through_the_one_writer_that_refuses_a_link_anywhere_on_the_way_and_any_path_outside_its_folders', () => {

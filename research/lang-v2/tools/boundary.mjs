@@ -12,6 +12,8 @@ import { finished, git } from '../../../spikes/lang-explore/lib/leak-git.mjs';
 import { publishOnce } from '../../../spikes/lang-explore/lib/publish-once.mjs';
 import { linkOnWay, placeFile } from '../../../spikes/lang-explore/lib/safe-place.mjs';
 import { acceptedCommit } from '../../../spikes/lang-explore/lib/stage-accept.mjs';
+import { STAGE_HARNESS_LISTS } from '../../../spikes/lang-explore/lib/stage-lists.mjs';
+import { harnessIdentity } from '../../../spikes/minigit-bench/lib/prereg-guard.mjs';
 import { parseStageAmendments } from '../../../spikes/lang-explore/lib/stage-amendments.mjs';
 import { HARNESS_IMPORTS, TOOL_FILES } from './harness-imports.mjs';
 
@@ -48,20 +50,29 @@ const newest = lines => lines.reduce((kept, line) => (line.date >= kept.date ? l
 
 /**
  * What a tool's harness imports are compared with (F3 §6 step P item 6, PR 7b): the tag's commit, or, once a harness fix is accepted, the commit that the NEWEST dated `instrument | harness:<12 hex>` line of the amendments `text`
- * names (its reason's `commit:<40 hex>`, read by the harness's own `acceptedCommit`, the reader `stage-sync --accept-harness` uses; a tie of dates takes the later line). `text` undefined is the tag. -> `ok({ ref, label })` | `fail`.
+ * names (its reason's `commit:<40 hex>`, read by the harness's own `acceptedCommit`, the reader `stage-sync --accept-harness` uses; a tie of dates takes the later line), and only when that commit's harness identity is the line's 12 hex. `text` undefined is the tag. -> `ok({ ref, label })` | `fail`.
  */
-export function importsBase({ text, tag }) {
+export async function importsBase({ text, tag, repo }) {
   const harness = text === undefined ? [] : parseStageAmendments(text).v1.instrument.filter(line => line.identity !== undefined);
   if (harness.length === 0) return ok({ ref: tag, label: `the tag ${tag}` });
   const line = newest(harness);
   const named = acceptedCommit({ text, hex: line.identity });
-  return named.ok ? ok({ ref: named.value, label: `commit ${named.value.slice(0, 12)}, the harness the dated line of ${line.date} accepted (harness:${line.identity})` }) : named;
+  return named.ok ? boundBase({ repo, line, commit: named.value }) : named;
+}
+
+/** The named commit as the base, only when its harness identity is the line's 12 hex (the check `stage-sync --accept-harness` makes): the line, the commit and the harness bytes agree. -> `ok({ ref, label })` | `fail`. */
+async function boundBase({ repo, line, commit }) {
+  const identity = await harnessIdentity(repo, STAGE_HARNESS_LISTS, commit);
+  if (!identity.ok) return fail(`the harness of commit ${commit.slice(0, 12)}, named by the dated line of ${line.date}, cannot be read in ${repo}: ${identity.reason}`);
+  const held = identity.value.slice(0, 12);
+  if (held !== line.identity) return fail(`the dated line of ${line.date} names harness:${line.identity}, but commit ${commit.slice(0, 12)} holds the harness ${held}: the line, the commit and the harness bytes must agree, as stage-sync --accept-harness checks`);
+  return ok({ ref: commit, label: `commit ${commit.slice(0, 12)}, the harness the dated line of ${line.date} accepted (harness:${line.identity})` });
 }
 
 /** The sentence refusing the harness files at `root` that are not the blobs of the base (`importsBase`: the tag, or the accepted commit when `text` holds a harness line), or null. `files` default to the tool's declared list. */
 export async function importsProblem({ tool, root = TOOL_ROOT, repo = root, tag, text, files = HARNESS_IMPORTS[tool] }) {
   if (files === undefined) return `the tool ${tool} declares no harness imports: its boundary is not known`;
-  const base = importsBase({ text, tag });
+  const base = await importsBase({ text, tag, repo });
   if (!base.ok) return `the harness the tool imports cannot be checked: ${base.reason}`;
   const blobs = await tagBlobs({ repo, tag: base.value.ref, files });
   return blobs.ok ? movedSentence({ moved: files.filter(notTagBlob({ blobs: blobs.value, root })), base: base.value }) : blobs.reason;
