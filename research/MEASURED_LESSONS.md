@@ -307,7 +307,52 @@ ran task 05's slot with a function that does nothing: the folder was opened from
 removed after it. **The lesson:** a seam that tests always fill is a default nobody tests; a path that only a paid run
 takes needs one test given exactly what the command line gives. The fix reaches the series as an instrument amendment
 (F3 §6 step P, item 6: the fix on `main`, a dated `instrument | harness:` line, `stage-sync --accept-harness`), before
-any data session.
+any data session. **A second one, the same day:** after the fix was accepted, the A/A was planned and the preflight's mask read-back threw
+`Cannot read properties of undefined (reading 'csharpHigh')`: it took the masks from the quick run's random `draw`, which
+a Stage 1 series does not have (its schedule gives each session its mask). A rehearsal passes no mask probe, so this path
+too had never run. Nothing was launched or charged; the masks now come from the unit's planned sessions in the run-map.
+
+## 7c. Starting the first paid series on 2026-12-05: four things the rehearsals could not show
+
+1. **The 2 TB drive as Windows mounted it could not hold a series.**
+   - E: in WSL is drvfs (9p). It has no Unix sockets ("Operation not supported"), it ignores file modes, and it is
+     case-insensitive. The sandbox and the broker need all three.
+   - The series root now lives on an ext4 disk image on E: (`E:\lang-v2\lang-v2.vhdx`, label `langv2`). It is attached
+     with `wsl --mount --vhd ... --bare` and bound at `~/rsd/lang-v2/explore`. The old root is kept as
+     `explore.pre-langv2-20261205`; the copy was checked by a second rsync pass that found nothing left to copy.
+   - After a Windows restart, the owner attaches the disk again (an admin step), then runs
+     `~/rsd/lang-v2/tools/langv2-disk-remount.sh` with `sudo` in a WSL terminal. `wsl -u root` from PowerShell does not
+     work: it runs in a mount namespace of its own, so its mounts are invisible to the user's sessions.
+2. **`stage-init` and `stage-sync` blocked each other.**
+   - The owner's go line (PR 8) merged before `stage-init` ran. `stage-init` refuses an amendable file that is not
+     `origin/main`'s blob. `stage-sync` refuses when no paid series exists yet.
+   - The exported `stageSync` skips the series check when it is given no `series`. Called once that way, it made exactly
+     the commit `stage-sync` would make (`amendments.md` only). After that, `stage-init` made `x-20261205-ff18`.
+   - Todo: `stage-init` should take the amendable files from `main` itself, or `stage-sync` should run before the first
+     series.
+3. **`stage-sync --accept-harness` counted the rehearsals' stub sessions.**
+   - `frozenProblem` (`lib/stage-prereg-commands.mjs`) reads every Stage 1 series of the explore root. The branch check
+     beside it (`seriesFacts`) reads only the paid ones.
+   - The two rehearsals (`r-20261119-3b67`, and `r-20261120-69d1` of step T) hold 12 stub sessions each, so the
+     acceptance said the instrument was frozen. A rehearsal never runs from the series' branch.
+   - Following the plan's own rule (a rehearsal is no data and leaves the root once PR 7's tools have read it), both
+     were moved, whole, to `/mnt/langv2/rehearsals/` (29722 and 29721 files, counted before and after). G-14 of
+     `pilot-verdicts` now needs `--rehearsal /mnt/langv2/rehearsals/r-20261120-69d1`.
+   - Todo: `frozenProblem` over `paidStageSeriesDirs`, with its own test. It is a harness file, so it waits until
+     nothing paid runs.
+4. **Long timed tests fail under load from other sessions.**
+   - At load averages of 19 to 40 on 14 CPUs, each whole run failed a different long test:
+     - the heldout-real mutant test, with a different mutant each run;
+     - the rehearsal of task 03;
+     - the pilot loop;
+     - v1's quiet-wait cancel and phase sampler;
+     - lang-bench's Python group kill.
+   - `main`'s own code failed the same mutant test under the same load. Every one passed on rerun at a load average of
+     about 8.
+   - A whole run counts only at a quiet moment; a failure seen under load is rerun alone before it is called a defect.
+   - Git over SSH from WSL also hung at times (two `stage-init` fetches stopped at 120 s). The series commands then
+     reached GitHub over HTTPS through `GIT_CONFIG_COUNT`/`url.<https>.insteadOf` in the environment of each command,
+     with the repository's configuration unchanged.
 
 ## 8. Provenance
 

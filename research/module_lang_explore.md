@@ -209,7 +209,7 @@ A quick-run session (a daemon or web task) is scored AFTER it ended, never while
   environment failure, not a verdict. A scan test holds that no other file writes the figure.
 - **Growth.** `inputs/growth.json` (counts, times and sizes) is validated on write and on load (`lib/growth.mjs`); an ordinary scoring run refuses to start without a valid one, and `pairWorstCaseBytes` (2 trees + 2 worst-case retained
   sets) feeds the disk rule (`diskRuleVerdict`: halt below twice the pair's measured worst case). The first measurement is `node spikes/lang-explore/measure-growth.mjs` (below) under its own temporary guard (60 GiB free, 20 GiB write ceiling).
-- **Before a paid launch** the preflight probes both masks of the pair with `taskset` and refuses the launch (exit 3, resumable) when one reads back another mask (`lib/mask-preflight.mjs`; a good read-back is kept as a file of its own under `<series>/readback/`, one new file per preflight, none rewritten).
+- **Before a paid launch** the preflight probes both masks of the pair with `taskset` and refuses the launch (exit 3, resumable) when one reads back another mask (`lib/mask-preflight.mjs`; a quick-run pair's masks come from the series' draw, a Stage 1 unit's from the masks its schedule gave its planned sessions in the run-map, since a Stage 1 series has no draw (2026-12-05, MEASURED_LESSONS 7b); no planned mask refuses; a good read-back is kept as a file of its own under `<series>/readback/`, one new file per preflight, none rewritten).
 
 Ten passes are a budget, not a proof: a race that shows often on the scoring CPUs is caught, a rarer one can pass all ten.
 
