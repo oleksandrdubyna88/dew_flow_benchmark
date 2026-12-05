@@ -188,6 +188,7 @@ test('A_slot_given_no_record_path_reads_the_registered_record_like_every_held_ou
   assert.equal(refused.ok, false, 'the fixture key is not the key the repository record registers, so the slot is refused');
   assert.equal(typeof refused.reason, 'string', 'with a sentence');
   assert.doesNotMatch(refused.reason, /undefined|ERR_INVALID_ARG_TYPE/, `and the record was read at its default path: ${refused.reason}`);
+  assert.match(refused.reason, /sha256 is not the entry's keySha256.*\(task 04\)/s, `the record's own entry for the task was found and its key compared: the check reached the backup, as a launch with the real key does: ${refused.reason}`);
   assert.equal(ran, false, 'and the slot did not run');
   assert.equal(existsSync(casesOf(w)), false, 'and nothing was put in clear');
 });
