@@ -53,15 +53,22 @@ function writeReport({ series, report }) {
   return main.ok ? { ok: true, hex12 } : main;
 }
 
+/** The dated lines' text, once the tool's harness imports are the blobs of the base the text names (the tag, or the commit the newest dated harness line accepted: `importsProblem`). -> `ok(text)` | a refusal. */
+async function checkedText({ repo, root, tag, amendments, harnessFiles }) {
+  const text = amendmentsText({ amendments, repo });
+  if (!text.ok) return text;
+  const bad = await importsProblem({ tool: TOOL, root, repo, tag, text: text.value, ...(harnessFiles === undefined ? {} : { files: harnessFiles }) });
+  return bad === null ? text : { ok: false, reason: bad };
+}
+
 /** What the tool needs from the tag and the checkout before it reads the series: `ok({ reader, rules, data, text, lines })` | a refusal. */
 async function prepare({ repo, root, tag, amendments, harnessFiles, rulesSha256 }) {
   const reader = await tagReader({ repo, tag });
   if (!reader.ok) return reader;
-  const bad = await importsProblem({ tool: TOOL, root, repo, tag, ...(harnessFiles === undefined ? {} : { files: harnessFiles }) });
-  if (bad !== null) return { ok: false, reason: bad };
+  const text = await checkedText({ repo, root, tag, amendments, harnessFiles });
+  if (!text.ok) return text;
   const [rules, data] = [await loadPilotRules(reader.value, rulesSha256), await tagInputs(reader.value, repo)];
-  const text = amendmentsText({ amendments, repo });
-  const first = [rules, data, text].find(r => !r.ok);
+  const first = [rules, data].find(r => !r.ok);
   return first ?? { ok: true, value: { reader: reader.value, rules: rules.value, data: data.value, text: text.value, lines: parseStageAmendments(text.value) } };
 }
 

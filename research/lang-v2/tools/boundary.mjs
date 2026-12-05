@@ -1,5 +1,5 @@
 // The boundary every tool outside the harness identity keeps (F3.S2, PR 7; stories document section 3, conditions 2 and 3), built once for PRs 7, 12 and 13:
-//   - `HARNESS_IMPORTS`: per tool, the harness files it imports (the whole transitive list; a test holds it equal to the real imports), and `importsProblem`, which refuses when one of them at the tool's checkout is not the blob of the tag's commit;
+//   - `HARNESS_IMPORTS`: per tool, the harness files it imports (the whole transitive list; a test holds it equal to the real imports), and `importsProblem`, which refuses when one of them at the tool's checkout is not the blob of the tag's commit, or, once a harness fix is accepted, of the commit the newest dated `instrument | harness:` line names (PR 7b);
 //   - `artefactHead`: what every artefact starts with (the tool's name and the blob ids of its own files, the tag, the rule file's sha256 and the fingerprints of everything the tool read);
 //   - `writeDerived`: the ONE writer. It writes only under `<series>/derived/` and the two adjudication folders, refuses a link anywhere on the way and checks the real destination.
 // A tool imports harness files and never changes one; the harness never imports a tool.
@@ -11,6 +11,8 @@ import { fail, ok } from '../../../spikes/minigit-bench/lib/result.mjs';
 import { finished, git } from '../../../spikes/lang-explore/lib/leak-git.mjs';
 import { publishOnce } from '../../../spikes/lang-explore/lib/publish-once.mjs';
 import { linkOnWay, placeFile } from '../../../spikes/lang-explore/lib/safe-place.mjs';
+import { acceptedCommit } from '../../../spikes/lang-explore/lib/stage-accept.mjs';
+import { parseStageAmendments } from '../../../spikes/lang-explore/lib/stage-amendments.mjs';
 import { HARNESS_IMPORTS, TOOL_FILES } from './harness-imports.mjs';
 
 export { HARNESS_IMPORTS, TOOL_FILES };
@@ -40,13 +42,29 @@ const idOfFile = (root, file) => { const bytes = readOrNull(path.join(root, file
 
 const notTagBlob = ({ blobs, root }) => file => blobs.get(file) === undefined || blobs.get(file) !== idOfFile(root, file);
 
-const movedSentence = ({ moved, tag }) => (moved.length === 0 ? null : `${moved.length} harness file(s) the tool imports are not the blob of the tag ${tag}: ${moved.join(', ')}; the tool runs from a checkout whose harness is the registered one`);
+const movedSentence = ({ moved, base }) => (moved.length === 0 ? null : `${moved.length} harness file(s) the tool imports are not the blob of ${base.label}: ${moved.join(', ')}; the tool runs from a checkout whose harness is the registered one`);
 
-/** The sentence refusing the harness files at `root` that are not the tag's blobs, or null. `files` default to the tool's declared list. */
-export async function importsProblem({ tool, root = TOOL_ROOT, repo = root, tag, files = HARNESS_IMPORTS[tool] }) {
+const newest = lines => lines.reduce((kept, line) => (line.date >= kept.date ? line : kept));
+
+/**
+ * What a tool's harness imports are compared with (F3 §6 step P item 6, PR 7b): the tag's commit, or, once a harness fix is accepted, the commit that the NEWEST dated `instrument | harness:<12 hex>` line of the amendments `text`
+ * names (its reason's `commit:<40 hex>`, read by the harness's own `acceptedCommit`, the reader `stage-sync --accept-harness` uses; a tie of dates takes the later line). `text` undefined is the tag. -> `ok({ ref, label })` | `fail`.
+ */
+export function importsBase({ text, tag }) {
+  const harness = text === undefined ? [] : parseStageAmendments(text).v1.instrument.filter(line => line.identity !== undefined);
+  if (harness.length === 0) return ok({ ref: tag, label: `the tag ${tag}` });
+  const line = newest(harness);
+  const named = acceptedCommit({ text, hex: line.identity });
+  return named.ok ? ok({ ref: named.value, label: `commit ${named.value.slice(0, 12)}, the harness the dated line of ${line.date} accepted (harness:${line.identity})` }) : named;
+}
+
+/** The sentence refusing the harness files at `root` that are not the blobs of the base (`importsBase`: the tag, or the accepted commit when `text` holds a harness line), or null. `files` default to the tool's declared list. */
+export async function importsProblem({ tool, root = TOOL_ROOT, repo = root, tag, text, files = HARNESS_IMPORTS[tool] }) {
   if (files === undefined) return `the tool ${tool} declares no harness imports: its boundary is not known`;
-  const blobs = await tagBlobs({ repo, tag, files });
-  return blobs.ok ? movedSentence({ moved: files.filter(notTagBlob({ blobs: blobs.value, root })), tag }) : blobs.reason;
+  const base = importsBase({ text, tag });
+  if (!base.ok) return `the harness the tool imports cannot be checked: ${base.reason}`;
+  const blobs = await tagBlobs({ repo, tag: base.value.ref, files });
+  return blobs.ok ? movedSentence({ moved: files.filter(notTagBlob({ blobs: blobs.value, root })), base: base.value }) : blobs.reason;
 }
 
 /** What every artefact starts with. `files` is the tool's own files at `root`; `rules` is `{ file, sha256 }`; `reads` is `[{ path, sha256 }]` of everything the tool read. */
