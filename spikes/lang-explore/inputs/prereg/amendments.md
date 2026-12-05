@@ -31,3 +31,4 @@ The line forms (the fields are separated by ` | `):
 No dated line is written yet.
 
 2026-12-03 | owner-go | pilot | «разрешаю запускать любые платные тесты, все что нужно что б закончить и получить результаты» (in English: "I allow running any paid tests, everything needed to finish and get the results"), the owner, in the team lead's session
+2026-12-05 | instrument | harness:4b4371fc9265 | commit:87a1c69c08e57448030c8f3b62dfcfa7af9a356a the slot's backup check reads the registered held-out record by default (#275): the first paid unit of x-20261205-ff18 threw before its launch, nothing was charged; accepted before any data session (F3 §6 step P item 6); the harness differs from the tag only in spikes/lang-explore/lib/stage-heldout.mjs and the .agents/conventions gitlink (the two conventions files the harness imports are byte-equal)
