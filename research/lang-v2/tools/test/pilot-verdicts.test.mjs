@@ -1,5 +1,7 @@
 // The pilot's GO table tool (F3.S2, PR 7; scenarios 80 to 89 and 92c of the stories document): the rows are read from the registered `pilot-rules.json` at the tag and computed over a fixture series built here; no private file is read.
 import assert from 'node:assert/strict';
+import { harnessIdentity } from '../../../../spikes/minigit-bench/lib/prereg-guard.mjs';
+import { STAGE_HARNESS_LISTS } from '../../../../spikes/lang-explore/lib/stage-lists.mjs';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -391,11 +393,15 @@ test('A_missing_broker_or_envelope_total_makes_G_5_not_exercised_and_NO_GO_never
 });
 
 test('The_G_12_replacing_evidence_names_the_series_harness_identity_and_never_the_latest_instrument_lines', async () => {
-  const other = 'abcdefabcdef';
   const base = goAmendments().split('\n').filter(l => !l.includes('| G-12 |')).join('\n');
-  const instrument = `2026-12-04 | instrument | harness:${other} | a later accepted instrument line (G-12)`;
+  const fixture = await goFixture();
+  // since epoch 11 a harness line begins its reason with the commit it accepted, and PR 7b checks that its 12 hex is that commit's harness identity:
+  // here the fixture's own commit, so the tool's imports still pass, and its identity is not the series' own
+  const other = (await harnessIdentity(fixture.repo, STAGE_HARNESS_LISTS, fixture.commit)).value.slice(0, 12);
+  assert.notEqual(other, HARNESS_12);
+  const instrument = `2026-12-04 | instrument | harness:${other} | commit:${fixture.commit} a later accepted instrument line (G-12)`;
   const onOther = amendmentsFile(`${base}\n${instrument}\n2026-12-05 | G-12 | holds | aa000a | the broker proof P-6 and the budget tests at ${other} | the judge`);
-  const refused = await run(await goFixture(), { amendments: onOther });
+  const refused = await run(fixture, { amendments: onOther });
   assert.equal(refused.exit, 2, 'a line that names the latest instrument line\'s identity is no evidence');
   assert.match(rowText(refused, 'G-12'), /does not name the series' harness identity 16843ca7b224/);
   const onSeries = amendmentsFile(`${base}\n${instrument}\n2026-12-05 | G-12 | holds | aa000a | the broker proof P-6 and the budget tests at ${HARNESS_12} | the judge`);
