@@ -176,3 +176,18 @@ test('An_open_that_fails_after_the_folder_was_placed_says_the_folder_is_left_ope
   assert.match(refused.reason, /left open after the slot.*heldout-close --task 04/s, `and the folder is named: ${refused.reason}`);
   assert.equal(refused.result, undefined, 'it is no result of a slot');
 });
+
+// 2026-12-05, the first paid launch of series x-20261205-ff18: the command line gives `withSlotHeldout` a held-out context with no
+// `frozenFile` (`heldoutBase` names it only for a test seam), and the backup check read the record at `undefined` and threw
+// ERR_INVALID_ARG_TYPE before any launch. A context without it takes the record every other held-out operation takes (`ctxOf`).
+test('A_slot_given_no_record_path_reads_the_registered_record_like_every_held_out_operation_and_refuses_with_a_sentence_never_a_throw', async () => {
+  const w = await sealedClosed();
+  const { frozenFile: _given, ...cli } = heldoutOf(w);
+  let ran = false;
+  const refused = await withSlotHeldout({ task: w.task, tasks: [w.task], heldout: cli, fn: async () => { ran = true; } });
+  assert.equal(refused.ok, false, 'the fixture key is not the key the repository record registers, so the slot is refused');
+  assert.equal(typeof refused.reason, 'string', 'with a sentence');
+  assert.doesNotMatch(refused.reason, /undefined|ERR_INVALID_ARG_TYPE/, `and the record was read at its default path: ${refused.reason}`);
+  assert.equal(ran, false, 'and the slot did not run');
+  assert.equal(existsSync(casesOf(w)), false, 'and nothing was put in clear');
+});

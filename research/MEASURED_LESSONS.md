@@ -294,6 +294,21 @@ check is a style rule for the history line, not a security control: it reads the
 out nothing, and an edit of the workflow shows in the diff the merge is judged on. The alternative, an Actions event
 policy that allows `pull_request_target` again, is a repository setting outside the code.
 
+## 7b. A path only a paid run takes was never run before the first paid launch (2026-12-05)
+
+The first paid unit of Stage 1 (series `x-20261205-ff18`, the A/A) stopped before its launch with
+`ERR_INVALID_ARG_TYPE` from `registeredEntry`: nothing was launched and nothing was charged. The slot's backup check
+(`backupRefusal`, `lib/stage-heldout.mjs`) read `heldout.frozenFile` as given, and the command line never gives it
+(`heldoutBase` names it only for a test seam); every other held-out operation fills it through `ctxOf`. The tests passed
+because every test gives `frozenFile`; the rehearsal passed because a rehearsal series skips the held-out folder
+(`underHeldout`). RED: a slot given the command line's context (no `frozenFile`) threw the same error; GREEN: the check
+takes `ctxOf`'s defaults and refuses with a sentence; RED again with the old line. A free check on the real home then
+ran task 05's slot with a function that does nothing: the folder was opened from the archive, present in the slot, and
+removed after it. **The lesson:** a seam that tests always fill is a default nobody tests; a path that only a paid run
+takes needs one test given exactly what the command line gives. The fix reaches the series as an instrument amendment
+(F3 §6 step P, item 6: the fix on `main`, a dated `instrument | harness:` line, `stage-sync --accept-harness`), before
+any data session.
+
 ## 8. Provenance
 
 These findings live in the DewFlow / `claudeRag` repository under `research/` (chiefly
