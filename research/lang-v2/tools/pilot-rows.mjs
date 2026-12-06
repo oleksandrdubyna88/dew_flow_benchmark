@@ -57,9 +57,9 @@ function withLatency(row, problems) {
   return { ...row, verdict: 'refuted', observed: [...before, ...problems].join('; ') };
 }
 
-/** The row says it is entry 12.1's reading, and what the tag's text alone says when that differs, so a later reader never takes the amended verdict for the registered one. */
+/** The row says it is entry 12.1's reading, and what the tag's text alone says when its verdict or its reason differs (the coai code round), so a later reader never takes the amended verdict for the registered one. */
 function labelled(row, tagOnly) {
-  const tag = tagOnly.verdict === row.verdict ? 'the same' : `${tagOnly.verdict} (${tagOnly.observed})`;
+  const tag = tagOnly.verdict === row.verdict && tagOnly.observed === row.observed ? 'the same' : `${tagOnly.verdict} (${tagOnly.observed})`;
   return { ...row, observed: `${row.observed} [read under plan entry 12.1, the Stage 1 latency left out; the tag's text alone says: ${tag}]` };
 }
 

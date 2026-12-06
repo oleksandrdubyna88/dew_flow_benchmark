@@ -604,5 +604,6 @@ test('G_7_reads_the_Stage_1_latency_as_entry_12_1_says_and_still_refutes_a_missi
     assert.match(rowText(result, 'G-7'), /G-7 +refuted/, name);
     assert.match(rowText(result, 'G-7'), why, name);
     assert.match(text(result), /VERDICT: NO GO/, `${name} is a NO GO, never a STOP`);
+    assert.match(rowText(result, 'G-7'), /the tag's text alone says: refuted \(aa000a lacks [^)]*score/, `${name}: both readings refute, and the tag's own reason is still shown`);
   }
 });
