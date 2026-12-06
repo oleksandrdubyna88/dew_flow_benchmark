@@ -151,13 +151,17 @@ test('A_pinned_price_or_policy_file_that_is_missing_refuses_stage_init_with_its_
 
 test('A_harness_identity_that_is_not_the_manifests_refuses_stage_init_unless_a_dated_line_accepts_it', async () => {
   const wrong = { ...PRE, harnessIdentity: 'f'.repeat(64) };
-  const refused = await stageInit({ values: { 'task-repo': '/t' }, io: initIo({ stage: { initGuardFn: async () => ok(wrong) } }) });
-  assert.equal(refused.exit, 4);
+  // The refused case reads an amendments file of its own with no harness line: the repository's real file accepts main's identity since #279
+  // (2026-12-05), so reading it made this case pass through (the whole runs of 2026-12-06).
+  const dir = tmpDir('stage-amend');
+  const { writeFileSync } = await import('node:fs');
+  const none = path.join(dir, 'none.md');
+  writeFileSync(none, '');
+  const refused = await stageInit({ values: { 'task-repo': '/t' }, io: initIo({ stage: { initGuardFn: async () => ok(wrong), amendmentsFile: none } }) });
+  assert.equal(refused.exit, 4, refused.message);
   assert.match(refused.message, /^the harness identity of this checkout \([0-9a-f]{12}\) is not the pre-registration manifest's \(ffffffffffff\) and no dated `instrument \| harness:[0-9a-f]{12}` line accepts it/);
   const live = /\(([0-9a-f]{12})\)/.exec(refused.message)[1];
-  const dir = tmpDir('stage-amend');
   const amendments = path.join(dir, 'amendments.md');
-  const { writeFileSync } = await import('node:fs');
   writeFileSync(amendments, `2026-11-20 | instrument | harness:${live} | the accepted identity, G-3\n`);
   const accepted = await stageInit({ values: { 'task-repo': '/t' }, io: initIo({ stage: { initGuardFn: async () => ok(wrong), amendmentsFile: amendments } }) });
   assert.equal(accepted.exit, 0, accepted.message);
