@@ -57,9 +57,15 @@ function withLatency(row, problems) {
   return { ...row, verdict: 'refuted', observed: [...before, ...problems].join('; ') };
 }
 
+/** The row says it is entry 12.1's reading, and what the tag's text alone says when that differs, so a later reader never takes the amended verdict for the registered one. */
+function labelled(row, tagOnly) {
+  const tag = tagOnly.verdict === row.verdict ? 'the same' : `${tagOnly.verdict} (${tagOnly.observed})`;
+  return { ...row, observed: `${row.observed} [read under plan entry 12.1, the Stage 1 latency left out; the tag's text alone says: ${tag}]` };
+}
+
 /** G-7 as the rules file says it, with entry 12.1's score kind: fewer than two twins is refuted (NO GO), not a stop, unless a twin there is shows alias drift, which is a STOP that outranks the missing twin. */
 function g7Row(ctx) {
-  if (ctx.aa.length >= 2) return withLatency(g7({ ...ctx, aa: ctx.aa.map(stage1View) }), ctx.aa.map(latencyProblem).filter(Boolean));
+  if (ctx.aa.length >= 2) return labelled(withLatency(g7({ ...ctx, aa: ctx.aa.map(stage1View) }), ctx.aa.map(latencyProblem).filter(Boolean)), g7(ctx));
   const drift = ctx.aa.flatMap(f => driftOf(f, ctx));
   return { id: 'G-7', title: G7_TITLE, verdict: 'refuted', observed: [...drift, `the A/A needs two twins, found ${ctx.aa.length}`].join('; '), stopIfRefuted: drift.length > 0 };
 }

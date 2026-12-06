@@ -592,6 +592,7 @@ test('G_7_reads_the_Stage_1_latency_as_entry_12_1_says_and_still_refutes_a_missi
   const { latency: _gone, ...noLatency } = goodRecord().quality;
   const holds = await run(await goFixture({ records: () => goodRecord() }));
   assert.match(rowText(holds, 'G-7'), /G-7 +holds/, 'the Stage 1 latency, unknown with its reason, lets G-7 hold');
+  assert.match(rowText(holds, 'G-7'), /read under plan entry 12\.1[^\]]*the tag's text alone says: refuted \(aa000a lacks [^)]*score/, 'the row names its reading and keeps the verdict of the text at the tag (the coai plan round, 2026-12-06)');
   const cases = [
     ['no latency entry', noLatency, /aa000b lacks the latency entry \(D34/],
     ['latency unknown without its reason', quality({ latency: { known: false } }), /aa000b: latency is unknown without its reason/],
