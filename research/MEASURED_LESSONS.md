@@ -354,6 +354,33 @@ too had never run. Nothing was launched or charged; the masks now come from the 
      reached GitHub over HTTPS through `GIT_CONFIG_COUNT`/`url.<https>.insteadOf` in the environment of each command,
      with the repository's configuration unchanged.
 
+## 7d. The first Stage 1 pilot was NO GO (2026-12-05), and one of its rows could never hold
+
+The pilot of series `x-20261205-ff18` ran its six sessions ($7.05, void spend; every session 100 % of the visible and
+the held-out cases). `pilot-verdicts.mjs` said **NO GO**:
+
+1. **G-6 and G-11 missed on the A/A twins only.** The machine is shared with other agent sessions; after an hour with no
+   quiet window the owner had the units started anyway (`--accept-noisy`, "the PC will never be free"). The twins
+   started in a busy afternoon (`started not quiet`, a 7.2 s sampler gap); the two pilot pairs passed the quiet check at
+   their launch in the evening. The unattributed share of the wall follows the load: 0.5 % with no foreign load,
+   1 to 3 % with some, 5.5 % and 34.5 % for the twins. **The lesson:** a quiet window exists on this machine, but not on
+   demand; a unit started noisy cannot reach GO (G-11 asks for the quiet check), so noisy starts buy nothing in a pilot.
+   Also seen as a launch blocker: `foreign-agent`, the `codex exec` of coai consults, this session's own among them.
+2. **G-7 could never hold in Stage 1.** Its registered evidence asks that every `quality` entry of a twin's record be
+   known; every Stage 1 record carries `latency` unknown by design (no latency runs; D34 keeps the metric). The tool's
+   tests never saw it because the fixture's good record had no `latency` at all. Fixed by plan entry 12.1 (the owner,
+   2026-12-06) in the tool, with the fixture given the real record shape. **The lesson:** a fixture of a record is
+   copied from a real record of the instrument, not written from the rule it is meant to satisfy.
+3. **A settled A/A cannot be run again in the same series.** The schedule repeats an A/A only after a void twin
+   (`pilotStep` answers nothing more for two completed twins), although F3 counts repeat pairs after a NO GO. The owner
+   chose a new series (`x-20261205-3ced`, stage-init the same evening) over building a repeat path; the first series
+   stays as the recorded NO GO.
+4. **An out-of-memory event on the host ends a unit with exit 1.** At 20:55 another session's test grew to 13.5 GB and
+   the kernel's OOM killer ran; the quiet check's spin probe died with it ("the spin probe printed no time") and the
+   error escaped as exit 1, not as the resumable exit 3, so the runner stopped. Nothing was launched or charged; a
+   restart resumed the planned pair. Todo (an instrument fix, between units only): a probe that dies is a machine that
+   is not quiet.
+
 ## 8. Provenance
 
 These findings live in the DewFlow / `claudeRag` repository under `research/` (chiefly

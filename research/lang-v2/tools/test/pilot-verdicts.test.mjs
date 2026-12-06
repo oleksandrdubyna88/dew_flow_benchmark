@@ -579,3 +579,29 @@ test('A_registry_row_that_carries_a_field_the_record_matcher_does_not_know_is_re
   assert.equal(result.exit, 2);
   assert.match(rowText(result, 'G-17'), /G-17 +refuted[\s\S]*the registry row of task 10 carries brandNewField, which the record matcher does not know/);
 });
+
+// Entry 12.1 (the owner, 2026-12-06): the pilot of 2026-12-05 (x-20261205-ff18) got G-7 refuted with "<twin> lacks score" because every Stage 1 record carries
+// `latency` unknown by design and the registered evidence asks that every quality entry be known. The refuted approach, v1's check over the real record shape, is
+// shown first; then what 12.1 still asks: the latency entry is there (D34), unknown only with its reason, and every other quality entry is known.
+test('G_7_reads_the_Stage_1_latency_as_entry_12_1_says_and_still_refutes_a_missing_or_unexplained_latency_or_any_other_unknown_entry', async () => {
+  const { g7 } = await import('../../../../spikes/minigit-bench/lib/aa-rules-twins.mjs');
+  const twin = rid => ({ rid, record: goodRecord(), loaded: null, samples: [], hasScore: true });
+  const v1 = g7({ aa: [twin('aa000a'), twin('aa000b')], ledger: [], baseline: null });
+  assert.match(v1.observed, /aa000a lacks [^;]*score/, 'the refuted approach: v1 alone reads the real Stage 1 record as lacking a score');
+  const quality = over => ({ ...goodRecord().quality, ...over });
+  const { latency: _gone, ...noLatency } = goodRecord().quality;
+  const holds = await run(await goFixture({ records: () => goodRecord() }));
+  assert.match(rowText(holds, 'G-7'), /G-7 +holds/, 'the Stage 1 latency, unknown with its reason, lets G-7 hold');
+  const cases = [
+    ['no latency entry', noLatency, /aa000b lacks the latency entry \(D34/],
+    ['latency unknown without its reason', quality({ latency: { known: false } }), /aa000b: latency is unknown without its reason/],
+    ['latency unknown with an empty reason', quality({ latency: { known: false, why: ' ' } }), /aa000b: latency is unknown without its reason/],
+    ['another entry unknown', quality({ buildOk: { known: false, why: 'the build did not run' } }), /aa000b lacks [^;]*score/],
+  ];
+  for (const [name, q, why] of cases) {
+    const result = await run(await goFixture({ records: recordsWith('aa000b', goodRecord({ quality: q })) }));
+    assert.match(rowText(result, 'G-7'), /G-7 +refuted/, name);
+    assert.match(rowText(result, 'G-7'), why, name);
+    assert.match(text(result), /VERDICT: NO GO/, `${name} is a NO GO, never a STOP`);
+  }
+});
