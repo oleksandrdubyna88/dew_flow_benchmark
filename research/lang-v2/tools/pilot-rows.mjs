@@ -24,9 +24,48 @@ function driftOf(f, ctx) {
 
 const G7_TITLE = 'the same record kinds for each twin; aliases per D12';
 
-/** G-7 as the rules file says it: fewer than two twins is refuted (NO GO), not a stop, unless a twin there is shows alias drift, which is a STOP that outranks the missing twin. */
+/** Is `latency` the Stage 1 shape: present, `known: false` and a reason (D34 keeps the v1 metric; Stage 1 runs no latency runs)? */
+const isStage1Latency = l => l?.known === false && typeof l.why === 'string' && l.why.trim() !== '';
+
+/**
+ * Entry 12.1 (the owner, 2026-12-06): G-7's score kind in Stage 1. The registered evidence asks that "every record.json quality entry is known", and every Stage 1 record
+ * carries `latency` unknown by design (the series runs no latency runs; D34 keeps the metric in the record), so v1's check could never hold. The twin's record as v1's
+ * `g7` reads it leaves out a `latency` of exactly the Stage 1 shape; every other quality entry must still be known. A new object; the facts are not changed.
+ */
+function stage1View(f) {
+  const quality = f.record?.quality;
+  if (!quality || !isStage1Latency(quality.latency)) return f;
+  const { latency: _stage1, ...rest } = quality;
+  return { ...f, record: { ...f.record, quality: rest } };
+}
+
+/** An unknown `latency` with no reason: not the Stage 1 shape. */
+const isUnexplained = l => l?.known === false && !isStage1Latency(l);
+
+/** What entry 12.1 still asks of `latency`: it is in the record (D34), and unknown only with its reason. A record without quality is v1's own finding. -> a sentence or null. */
+function latencyProblem(f) {
+  const quality = f.record?.quality;
+  if (!quality) return null;
+  if (!Object.hasOwn(quality, 'latency')) return `${f.rid} lacks the latency entry (D34: the v1 metric stays in every record, in Stage 1 explicitly unknown)`;
+  return isUnexplained(quality.latency) ? `${f.rid}: latency is unknown without its reason` : null;
+}
+
+/** v1's row with entry 12.1's latency findings added: any one of them refutes it (NO GO); a stop v1's row carries stays. */
+function withLatency(row, problems) {
+  if (problems.length === 0) return row;
+  const before = row.verdict === 'refuted' ? [row.observed] : [];
+  return { ...row, verdict: 'refuted', observed: [...before, ...problems].join('; ') };
+}
+
+/** The row says it is entry 12.1's reading, and what the tag's text alone says when its verdict or its reason differs (the coai code round), so a later reader never takes the amended verdict for the registered one. */
+function labelled(row, tagOnly) {
+  const tag = tagOnly.verdict === row.verdict && tagOnly.observed === row.observed ? 'the same' : `${tagOnly.verdict} (${tagOnly.observed})`;
+  return { ...row, observed: `${row.observed} [read under plan entry 12.1, the Stage 1 latency left out; the tag's text alone says: ${tag}]` };
+}
+
+/** G-7 as the rules file says it, with entry 12.1's score kind: fewer than two twins is refuted (NO GO), not a stop, unless a twin there is shows alias drift, which is a STOP that outranks the missing twin. */
 function g7Row(ctx) {
-  if (ctx.aa.length >= 2) return g7(ctx);
+  if (ctx.aa.length >= 2) return labelled(withLatency(g7({ ...ctx, aa: ctx.aa.map(stage1View) }), ctx.aa.map(latencyProblem).filter(Boolean)), g7(ctx));
   const drift = ctx.aa.flatMap(f => driftOf(f, ctx));
   return { id: 'G-7', title: G7_TITLE, verdict: 'refuted', observed: [...drift, `the A/A needs two twins, found ${ctx.aa.length}`].join('; '), stopIfRefuted: drift.length > 0 };
 }
