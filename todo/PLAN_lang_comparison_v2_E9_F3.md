@@ -1182,8 +1182,9 @@ rehearsal series. The series runs from one worktree on its own branch, cut at th
    (`commit:<40 hex>`) instead of the tag: red, green, red with an unaccepted change refused and the accepted commit's
    blobs read; the tools' tests whole; its own check. It exists only if a harness fix is accepted. *(2026-12-08, the
    re-review for epoch 13:)* two harness fixes are accepted (#277, #279) and PR 7c adds a third, so PR 12's and PR 13's
-   import checks read the accepted commit the same way (PR 12's 101i refuses a file that is neither the tag's blob nor the
-   accepted commit's), each tested against the identity the data sessions run under before step R; and before PR 9 a free
+   import checks read the accepted commit the same way: once a fix is accepted, every imported harness file must be the
+   newest accepted commit's blob, and the tag's blob counts only while none is (PR 12's 101i refuses a stale tag blob too;
+   the coai code round of 2026-12-08), each tested against the identity the data sessions run under before step R; and before PR 9 a free
    rehearsal series is run at that accepted identity and its four cells checked as G-14 checks the tag's rehearsal
    (scored, no path missing, `run.harnessIdentity` the accepted one). PR 9 names that series and its counts; G-14 as
    registered is unchanged. *(2026-11-20, epoch 11: as written, (b) reverted to the brief: the fix is on `main`
