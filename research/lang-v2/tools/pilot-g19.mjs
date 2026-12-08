@@ -8,11 +8,17 @@ const TITLE = 'the recorded A/A of the other stack: each stack\'s twin spread (e
 
 const num = value => (typeof value === 'number' && Number.isFinite(value) ? value : null);
 
+/** The output tokens of a session: `cost.tokens` is per model (`{ <model>: { input, output, cacheRead, cacheWrite } }`), so the sum over its models, or null when it has no model or a model lacks the figure (absent is not zero). */
+function outputOf(byModel) {
+  const outputs = Object.values(byModel ?? {}).map(m => num(m?.output));
+  return outputs.length === 0 || outputs.includes(null) ? null : outputs.reduce((a, b) => a + b, 0);
+}
+
 /** The figures of one twin: `{ wallMs, usd, outputTokens, unattributed }`, each a number or null (absent is not zero). */
 function figuresOf(f) {
   const wallMs = num(leaf(f.record, 'time', 'wallMs'));
   const gap = num(leaf(f.record, 'time', 'partition')?.unattributed);
-  return { wallMs, usd: num(leaf(f.record, 'cost', 'brokerUsd')), outputTokens: num(leaf(f.record, 'cost', 'tokens')?.output), unattributed: wallMs > 0 && gap !== null ? gap / wallMs : null };
+  return { wallMs, usd: num(leaf(f.record, 'cost', 'brokerUsd')), outputTokens: outputOf(leaf(f.record, 'cost', 'tokens')), unattributed: wallMs > 0 && gap !== null ? gap / wallMs : null };
 }
 
 /** A twin G-19 can show: its record is readable (a malformed one is recorded as missing here, and never refuses the registered table) and its class is `completed`. */
