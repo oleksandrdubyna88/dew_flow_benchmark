@@ -168,6 +168,7 @@ export const TOOL_FILES = Object.freeze({
     'research/lang-v2/tools/pilot-context.mjs',
     'research/lang-v2/tools/pilot-g14.mjs',
     'research/lang-v2/tools/pilot-g17.mjs',
+    'research/lang-v2/tools/pilot-g19.mjs',
     'research/lang-v2/tools/pilot-g4.mjs',
     'research/lang-v2/tools/pilot-go.mjs',
     'research/lang-v2/tools/pilot-rows-own.mjs',

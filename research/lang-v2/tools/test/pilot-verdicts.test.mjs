@@ -607,3 +607,25 @@ test('G_7_reads_the_Stage_1_latency_as_entry_12_1_says_and_still_refutes_a_missi
     assert.match(rowText(result, 'G-7'), /the tag's text alone says: refuted \(aa000a lacks [^)]*score/, `${name}: both readings refute, and the tag's own reason is still shown`);
   }
 });
+
+// Entry 12.2 (epoch 13; F3 PR 7c): the recorded A/A of the other stack. Its twins are run-map kind `pilot` on the A/A's task; G-19 records their spread beside the Node twins' and gates nothing, and no registered row reads them.
+const RECORDED_TWINS = [{ rid: 'rcs00a', kind: 'pilot', twin: 'a', task: '05', stack: 'csharp', mask: '0-5' }, { rid: 'rcs00b', kind: 'pilot', twin: 'b', task: '05', stack: 'csharp', mask: '8-13' }];
+const withRecorded = [...SESSIONS, ...RECORDED_TWINS];
+const ownAmendments = () => amendmentsFile(goAmendments({ sessions: SESSIONS }));
+
+test('G_19_records_the_recorded_twins_spread_beside_the_A_A_twins_and_no_registered_row_reads_them', async () => {
+  const none = await run(await goFixture());
+  assert.match(rowText(none, 'G-19'), /G-19 +recorded[\s\S]*recorded as missing: the recorded A\/A \(csharp\) has no session/, 'a series without the recorded A/A records it as missing');
+  assert.match(text(none), /VERDICT: GO/, 'and G-19 never gates');
+  const breach = goodRecord({ cost: { ...costRecord(3).cost, checks: leaf({ ...goodRecord().cost.checks.value, t1: { status: 'breach' } }) } });
+  const both = await run(await goFixture({ sessions: withRecorded, records: id => (id === 'rcs00b' ? breach : goodRecord()) }), { amendments: ownAmendments() });
+  assert.match(text(both), /VERDICT: GO/, 'a T1 breach, and no G-10, G-13 or G-16 line, on a recorded twin touch no registered row');
+  assert.match(both.lines[0], /; recorded A\/A twins rcs00a, rcs00b$/);
+  assert.doesNotMatch(both.lines[0].split('; recorded')[0], /rcs00/, 'the pilot sessions the registered rows are asked of hold no recorded twin');
+  const row = rowText(both, 'G-19');
+  assert.match(row, /node: a aa000a: wall 0\.2 min, \$1\.5000, output —, unattributed 0\.0 %; b aa000b: [^;]*; spread wall 1\.00x, cost 1\.00x, output —/, 'the A/A\'s twins; a figure the record lacks is —, never 0');
+  assert.match(row, /csharp: a rcs00a: wall 0\.2 min, \$1\.5000[^;]*; b rcs00b: wall 0\.2 min, \$3\.0000[^;]*; spread wall 1\.00x, cost 2\.00x/, 'the recorded twins and their spread');
+  const voided = await run(await goFixture({ sessions: withRecorded, records: id => (id === 'rcs00b' ? goodRecord({ class: 'void: harness' }) : goodRecord()) }), { amendments: ownAmendments() });
+  assert.match(rowText(voided, 'G-19'), /csharp: [^|]*recorded as missing: twin b/, 'a void twin is recorded as missing, not run again');
+  assert.match(text(voided), /VERDICT: GO/);
+});

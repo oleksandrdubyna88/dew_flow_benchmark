@@ -40,7 +40,7 @@ function readsOf({ series, contexts, tagReads, text, more }) {
 function reportOf({ head, loaded, contexts, rows, decision, figures, date, text, malformed }) {
   return {
     ...head, schema: 'pilot-verdicts/1', computedAt: date, series: loaded.map.seriesId, amendments: { sha256: sha256Of(text) }, verdict: decision.verdict, stops: decision.stops, failing: decision.failing, rows, t3Rule: rows.find(r => r.id === 'G-4')?.t3Rule, figures,
-    sessions: { twins: contexts.last.aa.map(f => f.rid), pilot: contexts.last.pilot.map(f => f.rid) }, malformed,
+    sessions: { twins: contexts.last.aa.map(f => f.rid), pilot: contexts.last.pilot.map(f => f.rid), recorded: contexts.recorded.map(f => f.rid) }, malformed,
   };
 }
 
