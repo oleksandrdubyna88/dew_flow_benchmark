@@ -23,9 +23,9 @@ const listing = dir => readdirSync(dir, { recursive: true }).map(String).sort();
 
 test('The_reserve_refuses_the_first_launch_below_the_series_bound_and_names_both_numbers', t => {
   const map = mapWith([]);
-  assert.equal(toRun({ map, pilot: PILOT }), 132, 'before the A/A: the 66 sessions of the series, each with its one void re-run');
-  const bound = 132 * SESSION;
-  assert.equal(bound, 192_548_093_232);
+  assert.equal(toRun({ map, pilot: PILOT }), 134, 'before the A/A: the 66 sessions of the series, each with its one void re-run, and the recorded A/A\'s two twins, never re-run (entry 12.2)');
+  const bound = 134 * SESSION;
+  assert.equal(bound, 195_465_488_584);
   const args = gateArgs(t, map);
   const refused = reserveGate({ ...args, freeBytes: bound - 1 });
   assert.equal(refused.go, false);

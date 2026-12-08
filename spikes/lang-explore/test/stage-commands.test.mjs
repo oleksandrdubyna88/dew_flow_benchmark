@@ -178,3 +178,15 @@ test('explore_main_has_the_three_verbs_and_refuses_stage_run_without_its_argumen
   assert.match(written.join('\n'), /stage-run needs --series|--what is aa, pilot:<NN> or next/);
   assert.equal(await main(['stage-run', '--until', 'round', '--series', '/x', '--what', 'aa'], seams), 4);
 });
+
+// Entry 12.2: the recorded A/A's twins (run-map kind `pilot`, the A/A's task) are printed as their own unit, never as a pilot pair of the A/A's task.
+test('stage_status_prints_the_recorded_A_A_as_its_own_unit', () => {
+  const state = { seriesId: 'x-20261208-ab12', stage: 1, arm: 'bare', tasks: ['04', '05', '06', '07', '08', '10'], pilot: { aa: { task: '05', stack: 'node' }, daemon: '10', web: '04' } };
+  const s = (rid, kind, task, stack, twin) => [rid, { rid, kind, task, stack, twin, attempt: 1, status: 'scored', data: true, class: 'completed', pair: 0, round: null }];
+  const map = { sessions: Object.fromEntries([s('a1', 'aa', '05', 'node', 'a'), s('a2', 'aa', '05', 'node', 'b'), s('p1', 'pilot', '10', 'csharp'), s('p2', 'pilot', '10', 'node'), s('r1', 'pilot', '05', 'csharp', 'a'), s('r2', 'pilot', '05', 'csharp', 'b')]) };
+  const text = stageStatusLines({ state, map, ledger: [] }).join('\n');
+  assert.match(text, /^ {2}aa: a a1 scored \(completed\), b a1 scored \(completed\)$/m);
+  assert.match(text, /^ {2}pilot:10: csharp a1 scored \(completed\), node a1 scored \(completed\)$/m);
+  assert.match(text, /^ {2}aa:csharp: a a1 scored \(completed\), b a1 scored \(completed\)$/m, 'the recorded A/A is its own unit');
+  assert.doesNotMatch(text, /pilot:05/, 'and never a pilot pair of the A/A\'s task');
+});
