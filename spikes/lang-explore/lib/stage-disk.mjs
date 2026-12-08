@@ -113,15 +113,22 @@ function aaCells({ map, aa }) {
 
 const pairCells = ({ map, pair }) => STACK_ORDER.map(stack => cellFactor(sessionsAt(map, s => s.kind === 'pilot' && s.task === pair.task && s.stack === stack)));
 
+/** A recorded twin is done once it is scored, void or stopped: a void twin is not run again (entry 12.2). */
+const recordedDone = s => stateOfSessions([s]) !== 'open';
+
+/** The recorded A/A's two twins (entry 12.2): each may still need one session, none once it is done. */
+const isRecordedOf = ({ recorded, twin }) => s => s.kind === 'pilot' && s.task === recorded.task && s.stack === recorded.stack && s.twin === twin;
+const recordedCells = ({ map, recorded }) => ['a', 'b'].map(twin => (sessionsAt(map, isRecordedOf({ recorded, twin })).some(recordedDone) ? 0 : 1));
+
 /**
- * `ok(n)`: the most sessions the series may still run, the sessions of the launch included: for each cell of the 66 (60 data cells, the A/A's two twins and the four sessions of the pilot's two pairs) what it may still need, a void's one
+ * `ok(n)`: the most sessions the series may still run, the sessions of the launch included: for each cell of the 68 (60 data cells, the A/A's two twins, the four sessions of the pilot's two pairs and the recorded A/A's two twins, entry 12.2) what it may still need, a void's one
  * re-run counted; `extraCells` (2 for a pilot repeat pair) adds that many cells at the full factor. `pilot` is the pre-registration's answer (`{ aa: { task, stack }, daemon, web }`). -> `ok(n)` | `fail(sentence)`.
  */
 export function sessionsToRun({ map, pilot, extraCells = 0 }) {
   const plan = pilotPlan({ pilot });
   if (!plan.ok) return fail(`the sessions still to run cannot be counted: ${plan.reason}`);
   const data = dataCells(map).map(cellFactor);
-  const pilotCells = [...aaCells({ map, aa: plan.value.aa }), ...plan.value.pairs.flatMap(pair => pairCells({ map, pair }))];
+  const pilotCells = [...aaCells({ map, aa: plan.value.aa }), ...plan.value.pairs.flatMap(pair => pairCells({ map, pair })), ...recordedCells({ map, recorded: plan.value.recorded })];
   return ok([...data, ...pilotCells].reduce((n, f) => n + f, 0) + extraCells * MAX_ATTEMPTS);
 }
 

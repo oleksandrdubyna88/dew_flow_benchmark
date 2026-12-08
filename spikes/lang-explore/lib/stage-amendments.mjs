@@ -2,6 +2,7 @@
 // verdicts (the read-back lines, the lines that void a session) and the instrument lines:
 //   YYYY-MM-DD | owner-go | pilot | <the owner's words>             the owner's go for the pilot's paid sessions (O2)
 //   YYYY-MM-DD | owner-go | rounds:<a>-<b> | <the owner's words>    the owner's go for rounds a to b (O3)
+//   YYYY-MM-DD | owner-go | aa-<stack> | <the owner's words>        the owner's go for the recorded A/A of that stack (entry 12.2); the pilot's go does not cover it
 //   YYYY-MM-DD | caps | wallMs:<n> | stallMs:<n> | <reason, with G-18>   the one change of the wall and the stall
 //   YYYY-MM-DD | pilot | GO | verdicts:<12 hex of the sha256 of the GO table's file> | <who>   the pilot's GO
 // A line of these kinds that is not valid is REPORTED (`malformed`, with why), never counted: `stage-run` and `stage-status` print every one of the four kinds and every dated line with the home path written out (`reportLinesOf`), a report and never a refusal
@@ -24,7 +25,7 @@ const WORDS = 'an owner-go line needs the owner\'s words';
 /** The fields of a line; a trailing ` |` is an empty last field. */
 const fieldsOf = line => (line.endsWith(' |') ? `${line} ` : line).split(' | ').map(x => x.trim());
 
-/** The scope of an `owner-go` line: `'pilot'` or `{ from, to }` of `rounds:<a>-<b>`; null when it is neither. */
+/** The scope of an `owner-go` line: `'pilot'`, `'aa-csharp'` or `'aa-node'` (the recorded A/A, entry 12.2), or `{ from, to }` of `rounds:<a>-<b>`; null when it is none of them. */
 const roundsOf = text => {
   const m = /^rounds:(\d+)-(\d+)$/.exec(text ?? '');
   return m === null ? { from: 0, to: 0 } : { from: Number(m[1]), to: Number(m[2]) };
@@ -32,13 +33,15 @@ const roundsOf = text => {
 
 const legalRounds = ({ from, to }) => from >= 1 && from <= to && to <= STAGE_ROUNDS;
 
+const NAMED_SCOPES = Object.freeze(['pilot', 'aa-csharp', 'aa-node']);
+
 function scopeOf(text) {
-  if (text === 'pilot') return 'pilot';
+  if (NAMED_SCOPES.includes(text)) return text;
   const rounds = roundsOf(text);
   return legalRounds(rounds) ? rounds : null;
 }
 
-const SCOPE_SENTENCE = `the scope is pilot or rounds:<a>-<b> with 1 <= a <= b <= ${STAGE_ROUNDS}`;
+const SCOPE_SENTENCE = `the scope is pilot, aa-csharp, aa-node or rounds:<a>-<b> with 1 <= a <= b <= ${STAGE_ROUNDS}`;
 
 function parseOwnerGo(f) {
   const scope = scopeOf(f[2]);
@@ -91,21 +94,29 @@ export function parseStageAmendments(text) {
   };
 }
 
-const covers = (scope, line) => (line.scope === 'pilot' ? scope.pilot === true : scope.round >= line.scope.from && scope.round <= line.scope.to);
-const GO_FORMS = '`YYYY-MM-DD | owner-go | pilot | <the owner\'s words>` or `YYYY-MM-DD | owner-go | rounds:<a>-<b> | <the owner\'s words>`';
+/** Does the line cover the launch? A named scope covers only itself (the pilot's go covers no recorded A/A, entry 12.2); a rounds line covers its rounds. */
+const covers = (scope, line) => {
+  if (line.scope === 'pilot') return scope.pilot === true;
+  if (typeof line.scope === 'string') return scope.recorded === line.scope;
+  return scope.round >= line.scope.from && scope.round <= line.scope.to;
+};
+const GO_FORMS = '`YYYY-MM-DD | owner-go | pilot | <the owner\'s words>`, `YYYY-MM-DD | owner-go | aa-<stack> | <the owner\'s words>` or `YYYY-MM-DD | owner-go | rounds:<a>-<b> | <the owner\'s words>`';
 
 /** What a launch's scope is, as the sentence names it. */
-const nameOf = scope => (scope.pilot === true ? 'the pilot' : `round ${scope.round}`);
+const nameOf = scope => {
+  if (scope.pilot === true) return 'the pilot';
+  return typeof scope.recorded === 'string' ? `the recorded A/A (${scope.recorded})` : `round ${scope.round}`;
+};
 
 const roundProblem = round => (round >= 1 && round <= STAGE_ROUNDS ? null : `round ${round}: the rounds are 1 to ${STAGE_ROUNDS}`);
 
 function scopeProblem(scope) {
-  if (scope?.pilot === true) return null;
-  return Number.isInteger(scope?.round) ? roundProblem(scope.round) : 'the scope of a launch is { pilot: true } or { round: n }';
+  if (scope?.pilot === true || ['aa-csharp', 'aa-node'].includes(scope?.recorded)) return null;
+  return Number.isInteger(scope?.round) ? roundProblem(scope.round) : 'the scope of a launch is { pilot: true }, { recorded: aa-<stack> } or { round: n }';
 }
 
 /**
- * The owner's go line that covers a launch's scope (`{ pilot: true }` or `{ round: n }`): the earliest dated one. A go for the pilot covers no round, and one for rounds a to b covers no pilot step and no other round. A malformed line is no go.
+ * The owner's go line that covers a launch's scope (`{ pilot: true }`, `{ recorded: 'aa-<stack>' }` or `{ round: n }`): the earliest dated one. A go for the pilot covers no round, and one for rounds a to b covers no pilot step and no other round. A malformed line is no go.
  * -> `ok({ date, scope, words, line })` | `fail(sentence)` naming the scope and the lines that would cover it.
  */
 export function ownerGoLine({ lines, scope }) {

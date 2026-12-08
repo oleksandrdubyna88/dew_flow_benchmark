@@ -1158,7 +1158,7 @@ rehearsal series. The series runs from one worktree on its own branch, cut at th
    session that ends as a void is re-run once under the schedule's rule, if O2's words cover it. All are void spend and
    never data (D16).
    *(Entry 12.2, epoch 13:)* then `stage-run --what aa:csharp`: two C# sessions of the A/A's task, one on each mask, twins
-   `a` and `b`, run-map kind `aa-csharp`, ledger kind `pilot`, void spend and never data. A C# twin that ends void is not
+   `a` and `b`, run-map kind `pilot` (entry 13.1; on the A/A's task, which no pair runs), ledger kind `pilot`, void spend and never data. A C# twin that ends void is not
    run again; G-19 records it as missing. The registered rows never read these sessions (they ask the A/A twins of kind
    `aa` and the pilot pairs). It is built by **PR 7c** (the scheduler, the unit, the status and the disk check learn the
    unit, red, green, red; `pilot-verdicts.mjs` prints G-19) and accepted, before any data session, by a dated

@@ -22,6 +22,24 @@ const GATES = { seed: SEED, seedRevealed: true, pilotGo: true, readbackLines: []
 const unitFor = ({ what, map }) => unitOf({ what, state: { pilot: STAGE_PILOT }, map, gates: GATES }).value;
 const COUNTER = (() => { let n = 0; return () => () => `00${(n += 1)}`; })();
 
+// Entry 12.2 and 13.1: the recorded A/A's twins go through v1's own loop and ledger; v1 charges a session under its run-map kind and knows six kinds, so they are kind `pilot`.
+test('The_recorded_A_A_runs_after_the_pairs_through_v1s_loop_twin_a_first_and_is_charged_under_ledger_kind_pilot', async () => {
+  const rig = harness();
+  let map = rig.map;
+  for (const what of ['aa', 'pilot:10', 'pilot:04']) {
+    const ran = await runUnitIn({ rig, what, map });
+    assert.equal(ran.result.exit, EXIT.done, ran.result.message);
+    map = ran.result.map;
+  }
+  const recorded = await runUnitIn({ rig, what: 'aa:csharp', map });
+  assert.equal(recorded.result.exit, EXIT.done, recorded.result.message);
+  assert.equal(hasDataSession(recorded.result.map), false, 'the recorded A/A is an instrument check, not data');
+  assert.deepEqual(recorded.plan.planned.map(p => [p.kind, p.task, p.stack, p.twin, p.mask]), [['pilot', '05', 'csharp', 'a', '0-5'], ['pilot', '05', 'csharp', 'b', '8-13']]);
+  const charged = readLedger(rig.ctx.ledgerFile).filter(l => l.event === undefined);
+  assert.deepEqual(charged.filter(l => recorded.plan.planned.some(p => p.rid === l.rid)).map(l => l.kind), ['pilot', 'pilot'], 'a legal ledger kind of v1');
+  assert.equal(unitFor({ what: 'aa:csharp', map: recorded.result.map }), null, 'nothing more to run in the pilot');
+});
+
 /** Plan `what` into `map` and run the loop over it with the unit's step; `rig` is v1's harness (fresh unless given). */
 async function runUnitIn({ rig, what, map = rig.map, over = {} }) {
   const unit = unitFor({ what, map });

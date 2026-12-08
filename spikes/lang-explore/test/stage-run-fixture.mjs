@@ -16,6 +16,8 @@ export const sha256 = text => createHash('sha256').update(text).digest('hex');
 export const GO_PILOT = '2026-11-20 | owner-go | pilot | the owner, 2026-11-20: run the pilot';
 export const GO_ALL = '2026-11-21 | owner-go | rounds:1-5 | the owner, 2026-11-21: all five rounds';
 export const PILOT_GO_LINE = '2026-11-22 | pilot | GO | verdicts:0123456789ab | the team lead';
+/** The owner's go for the recorded C# A/A (entry 12.2): its own scope; the pilot's go does not cover it. */
+export const GO_RECORDED = '2026-12-06 | owner-go | aa-csharp | the owner, 2026-12-06: C# A/A, recorded and not gating';
 
 /** Drive one session of the map to its end: `scored` with data, or a void that stays `ran` (the schedule offers its one re-run). */
 function endSession(map, s, voided) {

@@ -345,7 +345,8 @@ function pilotMap(script) {
   let map = openSeries({ seriesId: 'x-test', caps: {} });
   script.forEach(([kind, task, stack, attempt, end, twin], i) => {
     const rid = `p${String(i).padStart(5, '0')}`;
-    const mask = twin === 'b' || (kind === 'pilot' && (task === '04') === (stack === 'csharp')) ? MASKS.high : MASKS.low;
+    const pairHigh = twin === undefined && kind === 'pilot' && (task === '04') === (stack === 'csharp');
+    const mask = twin === 'b' || pairHigh ? MASKS.high : MASKS.low;
     map = planSession(map, { rid, stack, phase: 'v1', attempt, kind, task, mask, twin, label: 'test' }).value;
     if (end === 'planned') return;
     map = transition(map, rid, 'launching', {}).value;
@@ -362,6 +363,8 @@ const keysOf = value => (value !== null && typeof value === 'object' ? Object.en
 const AA_DONE = [['aa', '10', 'csharp', 1, GOOD, 'a'], ['aa', '10', 'csharp', 1, GOOD, 'b']];
 const pairDone = (task, attempt = 1) => [['pilot', task, 'csharp', attempt, GOOD], ['pilot', task, 'node', attempt, GOOD]];
 const stepOfPilot = script => pilotStep({ map: pilotMap(script), pilot: PILOT });
+/** The recorded A/A of the other stack (entry 12.2), both twins scored: kind `pilot`, the A/A's task, the stack the A/A does not run. */
+const RECORDED_DONE = [['pilot', '10', 'node', 1, GOOD, 'a'], ['pilot', '10', 'node', 1, GOOD, 'b']];
 
 test('The_pilot_plan_holds_the_A_A_twins_on_the_two_masks_and_one_pair_per_kind_and_no_data_rid', () => {
   const plan = pilotPlan({ pilot: PILOT });
@@ -381,7 +384,9 @@ test('The_pilot_runs_the_A_A_then_the_daemon_pair_then_the_web_pair_and_each_mus
   const second = stepOfPilot(AA_DONE).value;
   assert.deepEqual([second.what, second.action, second.todo.map(x => x.stack)], ['pilot:05', 'plan', ['csharp', 'node']]);
   assert.equal(stepOfPilot([...AA_DONE, ...pairDone('05')]).value.what, 'pilot:04');
-  assert.equal(stepOfPilot([...AA_DONE, ...pairDone('05'), ...pairDone('04')]).value, null, 'nothing more to run: the GO table judges');
+  const recorded = stepOfPilot([...AA_DONE, ...pairDone('05'), ...pairDone('04')]).value;
+  assert.deepEqual([recorded.what, recorded.action, recorded.todo.map(x => [x.kind, x.task, x.stack, x.twin, x.mask])], ['aa:node', 'plan', [['pilot', '10', 'node', 'a', MASKS.low], ['pilot', '10', 'node', 'b', MASKS.high]]], 'entry 12.2: after the pairs, the recorded A/A of the other stack');
+  assert.equal(stepOfPilot([...AA_DONE, ...pairDone('05'), ...pairDone('04'), ...RECORDED_DONE]).value, null, 'nothing more to run: the GO table judges');
   const halted = stepOfPilot([['aa', '10', 'csharp', 1, GOOD, 'a'], ['aa', '10', 'csharp', 1, 'planned', 'b']]).value;
   assert.deepEqual([halted.what, halted.action, halted.todo.length], ['aa', 'resume', 1], 'a halt leaves the twin planned: it is resumed, never planned twice');
 });
@@ -397,7 +402,7 @@ test('A_void_pilot_session_is_re_run_once_alone_and_a_void_twin_runs_the_A_A_aga
   assert.match(second.reason, /the A\/A has a void twin after its one repeat/, 'the A/A is run again once and never twice');
 });
 
-test('The_pilot_is_at_most_twelve_sessions_even_when_every_pilot_session_and_one_twin_voids_once', () => {
+test('The_pilot_is_at_most_fourteen_sessions_even_when_every_pilot_session_and_one_twin_voids_once', () => {
   let script = [];
   for (let i = 0; i < 40; i += 1) {
     const step = stepOfPilot(script);
@@ -406,8 +411,24 @@ test('The_pilot_is_at_most_twelve_sessions_even_when_every_pilot_session_and_one
     const voidFirst = x => (x.attempt === 1 && (x.kind === 'pilot' || x.twin === 'b') ? VOID : GOOD);
     script = [...script, ...step.value.todo.map(x => [x.kind, x.task, x.stack, x.attempt, voidFirst(x), x.twin])];
   }
-  assert.equal(script.length, 12, 'A/A: four, daemon pair: four, web pair: four');
+  assert.equal(script.length, 14, 'A/A: four, daemon pair: four, web pair: four, the recorded A/A: two (entry 12.2: its void twins are not run again)');
   assert.equal(stepOfPilot(script).value, null);
+});
+
+// Entry 12.2 (epoch 13): the recorded A/A of the other stack, after the pairs. Its twins are run-map kind `pilot` (v1's ledger takes the run-map kind as its kind, entry 13.1), told apart by the A/A's task and their twin.
+test('The_recorded_A_A_runs_after_the_pairs_never_re_runs_a_void_twin_completes_a_lone_planned_twin_and_ends_on_a_stop', () => {
+  const pairs = [...AA_DONE, ...pairDone('05'), ...pairDone('04')];
+  const plan = pilotPlan({ pilot: PILOT }).value.recorded;
+  assert.deepEqual([plan.what, plan.task, plan.stack], ['aa:node', '10', 'node'], 'the A/A runs csharp, so the recorded A/A runs node');
+  assert.equal(stepOfPilot([...pairs, ['pilot', '10', 'node', 1, GOOD, 'a'], ['pilot', '10', 'node', 1, VOID, 'b']]).value, null, 'a void twin is not run again: G-19 records it as missing');
+  const lone = stepOfPilot([...pairs, ['pilot', '10', 'node', 1, 'planned', 'a']]).value;
+  assert.deepEqual([lone.what, lone.action, lone.todo.map(x => [x.twin, x.step])], ['aa:node', 'resume', [['b', 'plan'], ['a', 'launch']]], 'a crash between the two plans: the partner is planned first');
+  const open = stepOfPilot([...pairs, ['pilot', '10', 'node', 1, GOOD, 'a'], ['pilot', '10', 'node', 1, 'launching', 'b']]).value;
+  assert.deepEqual([open.what, open.action, open.todo.map(x => [x.twin, x.step])], ['aa:node', 'resume', [['b', 'settle']]]);
+  const stop = { class: 'stop: T1 breach', data: false, scored: false };
+  assert.match(stepOfPilot([...pairs, ['pilot', '10', 'node', 1, GOOD, 'a'], ['pilot', '10', 'node', 1, stop, 'b']]).reason, /^the recorded A\/A b ended with a stop \(stop: T1 breach\): a stopped series is never run again/);
+  assert.match(stepOfPilot([...pairs, ['pilot', '10', 'node', 1, GOOD, 'a'], ['pilot', '10', 'node', 1, GOOD, 'a']]).reason, /holds twins a,a, not a and b/);
+  assert.equal(stepOfPilot([...AA_DONE, ...pairDone('05')]).value.what, 'pilot:04', 'the recorded A/A waits for both pairs');
 });
 
 test('A_pilot_stop_is_never_re_run_and_a_pair_holding_one_stack_only_is_refused', () => {

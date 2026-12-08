@@ -3,7 +3,7 @@
 // (open point 14, answered 2026-11-19: the split of the five lines is registered). The five lines add up to what the ledger holds. Pure over the run-map and the ledger lines.
 import { isOwnCharge } from '../../minigit-bench/lib/ledger.mjs';
 import { STACK_ORDER, isVoid, pairComplete, stackState } from './series.mjs';
-import { DATA_KIND, STAGE_ROUNDS } from './stage-schedule.mjs';
+import { DATA_KIND, STAGE_ROUNDS, isRecordedTwin, recordedWhat } from './stage-schedule.mjs';
 import { FREEZE_TASKS } from './workspaces-sources.mjs';
 
 export const SPEND_LINES = Object.freeze(['pilot', 'A/A', 'data', 'void', 're-run']);
@@ -49,8 +49,14 @@ const roundLines = (map, slots, round) => {
 
 const pilotLine = ([name, sessions]) => `  ${name}: ${sessions.map(s => `${s.twin ?? s.stack} a${s.attempt} ${s.status}${s.class ? ` (${s.class})` : ''}`).join(', ')}`;
 
-/** The pilot's sessions by unit (`aa`, `pilot:<task>`). */
-const pilotUnits = map => Object.entries(Object.groupBy(Object.values(map.sessions).filter(s => s.kind !== DATA_KIND), s => (s.kind === 'aa' ? 'aa' : `pilot:${s.task}`)));
+/** The unit a pilot session belongs to: `aa`, the recorded A/A's `aa:<stack>` (entry 12.2) or `pilot:<task>`. */
+const unitNameOf = pilot => s => {
+  if (s.kind === 'aa') return 'aa';
+  return pilot?.aa && isRecordedTwin(pilot.aa)(s) ? recordedWhat(pilot.aa) : `pilot:${s.task}`;
+};
+
+/** The pilot's sessions by unit (`aa`, `pilot:<task>`, `aa:<stack>`). */
+const pilotUnits = (map, pilot) => Object.entries(Object.groupBy(Object.values(map.sessions).filter(s => s.kind !== DATA_KIND), unitNameOf(pilot)));
 
 const otherText = spend => (spend.other > 0 ? `, other ${usd(spend.other)}` : '');
 
@@ -58,7 +64,7 @@ const otherText = spend => (spend.other > 0 ? `, other ${usd(spend.other)}` : ''
 export function stageStatusLines({ state, map, ledger }) {
   const spend = spendLines({ map, ledger });
   const slots = slotsIn(map);
-  const units = pilotUnits(map);
+  const units = pilotUnits(map, state.pilot);
   return [
     `series ${state.seriesId}: Stage ${state.stage}, arm ${state.arm}, tasks ${state.tasks.join(' ')}${map.stopped ? `, STOPPED: ${map.stopped.rule}` : ''}`,
     `pilot and A/A: ${units.length === 0 ? 'not started' : ''}`.trimEnd(), ...units.map(pilotLine),
