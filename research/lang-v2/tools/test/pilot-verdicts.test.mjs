@@ -625,6 +625,12 @@ test('G_19_records_the_recorded_twins_spread_beside_the_A_A_twins_and_no_registe
   const row = rowText(both, 'G-19');
   assert.match(row, /node: a aa000a: wall 0\.2 min, \$1\.5000, output —, unattributed 0\.0 %; b aa000b: [^;]*; spread wall 1\.00x, cost 1\.00x, output —/, 'the A/A\'s twins; a figure the record lacks is —, never 0');
   assert.match(row, /csharp: a rcs00a: wall 0\.2 min, \$1\.5000[^;]*; b rcs00b: wall 0\.2 min, \$3\.0000[^;]*; spread wall 1\.00x, cost 2\.00x/, 'the recorded twins and their spread');
+  const timed = (wallMs, gap, output, usd) => goodRecord({ time: { ...goodRecord().time, wallMs: leaf(wallMs), partition: leaf({ categories: { model_api: wallMs - gap }, unattributed: gap }) }, cost: { ...costRecord(usd).cost, tokens: leaf({ output }) } });
+  const figures = { aa000a: timed(420000, 21000, 30000, 1.25), aa000b: timed(480000, 0, 36000, 1.5), rcs00a: timed(600000, 60000, 40000, 2), rcs00b: timed(300000, 3000, 20000, 1) };
+  const distinct = await run(await goFixture({ sessions: withRecorded, records: id => figures[id] ?? goodRecord() }), { amendments: ownAmendments() });
+  const each = rowText(distinct, 'G-19');
+  assert.match(each, /node: a aa000a: wall 7\.0 min, \$1\.2500, output 30000 tokens, unattributed 5\.0 %; b aa000b: wall 8\.0 min, \$1\.5000, output 36000 tokens, unattributed 0\.0 %; spread wall 1\.14x, cost 1\.20x, output 1\.20x/, 'each A/A twin by its own figures');
+  assert.match(each, /csharp: a rcs00a: wall 10\.0 min, \$2\.0000, output 40000 tokens, unattributed 10\.0 %; b rcs00b: wall 5\.0 min, \$1\.0000, output 20000 tokens, unattributed 1\.0 %; spread wall 2\.00x, cost 2\.00x, output 2\.00x/, 'each recorded twin by its own figures, never another\'s');
   const voided = await run(await goFixture({ sessions: withRecorded, records: id => (id === 'rcs00b' ? goodRecord({ class: 'void: harness' }) : goodRecord()) }), { amendments: ownAmendments() });
   assert.match(rowText(voided, 'G-19'), /csharp: [^|]*recorded as missing: twin b/, 'a void twin is recorded as missing, not run again');
   assert.match(text(voided), /VERDICT: GO/);

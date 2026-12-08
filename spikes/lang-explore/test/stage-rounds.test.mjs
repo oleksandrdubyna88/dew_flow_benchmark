@@ -266,6 +266,12 @@ test('The_pilot_steps_run_in_the_pilots_order_and_one_that_is_not_next_is_refuse
   const early = await pilot('pilot:10');
   assert.equal(early.exit, 4);
   assert.match(early.message, /--what pilot:10: the pilot's next step is aa \(the A\/A, the daemon pair, the web pair and the recorded A\/A run in that order/);
+  writeFileSync(rig.files.amendmentsFile, `${[GO_PILOT, GO_ALL, PILOT_GO_LINE, GO_RECORDED].join('\n')}\n`);
+  const tooSoon = await pilot('aa:csharp');
+  assert.equal(tooSoon.exit, 4, 'the recorded A/A asked for before the pairs, with its own go present, is refused');
+  assert.match(tooSoon.message, /--what aa:csharp: the pilot's next step is aa \(/);
+  assert.equal(rig.log.length, 0, 'and nothing was launched');
+  writeFileSync(rig.files.amendmentsFile, `${[GO_PILOT, GO_ALL, PILOT_GO_LINE].join('\n')}\n`);
   assert.equal((await pilot('aa')).exit, 0);
   const aa = rig.log[0];
   assert.deepEqual([aa.kind, aa.pair, aa.task, aa.attempts, aa.stacks], ['aa', 0, '05', [1, 1], ['node', 'node']], 'the A/A: two twins of task 05 on Node');
