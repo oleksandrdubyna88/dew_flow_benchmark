@@ -76,7 +76,7 @@ function seriesInputs({ series, loaded, readSampler }) {
 
 /** The sentence for a record whose shape a rule cannot read (a malformed stored file), or null. */
 function malformedRecords(contexts) {
-  const shape = shapeProblems([...contexts.every.aa, ...contexts.every.pilot, ...contexts.recorded]);
+  const shape = shapeProblems([...contexts.every.aa, ...contexts.every.pilot]);
   return shape.length === 0 ? null : `a stored file is malformed, so a row cannot be read: ${shape.join('; ')}`;
 }
 
