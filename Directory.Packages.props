@@ -2,6 +2,9 @@
 
   <ItemGroup>
     <!-- Monthly policy: bump to the latest STABLE each month (previews never; this product is strictly .NET 10). -->
+    <!-- 10.0.16 (2026-12-11), the whole 10.0.x band of this file at once (EF Core and Relational stay aligned): the fix of
+         GHSA-rqwp-67g9-2w53 (CVE-2026-136568, ASP.NET Core denial of service; Microsoft.Extensions.Validation < 10.0.16,
+         transitive through Microsoft.AspNetCore.Components.Web). MIT, Microsoft (each package's nuspec licence expression). -->
     <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.16" />
     <PackageVersion Include="Microsoft.Extensions.Http" Version="10.0.16" />
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="10.0.16" />
