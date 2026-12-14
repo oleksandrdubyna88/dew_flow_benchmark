@@ -30,23 +30,23 @@
          fails at RUN time loading Relational. A carried lesson: see research/MEASURED_LESSONS.md for the
          family of defects that only appear after the compiler is happy. -->
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.16" />
-    <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.3" />
+    <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
     <!-- Adopted after the spike (research/SPIKE_dotnet_eval_library.md): their evaluator/metric model,
          their stored result shape and their report writers. NOT their orchestration — the measurement key
          and the execution stay ours. .NLP is preview-only and stays out under the no-previews rule. -->
-    <PackageVersion Include="Microsoft.Extensions.AI.Evaluation" Version="10.11.0" />
+    <PackageVersion Include="Microsoft.Extensions.AI.Evaluation" Version="10.11.1" />
     <PackageVersion Include="Microsoft.Extensions.AI.Evaluation.Reporting" Version="10.10.0" />
     <PackageVersion Include="xunit.v3" Version="4.0.3" />
     <!-- 7.2.2 = the last Apache-2.0 release; 8.x moved to the Xceed Community License (non-commercial only). Do NOT bump. -->
     <PackageVersion Include="FluentAssertions" Version="7.2.2" />
     <!-- Real Postgres for the durability tests. Claim/settle/sweep are about what happens under genuine
          concurrency, and a fake would only prove that the fake agrees with what we assumed. -->
-    <PackageVersion Include="Testcontainers.PostgreSql" Version="4.16.0" />
+    <PackageVersion Include="Testcontainers.PostgreSql" Version="4.17.0" />
     <!-- bUnit: renders a Razor component against a real Blazor renderer, so the console pages can be
          asserted as MARKUP rather than by trusting that a table which compiles also displays. Version
          matched to the sibling console (dew_flow_rag_qln), which pins the same 2.9.0 — one family, one
          renderer. It carries no test-framework dependency of its own; xunit.v3 above stays the runner. -->
-    <PackageVersion Include="bunit" Version="2.14.0" />
+    <PackageVersion Include="bunit" Version="2.15.2" />
   </ItemGroup>
 
 </Project>
