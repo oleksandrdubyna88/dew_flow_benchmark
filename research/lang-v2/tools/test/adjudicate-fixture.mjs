@@ -134,7 +134,7 @@ const onePass = () => ['completed'];
 
 /**
  * The whole fixture. `specs` are the session specs (`defaultSpecs()`; `buildFailed: true` on a spec makes its build fail), `plan({ spec, n })` the failing cases of pass `n` of a session (a function with an optional `strays` member for the cases an environment attempt holds),
- * `attempts({ spec, n })` the kinds of the attempts of a pass, `rules` and `states` change the registered files. -> `{ ...recordFixture, tool, taskRepo, options, specs }`: `options` is what `adjudicate` takes.
+ * `attempts({ spec, n })` the kinds of the attempts of a pass, `rules` and `states` change the registered files. -> `{ ...recordFixture, tool, taskRepo, options, extractOptions, specs }`: `options` is what `adjudicate` takes and `extractOptions` what PR 13's `extract` takes.
  */
 export async function adjFixture({ specs = defaultSpecs(), plan = () => [], attempts = onePass, rules, states } = {}) {
   const planned = specs.map(spec => judged({ spec, plan, attempts }));
@@ -142,7 +142,7 @@ export async function adjFixture({ specs = defaultSpecs(), plan = () => [], atte
   for (const spec of planned.filter(s => s.data === true || s.passes > 0)) writeSessionPasses({ series: record.series, spec, plan, attempts });
   const [tool, task] = [await rulesRepo({ rules, states }), await taskRepo()];
   const options = { series: record.series, repo: tool.repo, root: tool.repo, tag: TAG, taskRepo: task, amendments: record.amendments, harnessFiles: [], now: () => new Date('2026-12-17T08:30:00Z'), newBlindId: blindIds() };
-  return { ...record, specs: planned, tool, taskRepo: task, options };
+  return { ...record, specs: planned, tool, taskRepo: task, options, extractOptions: record.options };
 }
 
 /** A sequence of blind ids that cannot repeat (the tool's own are random). */

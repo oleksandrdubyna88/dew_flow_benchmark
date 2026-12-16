@@ -5,7 +5,7 @@ import { closureOf, isHarnessFile } from './import-walk.mjs';
 
 const root = path.resolve(fileURLToPath(new URL('../../../..', import.meta.url)));
 const TOOLS = {
-  'pilot-verdicts': ['research/lang-v2/tools/pilot-verdicts.mjs'], readback: ['research/lang-v2/tools/readback.mjs'], extract: ['research/lang-v2/tools/extract.mjs'], render: ['research/lang-v2/tools/render.mjs'], 'record-manifest': ['research/lang-v2/tools/record-manifest.mjs'],
+  'pilot-verdicts': ['research/lang-v2/tools/pilot-verdicts.mjs'], readback: ['research/lang-v2/tools/readback.mjs'], extract: ['research/lang-v2/tools/extract.mjs'], render: ['research/lang-v2/tools/render.mjs'], 'record-manifest': ['research/lang-v2/tools/record-manifest.mjs'], adjudicate: ['research/lang-v2/tools/adjudicate.mjs'],
 };
 /** The tools' own files: this folder's, and v1's tools they import (`research/minigit/tools/`, imported never copied). */
 const isOwn = f => (f.startsWith('research/lang-v2/tools/') && !f.includes('/test/')) || f.startsWith('research/minigit/tools/');

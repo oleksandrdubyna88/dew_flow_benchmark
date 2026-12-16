@@ -84,7 +84,7 @@ test('Every_artefact_names_the_tools_version_the_tag_the_rule_file_and_the_finge
 const isToolFile = f => f.startsWith('research/lang-v2/tools/') || f.startsWith('research/minigit/tools/');
 
 test('A_tools_declared_harness_imports_are_its_real_transitive_imports', () => {
-  assert.deepEqual(TOOLS.toSorted(), ['extract', 'pilot-verdicts', 'readback', 'record-manifest', 'render']);
+  assert.deepEqual(TOOLS.toSorted(), ['adjudicate', 'extract', 'pilot-verdicts', 'readback', 'record-manifest', 'render']);
   for (const tool of TOOLS) {
     const reached = closureOf({ root: REPO, entries: [`research/lang-v2/tools/${tool}.mjs`] });
     const harness = reached.filter(isHarnessFile);
