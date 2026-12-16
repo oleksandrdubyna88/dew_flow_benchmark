@@ -2,15 +2,14 @@
 // its answer depends on), the sessions the run-map recorded as `void: contaminated` with the high and low hits the scan finds now, the sessions with a high hit that were not recorded as voids (the scan's own finds), and the counts. No excerpt of
 // a call leaves this module (the hits' text is not kept). Read only: it opens `run-map.json`, `argv.json` and `stream.ndjson` of each session.
 import path from 'node:path';
-import { build, libIdentity } from '../../minigit/tools/replay.mjs';
+import { build, libIdentity, seriesMatcher } from '../../minigit/tools/replay.mjs';
 
 const RECORDED_VOID = 'void: contaminated';
-const escaped = name => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** The replay of the series `series` under the home `home`, as the data keeps it. */
 export function replayOf({ series, home }) {
   const name = path.basename(series);
-  const data = build(path.dirname(series), home, new RegExp(`^${escaped(name)}$`));
+  const data = build(path.dirname(series), home, seriesMatcher(name));
   const rows = data.sessions;
   const real = rows.filter(r => r.kind !== 'rehearsal');
   return {

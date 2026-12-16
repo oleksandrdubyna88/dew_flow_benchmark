@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 // Replays the contamination scan over every recorded session stream with the CURRENT lib (read-only evidence for the results record).
 //
-//   node research/minigit/tools/replay.mjs [--runs <dir>] [--home <dir>] [--out <file>] [--series-pattern <regex>]
+//   node research/minigit/tools/replay.mjs [--runs <dir>] [--home <dir>] [--out <file>] [--series <name>]
 //   node research/minigit/tools/replay.mjs --self-check
 //
-// --runs defaults to $MINIGIT_RUNS or ~/rsd/minigit; every directory under it whose name matches the series pattern (default `^s-`, v1's bare series; a caller that replays another
-// family of series, such as the language comparison's `x-<yyyymmdd>-<4 hex>`, gives its own) is a series. --home is the operator's home as the
+// --runs defaults to $MINIGIT_RUNS or ~/rsd/minigit; every directory under it whose name matches the series pattern (default `^s-`, v1's bare series) is a series;
+// `--series <name>` replays the one series of that exact name (`seriesMatcher`; the name is escaped, never read as a regular expression), such as the language comparison's `x-<yyyymmdd>-<4 hex>`. --home is the operator's home as the
 // scan sees it (a protected root; default: the real home). --out defaults to research/minigit/data/replay.json.
 //
 // For each session of a series' run-map that has a `stream.ndjson` it rebuilds the context exactly as spikes/minigit-bench/lib/bare-collect.mjs
@@ -48,15 +48,18 @@ export function libIdentity() {
   return Object.fromEntries(names.map(n => [n, sha12(readFileSync(join(LIB, n)))]));
 }
 
-function args(argv) {
+/** The pattern that matches exactly the series `name`: every regular-expression character of the name is escaped, so a name is never read as a pattern. */
+export const seriesMatcher = name => new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`);
+
+export function replayArgs(argv) {
   const out = { runs: process.env.MINIGIT_RUNS || join(homedir(), 'rsd', 'minigit'), home: homedir(), out: OUT, selfCheck: false, pattern: SERIES_PATTERN };
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--runs') out.runs = argv[++i];
     else if (argv[i] === '--home') out.home = argv[++i];
     else if (argv[i] === '--out') out.out = resolve(argv[++i]);
-    else if (argv[i] === '--series-pattern') out.pattern = new RegExp(argv[++i]);
+    else if (argv[i] === '--series') out.pattern = seriesMatcher(argv[++i]);
     else if (argv[i] === '--self-check') out.selfCheck = true;
-    else throw new Error(`unknown argument ${argv[i]}; legal: --runs <dir>, --home <dir>, --out <file>, --series-pattern <regex>, --self-check`);
+    else throw new Error(`unknown argument ${argv[i]}; legal: --runs <dir>, --home <dir>, --out <file>, --series <name>, --self-check`);
   }
   return out;
 }
@@ -203,7 +206,7 @@ export function selfCheck() {
 }
 
 function main() {
-  const a = args(process.argv.slice(2));
+  const a = replayArgs(process.argv.slice(2));
   if (a.selfCheck) process.exit(selfCheck());
   const data = build(a.runs, a.home, a.pattern);
   mkdirSync(dirname(a.out), { recursive: true });

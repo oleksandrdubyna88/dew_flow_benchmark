@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { chmodSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { replayRuns } from '../../../minigit/tools/replay.mjs';
+import { replayArgs, replayRuns, seriesMatcher } from '../../../minigit/tools/replay.mjs';
 import { extract } from '../extract.mjs';
 import { defaultSpecs, recordFixture, specOf, writeAdjudication } from './fixture-record.mjs';
 import { writeFiles } from './fixture.mjs';
@@ -213,6 +213,15 @@ test('The_quotes_are_read_from_the_parent_at_the_commit_the_pre_registration_quo
   assert.equal(data.quotes.commit, f.parent, 'the commit the pre-registration quoted');
   assert.deepEqual(Object.keys(data.quotes.threats).sort(), ['T23', 'T25', 'T26', 'T27', 'T28', 'T3', 'T5', 'T6, T9']);
   assert.ok(data.quotes.threats.T26.sentence.includes('task 07'), 'the sentence on the quick run\'s task 07');
+});
+
+test('V1_replay_takes_a_series_by_its_exact_name_on_the_command_line_and_never_a_regular_expression', () => {
+  const m = seriesMatcher('x-1.a');
+  assert.equal(m.test('x-1.a'), true, 'the exact name matches');
+  assert.equal(m.test('x-1Xa'), false, 'a dot in the name is a dot, not any character');
+  assert.equal(m.test('x-1.a0'), false, 'the name is matched whole');
+  assert.equal(replayArgs(['--series', 'x-(1']).pattern.test('x-(1'), true, '--series takes the exact name, also one with a regex character');
+  assert.throws(() => replayArgs(['--series-pattern', '^x-']), /unknown argument --series-pattern/, 'a regular expression from the command line is no longer taken');
 });
 
 test('V1_replay_keeps_its_default_series_pattern_and_takes_another_as_an_argument', async () => {
