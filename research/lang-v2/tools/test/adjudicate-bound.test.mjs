@@ -69,7 +69,8 @@ test('The_reveal_freezes_the_step_one_answers_and_a_file_added_or_changed_after_
   const firstFile = path.join(f.series, frozen.file);
   writeFileSync(racing, readFileSync(firstFile));
   writeFileSync(firstFile, `${readFileSync(firstFile, 'utf8')} `);
-  assert.match(await refused(f, 'revised'), new RegExp(frozen.file.replace(/[.]/g, '\\.')), 'an answer the reveal froze, changed: refused, naming it');
+  const named = await refused(f, 'revised');
+  assert.ok(named.includes(frozen.file), `an answer the reveal froze, changed: refused, naming it (${named})`);
 });
 
 test('A_map_that_names_a_packet_of_a_session_that_is_not_a_data_session_now_is_refused_naming_the_rid', async () => {
