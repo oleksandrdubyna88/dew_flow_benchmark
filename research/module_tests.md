@@ -1926,6 +1926,93 @@ Same method: tests first, RED on the code of `5398bc4f` plus round 2 (the source
 
 **The item-6 runs again on the final code** (`r-20261120-69d1`; the previous run's `derived/` files removed by literal path; one artefact and its identical immutable copy, 19,410 bytes each): `pilot-verdicts.mjs` exit 2, `VERDICT: NO GO`, no STOP, no GO line, 17 rows (2 hold, 1 recorded, 1 refuted, 13 not exercised), 14 rows do not pass, `T3 rule: fallback-t2`; `readback.mjs --pair 1` exit 4, the same refusal (2 sessions, 2 fields each). **The PR's own check:** 38 paths, 35 under `research/lang-v2/tools/` and the three docs (no new file in this round); none under `spikes/`, `.agents/conventions` or a registered file.
 
+## F3.S3, bench PR 13: the record tools (`research/lang-v2/tools/`; one change outside the folder: v1's `replay.mjs` takes a series pattern)
+
+*Branch `feat/lang-v2-f3s3-record-tools`, cut from origin/main. Commits in small steps, each unit with its tests. Written while the paid series ran: every test file was run alone, at nice 19 on two cores under a 4 GB cap, never in parallel. The whole runs of every suite are the team lead's, after the last slot.* Nothing here launches a session, pays, calls a model or opens a private file. The fixture series is built in a temp home and a temp git repository tagged like the real one (`test/fixture-record.mjs`, `test/fixture-record-session.mjs`): the parent plan and the registered prediction and manifest are the repository's own public files, every session is invented, and the held-out case ids are made-up marks (`hx...`) that the tests look for in the output.
+
+```bash
+LOW="node .agents/conventions/tools/low-priority.mjs taskset -c 0-5"
+for f in research/lang-v2/tools/test/{adjudication-contract,summary,extract,render,record-blocks,record-halted,boundary,code-shape}.test.mjs; do $LOW node --test "$f"; done
+```
+
+| File | Tests | Scenarios |
+|---|---|---|
+| `adjudication-contract.test.mjs` | 8 | 118c and 118d, the shared module: the shape of `summary.json` and `revised.json`, the score fingerprint, stale, complete, rows against the data sessions, and that `extract-adjudication.mjs` imports the one module |
+| `summary.test.mjs` | 8 | 106 to 111, 118e, 118f (a void is the run-map entry's word) |
+| `extract-reads.test.mjs` | 6 | the coai code gate, findings 1, 2, 4, 5, 6, 10, 12, 14: the one pass reader (first completed attempt, a bad pass file refused, a non-pass name ignored), the culture and the memory counts over the parsed passes, a stored file that is not JSON, one source of data-ness, the summary's `complete`, the revised rows against the run-map and the record |
+| `extract.test.mjs` | 14 | 117, 118, 118b, 118c, 118d, 118g, 118h (and its second test: the registered hash of the frozen `run.sh`), 118j; the date from the ledger; read only and no packet opened; the pairs, the spend lines and the replay; a harness file that is not the tag's blob; the quotes at the commit the pre-registration quoted; v1's replay keeps its default pattern |
+| `extract-guards.test.mjs` | 5 | the coai code gate, findings 3, 7, 8, 9 and 13: the one list of the series' inputs (a link at any of them is refused and each is fingerprinted), a link on the way to a session file, the home written as `~` only as a path, the case ids through a Set, an output inside the series by its name or through a link |
+| `render.test.mjs` | 9 | 102 to 105, 112, 115, 118i, 118k; the measure headings say what each measure is and a stack that did not run shows `not run` (the coai code gate, findings 15 and 16) |
+| `record-blocks.test.mjs` | 4 | 113 (counts from the completed passes, first completed attempt, as the harness's verdict takes it, per arm, no case id; and its refusal test for a pass file that cannot be read), 114, 116 |
+| `record-halted.test.mjs` | 2 | 118a; the hash list runs v1 through the shared launcher and a command that outlives its ceiling is a refusal (the coai code gate, finding 11) |
+| `boundary.test.mjs` | 10 | the declared imports of the three new tools (and v1's tools as the tools' own files) |
+| `code-shape.test.mjs` | 57 | one test per module of the folder, and the scan's own check that it still sees functions |
+
+Scenario 102 runs the render as a child with an empty `PATH`, in a folder holding only the data file, after the series and the repository were removed: the render needs no series, no git and no clock. Scenario 118a makes a byte-for-byte copy of a fixture series, archives it, frees its three cache folders (`archiveSeries`, `freeSeries`, the harness's own verbs), extracts and renders it with the folders still freed, restores it and extracts again: every data file and report equals the straight series' bytes, and the hash list (`record-manifest.mjs`, over v1's `manifest.mjs`) is refused with `stage-restore` named while a session is freed, then equals the straight list but for the archive's own two files.
+
+**RED** (the first take, on stubs, for the units written test first): `summary.test.mjs` 8 of 8 (`Cannot read properties of null (reading 'figures')`), `adjudication-contract.test.mjs` 7 of 7 (`not built`), `extract.test.mjs` 12 of 12 (`not built`, and `a refusal (exit 4), got 99`). `render.test.mjs` and `record-halted.test.mjs` were written after the modules of the same unit; their first RED is the module taken away (`render.mjs`, `record-manifest.mjs` moved aside: the file fails to load, 1 of 1) and then every mutation below. `record-blocks.test.mjs` has no stub RED; each of its three tests goes red under two mutations. This is said as it is: scenarios 102 to 105, 112 to 116, 118a, 118i and 118k were not seen red before the code.
+
+**GREEN**: `adjudication-contract` 7, `summary` 8, `extract` 13, `render` 8, `record-blocks` 3, `record-halted` 1, `boundary` 10, `code-shape` 57; none skipped.
+
+**RED again** (one mutation per rule; the file restored after each, `git diff` empty; every mutation turned at least one test red, the first message shown):
+
+| # | Rule | Mutation | Test red: message |
+|---|---|---|---|
+| M01 | the head, rows and counts of the two adjudication files are the registered keys only | the allowed-keys filter removed | `adjudication-contract`: the revised shape and the counts-only summary |
+| M02 | the fingerprint is the sorted `<rid> <sha256>` lines | the sort removed | the fingerprint test |
+| M03 | a link is never followed | the link check off | `a link is never followed` |
+| M04, M05, M06 | stale, rows exactly the data sessions, complete | each check returns null | the stale, rows and complete assertions (118c) |
+| M07 | CPC counts a revised reading from `accepted` | `acceptedOf` ignored | 106: `the summed cost of the data attempts over the accepted ones` |
+| M08, M09 | a void is in `CPC_all` only; a censored session says so | `CPC_all` reads `CPC`; the censored flag off | 107: `and inside CPC_all: what the series actually paid`, `and the figure says a censored session is in it` |
+| M10, M11 | the denominator counts accepted attempts; only data sessions | accepted is every data attempt; every session is data | 108: `neither adds to the denominator`; 109: `and not in the data attempts that the denominator and the success rate count` |
+| M12, M13 | a stack that did not run is `not-run`, its spend is no attempt (never a zero) | the check removed; the spend defaults to 0 | 110: `a stack with no attempt at all is not run`, `and its spend is no attempt, never a zero cost` |
+| M14, M15 | the count of "C# higher", the denominator k of n | `> 0`; k is n | 111: `C# higher in two of the four`, `the denominator: k of n tasks` |
+| M16, M17 | every measure has its summary; the kind lists only the tasks it holds | one measure only; every task listed | 118e: `the seven measures of the parent's section 9`; 118f: `median over 2 of 3` |
+| M18, M19, M20 | no case id, no token, the home as `~` | the id length 600; the token pattern off; the home kept | 117: `a refusal (exit 4), got 0`, `the home is written as ~` |
+| M21 | `arm` and `model` of every data session | the check off | 118: `a refusal (exit 4), got 0` |
+| M22 | the revised verdict is the file's | the primary verdict taken | 118d: `the revised verdict, revisedAccepted, harnessCases and harnessPivotal by rid` |
+| M23 | the revised reading counts the revised `accepted` | the reading never revised | 118b: `the revised one counts the session in its denominator` |
+| M24, M25 | stale and rows refusals reach the extraction | each returns null | 118c: `a refusal (exit 4), got 0` |
+| M26, M27 | the culture of both boxes and the `run.sh` fact are stored, or the extraction fails | a default culture; the fact always taken | 118g: `a refusal (exit 4), got 0` |
+| M28, M29 | a session that differs is listed and not counted | every session holds; every `run.sh` is frozen | 118h: `listed by rid and not counted`, `listed by rid` |
+| M59, M60 | `run.sh` is the frozen file when its sha256 equals the registered hash of its cell; a cell with no registered hash fails | the sha only has to exist; the missing-hash check off | 118h (second test): `a sha every session of the cell shares is not enough`; `templateHashes has no entry for node/web/run.sh` |
+| M30, M31 | the GO line names the copy; its hash is checked | the check off; the rewritten file read | 118j: `a refusal (exit 4), got 0`; `the copy ... does not hash to` |
+| M32 | the date is the last ledger line's | the clock | `the date is the date of the series' last ledger entry, never the clock` |
+| M33, M34 | the pairs say unpaired; the void replayed with the current scan | unpaired false; another class name | `a pair that holds a re-run is unpaired`; `the scan finds the reach` |
+| M35 | the harness imports are the tag's blobs | the refusal dropped | `a refusal (exit 4), got 0` |
+| M36, M37 | the quotes' commit and sentences | a made-up commit; a cut sentence | `the commit the pre-registration quoted`; `the sentence on the quick run's task 07` |
+| M38 | v1's replay takes the pattern | the old `^s-` back | `a caller's pattern names its own` |
+| M39 | the report's file name has the data file's date | the clock | 102: `the file name carries the date of the data file, not the clock` |
+| M40 | a digit outside a placeholder fails | the digit pattern off | 103 |
+| M41 | the claim is the operative part's block | the wrong block | 104: `the claim, line for line` |
+| M42 | known and original are listed apart | one list of all | 105: `and only they` |
+| M43 | every v1 metric has its column | a column removed | 112: `1 v1 metric(s) have no column in the report: process` |
+| M44 | the limit stands beside every ratio | the quote removed from section 7 | 115: `section 7: the limit stands beside the ratios` |
+| M45, M46 | threats and cost checks are two forms; a bare T-number fails | the cost-check form off; the bare pattern off | 118i: `a bare T-number`; the committed template refused |
+| M47, M48 | `--check` writes nothing and says 1 | `--check` always equal; it writes first | 118k: `a report that is not committed differs` |
+| M61 to M68 | the first completed attempt of a pass counts, as the harness's `completedOf` (never a later completed attempt, never an environment attempt); the cause by `runtimeAbort`, then `oomKill`, else `unattributed`; the flags over every case that carries one; a session with no completed pass is not known; an unreadable pass file or one without a case list is a refusal | the lowest attempt; every attempt kind; the flags `!== undefined`; every case given a cause; the runtime cause off; every cause the kernel kill; zero for an unknown cell; the flags only inside memory-limit cases; a bad JSON file swallowed; a missing case list as zero | 113: `pass 2 counts every cause and both flags ...`, `a session with no completed pass is not known: never a zero`; the refusal test: `is not JSON`, `holds no case list` |
+| M69 to M72 | the pass reader: the first completed attempt, only pass names are read, a bad pass file is a refusal, a stored fact file that is not JSON is a refusal | the last attempt; a file that is no pass name read; the bad file swallowed; the stored file read as null | `extract-reads`: the pass helper test, `cannot be read as JSON` |
+| M73 | the run-map is the one source of data-ness | the check that the record agrees off | `extract-reads`: `the run-map says data true, record.json says data false` |
+| M74 | `summary.json` must be complete, the refusal names the file | the check off | `extract-reads`: `adjudication/summary.json holds 1 row(s) and is not complete` |
+| M75, M76, M77 | a revised row agrees with the run-map and the record in task, stack, round, attempt and primary verdict | the check off; the round dropped; the verdict read from another field | `extract-reads`: `05c1: ... round`, `... primaryVerdict` |
+| M78 | the contract takes the stack list and the hash from the shared modules | its own copy | `the contract takes the stack list and the sha256 from the modules that own them` |
+| M79 | the figures take data-ness from the run-map entry | the record's `data` read | summary: `data-ness is the run-map entry's` |
+| M80 | every top-level input the extraction reads is in the one list | `aliases.json` left out of the list | `extract-guards`: `the list holds every top-level input the extraction reads` |
+| M81, M82 | a link on the way to a session file, `score/passes` included, is refused | the session step removed; `score/passes` left out of the session files | `extract-guards`: `s/05c1/score/passes is a link` |
+| M83, M84 | the home is `~` only as a path, never when empty | the lookahead removed; the empty home kept | `extract-guards`: `a longer name is not the home`, `an empty home changes nothing` |
+| M85 | the long case ids are listed once per predicate | the list built per string | `extract-guards`: `the ids are walked once per predicate` |
+| M86, M87 | an output inside the series is refused, by its real path too | the real path off; the check off | `extract-guards`: `inside the series folder`, `... real path` |
+| M88, M89 | the manifest command runs through the shared launcher with the caller's ceiling | the ceiling ignored; a `spawnSync` of its own | `record-halted`: `timed out`, `no process is started here` |
+| M90, M91 | the heading of `CPC_all` names the voids; the success rate's is accepted over data attempts | the voids dropped from the text; the success rate worded as the others | render: `CPC_all includes the cost of the voids`, `the success rate is accepted attempts over data attempts` |
+| M92 | a stack that did not run shows `not run`, the success rate included | the `ran` guard off | render: `the stack that did not run is not "0 of 0"` |
+| M51, M52 | the spend lines sum to the ledger; every attempt is listed | the total plus one; voids dropped | 114: `the five lines ... add up to the ledger`, `every attempt of the data kind` |
+| M53, M54, M55 | without the flagged pairs: the slot is left out whole | session flags ignored; the filter off; unpaired off | 116: `slot 1 holds a re-run ...`, `without the flagged pairs, the slots left out are not in any figure` |
+| M56, M57, M58 | 118a: the freed folders change nothing; the hash list refuses a freed series | the freed check off; the cache folders read; `--runs` the parent folder | `the hash list is refused while a session is freed`; `with the cache folders still freed the data file is the straight series' file`; `the hash list of the restored series equals ...` |
+
+**v1's self-checks after the change to `replay.mjs`** (run alone under the caps): `node research/minigit/tools/replay.mjs --self-check` prints `replay self-check: ok (clean session high 0, reaching session high 1)` and exits 0; `node research/minigit/tools/manifest.mjs --self-check` prints `self-check ok` and exits 0.
+
+**Not yet covered, and why.** PR 12's writer does not exist: the adjudication's two files in the fixtures are written by `fixture-record.mjs` in the registered shape of `adjudication-contract.mjs`. **PR 12 must add an end-to-end scenario**: its writer on a fixture series, then `extract.mjs` over the writer's real output, including the stale case after a re-score (a `score.json` rewritten after the adjudication: the extraction refuses, naming the count of rows). Until then the shape is held by the one shared module, which both imports.
+
 ## The whole runs on main of 2026-12-02, and the freeze-record test's calendar day
 
 **Why the runs.** On 2026-12-01 the bench started taking the shared rules' release automatically (#251, #261 to #264), and #264 moved `.agents/conventions` to `40fe0c8`. The harness imports the rules' `tools/lib/owned.mjs`, so every suite ran again on `main` at `565ad31c`, in a fresh worktree (`low-priority.mjs`, `taskset -c 0-5`, `--test-concurrency=1`). `owned.mjs` is the same in `c598a11` and `40fe0c8`.

@@ -80,15 +80,18 @@ test('Every_artefact_names_the_tools_version_the_tag_the_rule_file_and_the_finge
   assert.equal(artefacts[1][2].reads.filter(r => /^series:s\/[^/]+\/argv.json$/.test(r.path)).length, 2, 'the stored files of both sessions of the pair');
 });
 
+/** A tool's own file: this folder's, or one of v1's tools that it imports (never copied). */
+const isToolFile = f => f.startsWith('research/lang-v2/tools/') || f.startsWith('research/minigit/tools/');
+
 test('A_tools_declared_harness_imports_are_its_real_transitive_imports', () => {
-  assert.deepEqual(TOOLS.toSorted(), ['pilot-verdicts', 'readback']);
+  assert.deepEqual(TOOLS.toSorted(), ['extract', 'pilot-verdicts', 'readback', 'record-manifest', 'render']);
   for (const tool of TOOLS) {
     const reached = closureOf({ root: REPO, entries: [`research/lang-v2/tools/${tool}.mjs`] });
     const harness = reached.filter(isHarnessFile);
-    const own = reached.filter(f => f.startsWith('research/lang-v2/tools/'));
+    const own = reached.filter(isToolFile);
     assert.deepEqual([...HARNESS_IMPORTS[tool]], harness, `${tool}: the declared list is the harness files it really reaches (a new import needs this list regenerated: node research/lang-v2/tools/test/make-imports.mjs)`);
     assert.deepEqual([...TOOL_FILES[tool]], own, `${tool}: and its own files are the ones an artefact names`);
-    assert.deepEqual(reached.filter(f => !isHarnessFile(f) && !f.startsWith('research/lang-v2/tools/')), [], `${tool}: it reaches nothing else of the repository`);
+    assert.deepEqual(reached.filter(f => !isHarnessFile(f) && !isToolFile(f)), [], `${tool}: it reaches nothing else of the repository`);
   }
   assert.ok(HARNESS_IMPORTS['pilot-verdicts'].length > 50, 'the scan sees the real harness imports');
 });

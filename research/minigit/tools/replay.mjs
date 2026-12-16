@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 // Replays the contamination scan over every recorded session stream with the CURRENT lib (read-only evidence for the results record).
 //
-//   node research/minigit/tools/replay.mjs [--runs <dir>] [--home <dir>] [--out <file>]
+//   node research/minigit/tools/replay.mjs [--runs <dir>] [--home <dir>] [--out <file>] [--series-pattern <regex>]
 //   node research/minigit/tools/replay.mjs --self-check
 //
-// --runs defaults to $MINIGIT_RUNS or ~/rsd/minigit; every directory `s-*` under it is a series. --home is the operator's home as the
+// --runs defaults to $MINIGIT_RUNS or ~/rsd/minigit; every directory under it whose name matches the series pattern (default `^s-`, v1's bare series; a caller that replays another
+// family of series, such as the language comparison's `x-<yyyymmdd>-<4 hex>`, gives its own) is a series. --home is the operator's home as the
 // scan sees it (a protected root; default: the real home). --out defaults to research/minigit/data/replay.json.
 //
 // For each session of a series' run-map that has a `stream.ndjson` it rebuilds the context exactly as spikes/minigit-bench/lib/bare-collect.mjs
@@ -29,6 +30,8 @@ import { boxView, layoutPaths } from '../../../spikes/minigit-bench/lib/sandbox.
 import { callsOf } from '../../../spikes/minigit-bench/lib/stream-calls.mjs';
 import { tidyPath } from './session.mjs';
 
+/** The series of v1's bare run: the default pattern of the series names. */
+export const SERIES_PATTERN = /^s-/;
 const HERE = dirname(fileURLToPath(import.meta.url));
 const LIB = resolve(HERE, '..', '..', '..', 'spikes', 'minigit-bench', 'lib');
 const OUT = resolve(HERE, '..', 'data', 'replay.json');
@@ -39,19 +42,21 @@ const isLink = p => { try { return lstatSync(p).isSymbolicLink(); } catch { retu
 const readLink = p => { try { return readlinkSync(p); } catch { return null; } };
 const sha12 = bytes => createHash('sha256').update(bytes).digest('hex').slice(0, 12);
 
-function libIdentity() {
+/** The short hash of each lib file the scan's answer depends on: the identity of the scan. */
+export function libIdentity() {
   const names = [...LIB_FILES, ...readdirSync(LIB).filter(f => f.startsWith('contamination') && f.endsWith('.mjs'))].sort();
   return Object.fromEntries(names.map(n => [n, sha12(readFileSync(join(LIB, n)))]));
 }
 
 function args(argv) {
-  const out = { runs: process.env.MINIGIT_RUNS || join(homedir(), 'rsd', 'minigit'), home: homedir(), out: OUT, selfCheck: false };
+  const out = { runs: process.env.MINIGIT_RUNS || join(homedir(), 'rsd', 'minigit'), home: homedir(), out: OUT, selfCheck: false, pattern: SERIES_PATTERN };
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--runs') out.runs = argv[++i];
     else if (argv[i] === '--home') out.home = argv[++i];
     else if (argv[i] === '--out') out.out = resolve(argv[++i]);
+    else if (argv[i] === '--series-pattern') out.pattern = new RegExp(argv[++i]);
     else if (argv[i] === '--self-check') out.selfCheck = true;
-    else throw new Error(`unknown argument ${argv[i]}; legal: --runs <dir>, --home <dir>, --out <file>, --self-check`);
+    else throw new Error(`unknown argument ${argv[i]}; legal: --runs <dir>, --home <dir>, --out <file>, --series-pattern <regex>, --self-check`);
   }
   return out;
 }
@@ -109,8 +114,8 @@ function entriesOf(seriesDir) {
   return Object.values(map.sessions).map(e => ({ rid: e.rid, pair: e.pair, stack: e.stack, phase: e.phase, attempt: e.attempt, kind: e.kind, class: e.class }));
 }
 
-export function replayRuns(runs, home) {
-  const series = readdirSync(runs).filter(d => /^s-/.test(d) && existsSync(join(runs, d, 'run-map.json'))).sort();
+export function replayRuns(runs, home, pattern = SERIES_PATTERN) {
+  const series = readdirSync(runs).filter(d => pattern.test(d) && existsSync(join(runs, d, 'run-map.json'))).sort();
   const rows = [];
   const skipped = [];
   for (const id of series) {
@@ -142,8 +147,8 @@ export function summarise({ series, rows, skipped }) {
   };
 }
 
-export function build(runs, home) {
-  const result = replayRuns(runs, home);
+export function build(runs, home, pattern = SERIES_PATTERN) {
+  const result = replayRuns(runs, home, pattern);
   return {
     extractedFrom: { runsRoot: tidyPath(runs, home), tool: 'research/minigit/tools/replay.mjs', lib: libIdentity(), reads: ['run-map.json', 'argv.json', 'stream.ndjson'], secretsRead: false },
     summary: summarise(result), skipped: result.skipped, sessions: result.rows,
@@ -200,7 +205,7 @@ export function selfCheck() {
 function main() {
   const a = args(process.argv.slice(2));
   if (a.selfCheck) process.exit(selfCheck());
-  const data = build(a.runs, a.home);
+  const data = build(a.runs, a.home, a.pattern);
   mkdirSync(dirname(a.out), { recursive: true });
   writeFileSync(a.out, `${JSON.stringify(data, null, 1)}\n`);
   console.log(`${printable(data)}\n-> ${a.out}`);
