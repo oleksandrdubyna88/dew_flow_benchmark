@@ -20,13 +20,13 @@ import { dataSessionEntries, failingCases, readSessions } from './adjudicate-rea
 import { loadSpecs } from './adjudicate-specs.mjs';
 import { buildPackets } from './adjudicate-packets.mjs';
 import { leftoverProblem, packetsLines, publishPackets } from './adjudicate-publish.mjs';
-import { loadState } from './adjudicate-state.mjs';
+import { TOOL_NAME, loadState } from './adjudicate-state.mjs';
 import { classStep, classifyStep, revealStep } from './adjudicate-steps.mjs';
 import { revisedStep } from './adjudicate-revised.mjs';
 import { tagReader } from './tag-read.mjs';
 import { AMENDMENTS_REL, PREREG_TAG, andThen, isMainModule, loggedRethrow, parseFlags, refusalOf } from './tool-common.mjs';
 
-export const TOOL = 'adjudicate';
+export const TOOL = TOOL_NAME;
 /** Condition 5, as the rule file's `conditionFive` words it (a test holds the two equal). */
 export const CONDITION_FIVE = 'The adjudication\'s code is written after the data collection ends; its complete rules were registered before the first paid session, and they are the rules of this file.';
 export const STEPS = Object.freeze(['packets', 'classify', 'reveal', 'class', 'revised']);

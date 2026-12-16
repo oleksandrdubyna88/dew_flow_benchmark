@@ -17,6 +17,8 @@ export const RULES_REL = 'spikes/lang-explore/inputs/prereg/adjudication-rules.j
 export const SPEC_STATES_REL = 'spikes/lang-bench/inputs/specs.d/spec-states.json';
 export const FREEZE_TAG = 'freeze-test';
 export const REQUIREMENTS = Object.freeze(['R1', 'R2', 'R3', 'R4']);
+export const REASON_ONE = 'REASON-ONE the first judge\'s words';
+export const REASON_TWO = 'REASON-TWO the second judge\'s words';
 const sha = text => createHash('sha256').update(text).digest('hex');
 const slugOf = task => `${task}-invented-task`;
 const specPathOf = task => `todo/tasks/${slugOf(task)}.md`;
@@ -170,12 +172,12 @@ export const blindOf = ({ series, rid, caseId }) => Object.entries(mapOf(series)
 
 /** Answer every packet of step 1 (`verdicts` by `[rid, caseId]` key `rid/caseId`; the rest get `not-ambiguous`). */
 export async function answerStep1(f, verdicts = {}) {
-  for (const [blindId, e] of Object.entries(mapOf(f.series).entries)) await must(f, 'classify', { blindId, verdict: verdicts[`${e.rid}/${e.caseId}`] ?? 'not-ambiguous', reason: 'a reason of step 1' });
+  for (const [blindId, e] of Object.entries(mapOf(f.series).entries)) await must(f, 'classify', { blindId, verdict: verdicts[`${e.rid}/${e.caseId}`] ?? 'not-ambiguous', reason: REASON_ONE });
 }
 
 /** Answer every packet of step 2 (`classes` by `rid/caseId`; the rest get `product`). */
 export async function answerStep2(f, classes = {}) {
-  for (const [blindId, e] of Object.entries(mapOf(f.series).entries)) await must(f, 'class', { blindId, verdict: classes[`${e.rid}/${e.caseId}`] ?? 'product', reason: 'a reason of step 2' });
+  for (const [blindId, e] of Object.entries(mapOf(f.series).entries)) await must(f, 'class', { blindId, verdict: classes[`${e.rid}/${e.caseId}`] ?? 'product', reason: REASON_TWO });
 }
 
 /** Packets, step 1, the reveal, step 2: the state `revised` needs. */

@@ -10,6 +10,8 @@ import { existsSync, lstatSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fail, ok } from '../../../spikes/minigit-bench/lib/result.mjs';
 
+/** The tool's name, as its artefact heads and its harness-import list know it. */
+export const TOOL_NAME = 'adjudicate';
 export const PACKETS_DIR = 'adjudication-packets';
 export const ADJ_DIR = 'adjudication';
 export const STAGING_DIR = `${ADJ_DIR}/packets-staging`;
