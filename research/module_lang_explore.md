@@ -694,6 +694,84 @@ node research/lang-v2/tools/record-manifest.mjs --series ~/rsd/lang-v2/explore/<
 | `record-manifest refuses: N session(s) of this series are freed ...` | run `stage-restore --series <dir>` first |
 | `record-manifest refuses: v1's manifest.mjs timed out and was killed` | the command outlived its ceiling; look at the lines it printed |
 
+## The blind adjudication tool (F3.S3 (b), bench PR 12; `research/lang-v2/tools/adjudicate*.mjs`)
+
+Stories document section 7 (b) and section 3, conditions 1 to 5. After the last slot, one tool does the blind adjudication of a finished Stage 1 series in five steps and writes the two files the record tools read. It sits outside the harness identity and keeps PR 7's boundary (its harness imports are declared in `harness-imports.mjs` and checked against the tag; no harness file changes; it writes only under `adjudication/` and `adjudication-packets/`, each file once, through `writeDerived`). Nothing here launches a session, calls a model or pays. **Said plainly (condition 5): the adjudication's code is written after the data collection ends; its complete rules were registered before the first paid session, and they are the rules of this file.** `--help` and the head of the source say it in the words of `adjudication-rules.json`; a test holds the three equal.
+
+The tool decides nothing. The rules are `spikes/lang-explore/inputs/prereg/adjudication-rules.json`, read at the pre-registration tag's commit (never the working tree) and held to the sha256 that the registered manifest at the same tag names for it (`manifest.json`, `identities.adjudicationRules`): a file with the same rule ids and another text is refused, and so is a manifest that names no hash. A rule id the file does not hold is a refusal that names it. The mask list is v1's (`spikes/minigit-bench/lib/adjudicate-mask.mjs`, called as it is, and held to the blob id the rules file names for it), then the rules the file adds, in its order; the tool has no mask of its own. v1's `adjudicate.mjs` step functions are not called: they work on v1's cell layout and rewrite one `step1.json`, and this tool writes only files that are published once, so the five steps are the tool's own and no v1 file changes.
+
+```mermaid
+flowchart TD
+  S[series: run-map, sessions, passes] -->|read only| P[step packets]
+  R[adjudication-rules.json at the tag] --> P
+  SP[frozen spec from the task repository at the freeze tag] --> P
+  P --> PK[(adjudication-packets: masked packets and masks.json)]
+  P --> MP[(adjudication/map.json, written last)]
+  PK -->|the only folder the step 1 judge sees| C1[step classify: spec-ambiguity or not-ambiguous]
+  C1 --> S1[(adjudication/step1/blindId-NNN.json)]
+  S1 --> RV[step reveal: refused until every packet has an answer]
+  RV --> RF[(adjudication/reveal.json)]
+  RF --> C2[step class: product or harness]
+  C2 --> S2[(adjudication/step2/blindId.json, first answer stands)]
+  S2 --> RE[step revised]
+  S --> RE
+  RE --> HC[(harness-cases.json, private)]
+  RE --> SM[(summary.json, counts only)]
+  RE --> RJ[(revised.json, written last)]
+  SM --> X[extract.mjs, PR 13]
+  RJ --> X
+```
+
+**The five steps** (`node research/lang-v2/tools/adjudicate.mjs --series <dir> --step packets|classify|reveal|class|revised [--blind-id <id> --verdict <word> --reason <text>] [--task-repo <dir>]`):
+
+1. **`packets`** reads the data sessions of the run-map (a pilot session and a void are not data) and makes one packet for each case that failed in at least one completed pass: the first completed attempt of each pass number, as the harness's verdict takes it, so an environment attempt gives no packet. A session whose build failed gives none and is counted apart. A packet holds a random blind id, the case (its id and whether it is visible or held-out), the sentences of the requirement ids the case cites (read from the frozen spec in the task repository at the registered freeze tag, held to the registered sha256), the evidence of the first failing pass (the runner's reason, comparison, first mismatch, observations and masked stderr tail) and the pattern over the two profiles. A memory limit shows its cause as `kernel kill` or `runtime abort` with the two registered flags, never the runtime's name. Every text goes through the mask list; the session's rid, arm and stack are masked as literals. The packets and `masks.json` (rule names and replacements, never patterns) are staged in `adjudication/packets-staging/`, the folder is renamed to `adjudication-packets/`, and `adjudication/map.json` (blind id to session and case, with the fingerprint of the evidence) is written last: it is the mark that the packets are whole. A rename that the system refuses is a refusal that says what is left (the staging folder stays; the tool deletes nothing). The fingerprint is the sha256 of the sorted lines `<path> <sha256>` over the files of the data sessions the packets were made from (`record.json`, `score/build.json`, `score/score.json` and every file of `score/passes`). `classify`, `reveal`, `class` and `revised` take it again and refuse when it differs ("the evidence changed after the packets were made"): a judgement is of the evidence the judge was shown.
+2. **`classify`** records a step-1 answer for a blind id: `spec-ambiguity` or `not-ambiguous`, with a reason, from the packet alone. An answer may be given again until the reveal: the files are numbered, and the highest number is the current one. A command that lacks `--blind-id`, `--verdict` or `--reason` is refused with the flag named, and a blind id is known only when the map owns it (a name such as `constructor` is not).
+3. **`reveal`** is refused until every packet has a step-1 answer. It writes `adjudication/reveal.json` once and prints the session, task, stack, round and attempt of each blind id (never a code path). The file also records the step-1 answer each packet has at that moment (its number, word, file and the sha256 of the bytes) and the hash of every step-1 file. After it the step-1 answers are frozen: the steps after the reveal read the answers from `reveal.json`, never from the files, and refuse when a step-1 file was added or changed after it (a `classify` that raced the reveal counts for nothing).
+4. **`class`** records a step-2 answer: `product` or `harness`, with a reason. It needs the reveal. The first answer for a blind id stands and a second, even the same bytes, is refused: there is no correction path.
+5. **`revised`** needs the map, the reveal and a step-2 class for every packet. It reads the sessions again (a map that names a packet of a session that is not a data session now is refused, naming the rid) and drops every case judged `spec-ambiguity` from every session of its task (and from no other task). A session's revised verdict is the harness's own verdict rule (`verdictOf`) over its stored attempts, with a pass whose failing cases are all dropped read as clean; the primary verdict is never rewritten. A `harness` case is listed and counted, never removed; it is pivotal when it is the only failing case of its session. It writes three files, in this order: `harness-cases.json` (private: blind id, session, case, reason and whether pivotal; the record tools never read it), `summary.json` (counts only) and `revised.json` last, with a row for every data session and the fingerprint of the sessions' `score.json` files. Every file is checked by PR 13's `adjudication-contract.mjs` before it is written, and `extract.mjs` reads the files with the same module.
+
+**What each judge sees.** The step-1 judge is given `adjudication-packets/` and nothing else. The step-2 judge is given the reveal's lines. No file the record tools read holds a case id, a blind id, a reason or a requirement id (`revised.json` and `summary.json` hold rids, tasks, stacks, verdict words and counts). The head of each file names the tool's own files by blob id, the tag, the rule file's sha256 and the fingerprints of what the tool read; the answers are named by one hash, never file by file, because a blind id is in their names.
+
+**Files and folders**
+
+| Path under the series | Written by | Holds |
+|---|---|---|
+| `adjudication-packets/<blindId>.json`, `masks.json` | `packets` | what the step-1 judge sees |
+| `adjudication/packets-staging/` | `packets` | the packets while they are made (renamed when whole) |
+| `adjudication/map.json` | `packets`, last | blind id to rid, task, stack, round, attempt and case; the evidence fingerprint |
+| `adjudication/step1/<blindId>-<NNN>.json` | `classify` | step-1 answers; the highest number is current |
+| `adjudication/reveal.json` | `reveal` | the same map with each session's path, the frozen step-1 answers and the hash of every step-1 file, once |
+| `adjudication/step2/<blindId>.json` | `class` | step-2 answers; the first stands |
+| `adjudication/harness-cases.json` | `revised`, first | the private list of harness cases |
+| `adjudication/summary.json` | `revised` | counts per task and stack |
+| `adjudication/revised.json` | `revised`, last | a row for every data session; `complete`; the fingerprint |
+| `adjudication/<name>-<YYYYMMDDTHHMMSSZ>.json` | a later `revised` | the same three files, dated; the first three never change |
+
+The canonical files hold no wall-clock time, so a retry of a `revised` run that was killed computes the same bytes: a file that is there with the same bytes is accepted, other bytes are a refusal naming the file. A run that finds `revised.json` is a later run and writes the dated set; a dated name that is taken is a refusal.
+
+| The tool says | Meaning |
+|---|---|
+| `adjudicate refuses: the file holds no rule <id>` / `masks.v1.blob ... not that id` / a bad added pattern | the registered rules file lacks a rule, or v1's mask file is not the registered blob |
+| `... exists already: packets are made once ... move it aside` | a packets folder, the staging folder or the map is there; a killed run leaves them; the tool deletes nothing |
+| `map.json is absent or unreadable: run packets first` / `the packets folder holds other blind ids than the map names` | `classify`, `reveal`, `class` and `revised` need the whole packets |
+| `reveal refused: N packet(s) have no step-1 answer` / `revised refused: N packet(s) have no step-2 class` | an answer is missing; the blind ids are named |
+| `the reveal exists: the step-1 answers are frozen` / `has its step-2 answer already: the first answer stands` | no correction after the reveal or of a step-2 answer |
+| `<rid>: the stored verdict (...) is not the verdict rule's over its stored passes (...)` | the record and the passes disagree; nothing is written |
+| `<rid>: the cases that failed ... are not the cases the map names` | a session changed after the packets were made |
+| `task <t>: every case of its suite is dropped as ambiguous ... the contract has no "not defined" value` | the revised verdict is not defined; the contract needs a value first (its own pull request) |
+| `... is not the blob of the tag` | a harness file the tool imports is not the tag's blob; nothing is written |
+| `... exists with other bytes` | a file is there with other bytes than the tool computes; naming it |
+| `the evidence changed after the packets were made` | a record, build, score or pass file of a data session is not the one the packets were made from; nothing is judged |
+| `a step-1 answer file was added or changed after the reveal froze them (<files>)` | a `classify` came after the reveal, or a frozen file changed |
+| `the map names packets of N session(s) that are not data sessions now (<rids>)` | the run-map changed after the packets |
+| `... at the tag has sha256 <a>, not the <b> that manifest.json registers` | the rule file is not the registered one |
+| `<flag> is required with every answer` | `classify` or `class` lacks `--blind-id`, `--verdict` or `--reason` |
+| `the staged packets cannot be renamed ...` | the system refused the rename; the staging folder is left as it is |
+
+**The command's flags.** Besides the step's own, `--repo <dir>` (the checkout that holds the tag), `--tag <name>`, `--root <dir>` (the checkout whose harness files the tool imports) and `--amendments <file>` are documented in `--help`; they default to this checkout, the pre-registration tag and its amendments file. The clock is read in one place, the command's `main`, and passed down: `revised` is refused when its caller gives no `now`. A test runs the real command as a child process through the repository's bounded launcher (`runBounded`) with these flags.
+
+Choices the registered rules do not settle, made by the code and recorded here: step 1 may be given again until the reveal; the reveal shows no code path; a memory-limit case with neither an abort nor a kernel kill is a refusal (the rule has no word for it); `harnessPivotal` is read literally (one packet in the primary reading, before any drop, classed `harness`); the blind ids are random (a seam makes them in a test); the tool refuses a series inside a git worktree (the packets hold case text).
+
 ## Data
 
 - Private, outside every git tree (mode 0700): `~/rsd/lang-v2/explore/` — `package-NN/<run>/` (a package's records, `s.json`), `refs-NN/<stack>/` (the two references), `heldout/` and `heldout-NN/` (generator, cases,
