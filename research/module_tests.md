@@ -2019,23 +2019,24 @@ Scenario 102 runs the render as a child with an empty `PATH`, in a folder holdin
 *Branch `feat/lang-v2-f3s3-adjudication-tool`, cut from PR 13's head. Written after the data collection, as condition 5 says. Every test file was run alone, at nice 19 on two cores under a 4 GB cap (`systemd-run --user --scope -p MemoryMax=4G -p MemorySwapMax=0`), never in parallel.* Nothing here launches a session, pays, calls a model or opens a private file. The fixture (`test/adjudicate-fixture.mjs`) builds a ten-pass series with PR 13's `recordFixture`, rewrites each session's pass files case by case as the runner records them, and makes a repository whose tag holds the repository's own public `adjudication-rules.json` and a synthetic `spec-states.json`, and a small task repository whose freeze tag holds invented specs. Every case id (`s01`, `s02`, `hq<task>x<n>`), sentence, reason and runtime word is invented. No held-out content exists.
 
 ```bash
-for f in research/lang-v2/tools/test/{adjudicate,adjudicate-steps,adjudicate-revised,adjudicate-run,boundary,code-shape}.test.mjs; do systemd-run --user --scope -q -p MemoryMax=4G -p MemorySwapMax=0 nice -n 19 taskset -c 6,7 node --test "$f"; done
+for f in research/lang-v2/tools/test/{adjudicate,adjudicate-steps,adjudicate-revised,adjudicate-bound,adjudicate-run,boundary,code-shape}.test.mjs; do systemd-run --user --scope -q -p MemoryMax=4G -p MemorySwapMax=0 nice -n 19 taskset -c 6,7 node --test "$f"; done
 ```
 
 | File | Tests | Scenarios |
 |---|---|---|
 | `adjudicate.test.mjs` | 9 | 93, 94, 95, 96, 99, 100, 101d, 101g, 101h: the packets |
-| `adjudicate-steps.test.mjs` | 4 | 97; 101k (a repeated or killed `packets`, the steps without the map); an answer's blind id, word and reason; the first answer of step 2 stands |
+| `adjudicate-steps.test.mjs` | 8 | 97; 101k (a repeated or killed `packets`, the steps without the map); an answer's blind id, word and reason; the first answer of step 2 stands; a refused rename is a refusal; a blind id the map does not own (`constructor`); a missing `--blind-id`, `--verdict` or `--reason`; a source of blind ids that repeats |
+| `adjudicate-bound.test.mjs` | 5 | the coai code gate's findings: the rule file held to the manifest's sha256; the judgements held to the evidence they judged; the reveal freezes step 1; a stray rid in the map; the clock |
 | `adjudicate-revised.test.mjs` | 12 | 98, 101, 101a, 101b, 101c, 101e, 101f; 101j (a task with every case dropped); 101l (harness cases and pivotal); 101m (a kill between publications); a stored verdict the passes do not give; a session changed after the packets |
-| `adjudicate-run.test.mjs` | 3 | 101i; the end-to-end scenario; condition 5 and the command |
+| `adjudicate-run.test.mjs` | 3 | 101i; the end-to-end scenario, now through the real command as a child process; condition 5 and the command |
 | `boundary.test.mjs` | 10 | the tool list now holds `adjudicate` |
-| `code-shape.test.mjs` | 71 | one test per module of the folder |
+| `code-shape.test.mjs` | 72 | one test per module of the folder |
 
 101j, 101k, 101l and 101m are the plan gate's findings 0, 1, 2 and 6 (`pr12-plan.md`), not in the registered brief; the plan paragraph in section 7 (b) says so.
 
 **RED, first take.** The units were written test first on stubs. `adjudicate.test.mjs`: 9 of 9 red against a stub `adjudicate` (7 with `packets refused: adjudicate refuses: not built yet`, two with assertion errors because the stub refused for the wrong reason). `adjudicate-revised.test.mjs`: 11 of 11 red against a stub `revisedStep` (7 as `revised refused: adjudicate refuses: revised is not built yet`, the others as assertion errors that quote the same sentence). `adjudicate-steps.test.mjs` was written after the step code, so its first red is the three step functions stubbed in `adjudicate.mjs`: 3 of 4 red (the fourth, the packets run, does not call them). `adjudicate-run.test.mjs` was written after all the code, so it has no stub red, and each of its tests goes red under the mutations below. This is said as it is.
 
-**GREEN**: `adjudicate` 9, `adjudicate-steps` 4, `adjudicate-revised` 12, `adjudicate-run` 3, `boundary` 10, `code-shape` 71; none skipped.
+**GREEN**: `adjudicate` 9, `adjudicate-steps` 8, `adjudicate-revised` 12, `adjudicate-bound` 5, `adjudicate-run` 3, `boundary` 10, `code-shape` 72; none skipped.
 
 **RED again** (one line changed per row; the file restored after each, `git diff` empty; the first message shown):
 
@@ -2069,7 +2070,24 @@ for f in research/lang-v2/tools/test/{adjudicate,adjudicate-steps,adjudicate-rev
 | end to end | a wrong fingerprint written; `revisedAccepted` forced false | `extract refuses: the revised file is stale` at the first read; the tool's own contract check refuses (`revisedVerdict is one of the four verdicts and revisedAccepted is true exactly when it is accepted`) |
 | condition 5 | the sentence in the tool shortened | `the sentence the tool says is the registered one, word for word` |
 
-**Observed per file, alone, after the last change** (2026-12-16): the six files above as listed, and the rest of `research/lang-v2/tools/test/`: `adjudication-contract` 8, `extract-guards` 5, `extract-reads` 6, `extract` 14, `pilot-verdicts` 39, `readback` 18, `record-blocks` 4, `record-halted` 2, `render` 9, `summary` 8; v1's `spikes/minigit-bench/test/adjudicate.test.mjs` 12. All pass, none skipped, none cancelled.
+**The coai code gate's findings (2026-12-16), fixed in later commits.** The code of each fix was written before its test this time; the first RED is the test run against the previous commit's source files (checked out from HEAD for the run, then put back), and each fix then has its mutation.
+
+| Finding | First RED (previous source) | Mutation | Test red: message |
+|---|---|---|---|
+| 1 a rename that throws | `ENOTEMPTY: directory not empty, rename ...` thrown out of `packets` | the rename called directly again | the same throw |
+| 2 a stray rid in the map | `revised: exit 0` | the stray check removed | `revised: exit 0 (a refusal is exit 4)` |
+| 3 `Object.hasOwn` | `classify: exit 0 ... recorded: step 1, answer 1 of constructor` | the bracket lookup back | the same |
+| 4 a missing flag | `AssertionError: without --blind-id` (the old sentence said `unknown blind id undefined`) | the flag check removed | `unknown blind id undefined` |
+| 5 the real command | `--repo is not a flag: the flags are --series, ...` | the `--repo` flag removed | the same refusal |
+| 6 no ambient clock | `revised: exit 0` (the library had its own default clock) | the check of `now` removed; the command not passing `now` | `revised: exit 0` where a refusal is expected; `revised needs a clock from its caller` from the real command |
+| 7 blind ids built without a mutated Set | none: a refactor that keeps the behaviour (the test passes before and after) | the repeat filter removed | `exists with other bytes` (a repeated id) |
+| 8 the rules bound to the manifest's sha256 | `packets: exit 0` for a rule file with the same ids and other text | the comparison removed; the check of a missing hash removed | `packets: exit 0`; `names no sha256` expected |
+| 9 the evidence fingerprint | `revised: exit 0` after a pass file changed | the comparison removed; `score.json` left out of the files | `revised: exit 0`; the score-file change is not refused |
+| 10 the reveal freezes step 1 | `Cannot read properties of undefined (reading 'n')` (no frozen record in the reveal) | the files check removed; the reveal not recording the answers | `revised: exit 0` after a file added; the reveal has no `step1` |
+
+One mutation is equivalent and was not red: the steps after the reveal reading the step-1 answers from the files instead of from `reveal.json` gives the same answers, because the files are held equal to the frozen ones first. The test shows the reveal holds them (number, word, file, sha256), not that the code could not read the files.
+
+**Observed per file, alone, after the last change** (2026-12-16): the seven files above as listed, and the rest of `research/lang-v2/tools/test/`: `adjudication-contract` 8, `extract-guards` 5, `extract-reads` 6, `extract` 14, `pilot-verdicts` 39, `readback` 18, `record-blocks` 4, `record-halted` 2, `render` 9, `summary` 8; v1's `spikes/minigit-bench/test/adjudicate.test.mjs` 12. All pass, none skipped, none cancelled.
 
 **What these scenarios do not cover.** The real packets, the real rules file at the real tag and the real task repository are not read in a test (D41): the rules file is the repository's own public one, the specs are invented. The first run on the real series is the team lead's. The Mermaid diagram of the module doc was written by hand and no renderer ran in this environment.
 
