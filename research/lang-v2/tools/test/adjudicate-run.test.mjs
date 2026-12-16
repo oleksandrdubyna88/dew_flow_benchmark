@@ -20,7 +20,7 @@ const plan = ({ spec, n }) => {
 const outside = series => Object.fromEntries(Object.entries(filesUnder(series)).filter(([rel]) => !/^adjudication(-packets)?[/\\]/.test(rel)));
 const withoutGit = root => Object.fromEntries(Object.entries(filesUnder(root)).filter(([rel]) => !rel.startsWith('.git')));
 
-test('The_tool_changes_no_file_outside_the_two_adjudication_folders_and_refuses_an_imported_harness_file_that_is_not_the_tags_blob', async () => {
+test('The_tool_changes_no_file_outside_the_two_adjudication_folders_and_refuses_when_an_imported_harness_file_is_not_the_tags_blob', async () => {
   const f = await adjFixture({ plan });
   const before = { series: outside(f.series), taskRepo: withoutGit(f.taskRepo), toolRepo: withoutGit(f.tool.repo) };
   await toRevised(f, { step1: { '05c1/hq05x1': 'spec-ambiguity' }, step2: { '07c1/s01': 'harness' } });

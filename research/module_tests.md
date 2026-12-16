@@ -2012,7 +2012,66 @@ Scenario 102 runs the render as a child with an empty `PATH`, in a folder holdin
 
 **v1's self-checks after the change to `replay.mjs`** (run alone under the caps): `node research/minigit/tools/replay.mjs --self-check` prints `replay self-check: ok (clean session high 0, reaching session high 1)` and exits 0; `node research/minigit/tools/manifest.mjs --self-check` prints `self-check ok` and exits 0.
 
-**Not yet covered, and why.** PR 12's writer does not exist: the adjudication's two files in the fixtures are written by `fixture-record.mjs` in the registered shape of `adjudication-contract.mjs`. **PR 12 must add an end-to-end scenario**: its writer on a fixture series, then `extract.mjs` over the writer's real output, including the stale case after a re-score (a `score.json` rewritten after the adjudication: the extraction refuses, naming the count of rows). Until then the shape is held by the one shared module, which both imports.
+**Covered later, by PR 12.** The adjudication's two files in these fixtures are written by `fixture-record.mjs` in the registered shape of `adjudication-contract.mjs`. PR 12's writer is the tool `adjudicate.mjs`; its end-to-end scenario (the tool's real files read by `extract.mjs`, and the stale case after a re-score) is in the section below, in `adjudicate-run.test.mjs`. The shape is held by the one shared module, which both import.
+
+## F3.S3, bench PR 12: the blind adjudication tool (`research/lang-v2/tools/adjudicate*.mjs`; no file outside the folder changes)
+
+*Branch `feat/lang-v2-f3s3-adjudication-tool`, cut from PR 13's head. Written after the data collection, as condition 5 says. Every test file was run alone, at nice 19 on two cores under a 4 GB cap (`systemd-run --user --scope -p MemoryMax=4G -p MemorySwapMax=0`), never in parallel.* Nothing here launches a session, pays, calls a model or opens a private file. The fixture (`test/adjudicate-fixture.mjs`) builds a ten-pass series with PR 13's `recordFixture`, rewrites each session's pass files case by case as the runner records them, and makes a repository whose tag holds the repository's own public `adjudication-rules.json` and a synthetic `spec-states.json`, and a small task repository whose freeze tag holds invented specs. Every case id (`s01`, `s02`, `hq<task>x<n>`), sentence, reason and runtime word is invented. No held-out content exists.
+
+```bash
+for f in research/lang-v2/tools/test/{adjudicate,adjudicate-steps,adjudicate-revised,adjudicate-run,boundary,code-shape}.test.mjs; do systemd-run --user --scope -q -p MemoryMax=4G -p MemorySwapMax=0 nice -n 19 taskset -c 6,7 node --test "$f"; done
+```
+
+| File | Tests | Scenarios |
+|---|---|---|
+| `adjudicate.test.mjs` | 9 | 93, 94, 95, 96, 99, 100, 101d, 101g, 101h: the packets |
+| `adjudicate-steps.test.mjs` | 4 | 97; 101k (a repeated or killed `packets`, the steps without the map); an answer's blind id, word and reason; the first answer of step 2 stands |
+| `adjudicate-revised.test.mjs` | 12 | 98, 101, 101a, 101b, 101c, 101e, 101f; 101j (a task with every case dropped); 101l (harness cases and pivotal); 101m (a kill between publications); a stored verdict the passes do not give; a session changed after the packets |
+| `adjudicate-run.test.mjs` | 3 | 101i; the end-to-end scenario; condition 5 and the command |
+| `boundary.test.mjs` | 10 | the tool list now holds `adjudicate` |
+| `code-shape.test.mjs` | 71 | one test per module of the folder |
+
+101j, 101k, 101l and 101m are the plan gate's findings 0, 1, 2 and 6 (`pr12-plan.md`), not in the registered brief; the plan paragraph in section 7 (b) says so.
+
+**RED, first take.** The units were written test first on stubs. `adjudicate.test.mjs`: 9 of 9 red against a stub `adjudicate` (7 with `packets refused: adjudicate refuses: not built yet`, two with assertion errors because the stub refused for the wrong reason). `adjudicate-revised.test.mjs`: 11 of 11 red against a stub `revisedStep` (7 as `revised refused: adjudicate refuses: revised is not built yet`, the others as assertion errors that quote the same sentence). `adjudicate-steps.test.mjs` was written after the step code, so its first red is the three step functions stubbed in `adjudicate.mjs`: 3 of 4 red (the fourth, the packets run, does not call them). `adjudicate-run.test.mjs` was written after all the code, so it has no stub red, and each of its tests goes red under the mutations below. This is said as it is.
+
+**GREEN**: `adjudicate` 9, `adjudicate-steps` 4, `adjudicate-revised` 12, `adjudicate-run` 3, `boundary` 10, `code-shape` 71; none skipped.
+
+**RED again** (one line changed per row; the file restored after each, `git diff` empty; the first message shown):
+
+| Scenario | Mutation | Test red: message |
+|---|---|---|
+| 93 | a case clean in all ten passes gets a packet / only always-failing cases get one | `one packet for each case of each session that failed in at least one completed pass`, with the extra or missing ids |
+| 94 | the last failing pass instead of the first | `the evidence is the first failing completed pass, by its number` (actual 5, expected 2) |
+| 95 | the added rules not applied | `log-shapes: ... still holds "level"` |
+| 96 | the runtime abort never recognised | `packets refused: ... a memory limit case is neither a kernel kill nor a runtime abort` |
+| 97 | the missing-answer check removed; the freeze check removed | `reveal: exit 0 (a refusal is exit 4)`; `classify: exit 0 ...` |
+| 97 (answers) | the unknown-blind-id check removed; the first-answer check of step 2 removed | `classify: exit 0 ... recorded: step 1, answer 1 of b9999999`; the refusal says `exists with other bytes`, not `first answer stands` |
+| 98 | a dropped case still read as failed; the drop keyed on every task | `the only failing case of the session is dropped: accepted in the revised reading` |
+| 99 | a failed build's stale pass file read; the build-failed count 0 | `the failed build gives no packet ...` (extra packet `05c1/hq05x2`); `the packets step says it` |
+| 100 | the worktree check removed | `packets: exit 0 (a refusal is exit 4)` |
+| 101 | `mixed` counted as 0 | `per task and stack: the packets, each first answer, each class, mixed against always failing` |
+| 101a | the last row removed; the data filter removed | `the revised file's rows are not exactly the 12 data session(s) ...: 05c1`; a void is read (`has no verdict in its record`) |
+| 101b | the answers fingerprinted file by file | `revised.json holds b0000001` |
+| 101c | the reveal check removed; the missing-class check removed | `no answers yet` (the wrong refusal); `revised: exit 0` |
+| 101d | an extra file in the packets folder | `the packets and the mask list, and nothing else` (`map-copy.json`) |
+| 101e | the later run never chosen; the taken-name check removed; the head naming the tool's own outputs | `a later run writes a dated set beside the first`; `revised: exit 0` on a repeat in the same second; `over the same files the same bytes` |
+| 101f | the drop made for every task | `and from no session of the other task that has a case of the same id` |
+| 101g | the rule-id check removed; the v1 blob check removed | `packets: exit 0 (a refusal is exit 4)` |
+| 101h | the data filter removed; PR 13's first-completed rule removed | `10c1: a data session has no verdict in its record`; `only the data attempt of the cell that had a void before it` (extra packets from environment attempts) |
+| 101i | the revised files written to `derived/`; the imports check removed from the tool | `the series outside adjudication/ and adjudication-packets/ is byte for byte as it was`; `packets: exit 0 (a refusal is exit 4)` |
+| 101j | the empty-task check removed | `revised: exit 0 (a refusal is exit 4)` |
+| 101k | the leftover check removed; the folder-against-map check removed | `ENOTEMPTY: directory not empty, rename ...`; `reveal refused: 5 packet(s) have no step-1 answer` where `other blind ids than the map names` is expected |
+| 101l | pivotal on any single harness case; on one or more | `a harness case beside a dropped ambiguous one ... not pivotal`; `two harness cases: counted, and neither is the only failing case` |
+| 101m | the order reversed; the writes made not once | `the private list first; the file the record tools read is not there`; `revised: exit 0` where a refusal naming the file is expected |
+| stored verdict | the comparison removed | `revised: exit 0 (a refusal is exit 4)` |
+| session changed | the map comparison removed | the refusal does not come |
+| end to end | a wrong fingerprint written; `revisedAccepted` forced false | `extract refuses: the revised file is stale` at the first read; the tool's own contract check refuses (`revisedVerdict is one of the four verdicts and revisedAccepted is true exactly when it is accepted`) |
+| condition 5 | the sentence in the tool shortened | `the sentence the tool says is the registered one, word for word` |
+
+**Observed per file, alone, after the last change** (2026-12-16): the six files above as listed, and the rest of `research/lang-v2/tools/test/`: `adjudication-contract` 8, `extract-guards` 5, `extract-reads` 6, `extract` 14, `pilot-verdicts` 39, `readback` 18, `record-blocks` 4, `record-halted` 2, `render` 9, `summary` 8; v1's `spikes/minigit-bench/test/adjudicate.test.mjs` 12. All pass, none skipped, none cancelled.
+
+**What these scenarios do not cover.** The real packets, the real rules file at the real tag and the real task repository are not read in a test (D41): the rules file is the repository's own public one, the specs are invented. The first run on the real series is the team lead's. The Mermaid diagram of the module doc was written by hand and no renderer ran in this environment.
 
 ## The whole runs on main of 2026-12-02, and the freeze-record test's calendar day
 
