@@ -7,10 +7,12 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { REPO } from '../../../../spikes/lang-explore/lib/paths.mjs';
 import { CONDITION_FIVE, STEPS, helpLines } from '../adjudicate.mjs';
+import { runBounded } from '../../../../spikes/minigit-bench/lib/run.mjs';
 import { extract } from '../extract.mjs';
 import { writeFiles } from './fixture.mjs';
-import { RULES_REL, adjFixture, failing, filesUnder, must, refused, toRevised } from './adjudicate-fixture.mjs';
+import { RULES_REL, TAG, adjFixture, failing, filesUnder, must, refused, toRevised } from './adjudicate-fixture.mjs';
 
+const CLI_TIMEOUT_MS = 120_000;
 const TOOL_FILE = path.join(REPO, 'research', 'lang-v2', 'tools', 'adjudicate.mjs');
 const plan = ({ spec, n }) => {
   if (spec.rid === '05c1') return [failing('hq05x1', { rIds: ['R1'] })];
@@ -38,19 +40,39 @@ test('The_tool_changes_no_file_outside_the_two_adjudication_folders_and_refuses_
   assert.equal(Object.keys(filesUnder(path.join(moved.series, 'adjudication-packets'))).length, 0);
 });
 
-test('A_whole_ten_pass_series_runs_every_step_and_extract_reads_the_two_files_and_refuses_them_when_a_score_file_changes', async () => {
-  const f = await adjFixture({ plan });
-  await toRevised(f, { step1: { '05c1/hq05x1': 'spec-ambiguity' }, step2: { '07c1/s01': 'harness' } });
-  await must(f, 'revised');
+/** The real command, as a child process through the repository's bounded launcher: the flags a person types (the tag's checkout, the tag, the harness checkout, the amendments and the task repository are documented flags). -> `{ code, lines }`. */
+async function cli(f, step, extra = []) {
+  const flags = ['--series', f.series, '--step', step, '--repo', f.tool.repo, '--root', f.tool.repo, '--tag', TAG, '--amendments', f.amendments, '--task-repo', f.taskRepo, ...extra];
+  const ran = await runBounded(process.execPath, [TOOL_FILE, ...flags], { timeoutMs: CLI_TIMEOUT_MS, env: process.env });
+  assert.equal(ran.ok, true, ran.reason);
+  assert.equal(ran.value.timedOut, false, `${step} timed out`);
+  return { code: ran.value.code, lines: ran.value.stdout.trim().split('\n') };
+}
+const cliOk = async (...args) => { const r = await cli(...args); assert.equal(r.code, 0, r.lines.join(' | ')); return r; };
+
+test('A_whole_ten_pass_series_runs_every_step_through_the_real_command_and_extract_reads_the_two_files_and_refuses_them_when_a_score_file_changes', async () => {
+  const f = await adjFixture({ plan, harness: true });
+  await cliOk(f, 'packets');
+  const ids = Object.keys(JSON.parse(readFileSync(path.join(f.series, 'adjudication', 'map.json'), 'utf8')).entries);
+  const entries = JSON.parse(readFileSync(path.join(f.series, 'adjudication', 'map.json'), 'utf8')).entries;
+  assert.equal(ids.length, 3, 'three packets: the case of two sessions of task 05 and the one of 07c1');
+  for (const id of ids) await cliOk(f, 'classify', ['--blind-id', id, '--verdict', entries[id].caseId === 'hq05x1' && entries[id].rid === '05c1' ? 'spec-ambiguity' : 'not-ambiguous', '--reason', 'REASON-ONE']);
+  const shown = await cliOk(f, 'reveal');
+  assert.match(shown.lines.join('\n'), /revealed 3 packet\(s\)/);
+  for (const id of ids) await cliOk(f, 'class', ['--blind-id', id, '--verdict', entries[id].rid === '07c1' ? 'harness' : 'product', '--reason', 'REASON-TWO']);
+  const last = await cliOk(f, 'revised');
+  assert.match(last.lines.join('\n'), /revised\.json is written last/);
+  const bad = await cli(f, 'class', ['--blind-id', ids[0], '--verdict', 'product']);
+  assert.deepEqual([bad.code, /--reason is required/.test(bad.lines.join(' '))], [4, true], 'the command refuses with exit 4 and names the flag');
   const read = await extract(f.extractOptions);
   assert.equal(read.exit, 0, read.lines.join(' | '));
   const data = JSON.parse(readFileSync(f.extractOptions.out, 'utf8'));
   const counts = data.adjudication.counts.revised;
-  assert.deepEqual([counts.rows, counts.packets, counts.rejectedToAccepted, counts.acceptedToRejected], [12, 3, 2, 0], 'the counts of the tool\'s own files appear: both 05 sessions fail only the case judged ambiguous, so both turn accepted');
+  assert.deepEqual([counts.rows, counts.packets, counts.rejectedToAccepted, counts.acceptedToRejected], [12, 3, 2, 0], 'the counts of the command\'s own files appear: both 05 sessions fail only the case judged ambiguous, so both turn accepted');
   assert.deepEqual([counts.droppedCasesPerTask['05'], counts.harnessSessions, counts.harnessPivotalSessions], [1, ['07c1'], ['07c1']], 'the dropped case, and the harness case that was the only one of its session');
-  assert.deepEqual(data.sessions.filter(s => s.task === '05').map(s => [s.rid, s.revised?.verdict ?? s.adjudication?.verdict]).toSorted(), [['05c1', 'accepted'], ['05n1', 'accepted']], 'a session\'s revised verdict is the one of the file');
+  assert.deepEqual(data.sessions.filter(s => s.task === '05').map(s => [s.rid, s.revised.verdict]).toSorted(), [['05c1', 'accepted'], ['05n1', 'accepted']], 'a session\'s revised verdict is the one of the file');
   const text = readFileSync(f.extractOptions.out, 'utf8');
-  for (const id of ['hq05x1', 's01', 'REASON-ONE', 'REASON-TWO', 'b0000001']) assert.equal(text.includes(id), false, `the data file holds ${id}`);
+  for (const id of ['hq05x1', 's01', 'REASON-ONE', 'REASON-TWO', ...ids]) assert.equal(text.includes(id), false, `the data file holds ${id}`);
   const score = path.join(f.series, 's', '07n1', 'score', 'score.json');
   writeFileSync(score, `${readFileSync(score, 'utf8')} `);
   const stale = await extract(f.extractOptions);

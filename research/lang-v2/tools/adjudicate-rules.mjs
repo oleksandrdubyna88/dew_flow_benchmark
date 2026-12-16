@@ -7,6 +7,9 @@ import { maskRules } from '../../../spikes/minigit-bench/lib/adjudicate-mask.mjs
 import { TOOL_ROOT, blobIdOf, sha256Of } from './boundary.mjs';
 
 export const RULES_FILE = 'spikes/lang-explore/inputs/prereg/adjudication-rules.json';
+/** The registered manifest at the tag: its `identities.adjudicationRules` is the sha256 of the rule file. */
+export const MANIFEST_FILE = 'spikes/lang-explore/inputs/prereg/manifest.json';
+const SHA256 = /^[0-9a-f]{64}$/;
 /** The one v1 file the tool imports its masks from: the rule file must name exactly it. */
 export const V1_MASK_FILE = 'spikes/minigit-bench/lib/adjudicate-mask.mjs';
 /** The rules of the file that a step implements; one the file lacks is a refusal. */
@@ -68,11 +71,26 @@ function rulesOf(file) {
   return ok({ conditionFive: file.conditionFive, added: added.value, maskList });
 }
 
-/** The registered rules at the tag: `ok({ file, sha256, conditionFive, added, maskList })` | `fail`. `reader` is the tag's reader (`tag-read.mjs`). */
-export async function loadRules(reader) {
-  const text = await reader.text(RULES_FILE);
+/** The sentence refusing a rule file whose sha256 is not the one the registered manifest names for it, or null. */
+function registeredProblem({ held, manifest }) {
+  const registered = manifest?.identities?.adjudicationRules;
+  if (!SHA256.test(registered ?? '')) return `${MANIFEST_FILE} at the tag names no sha256 for the rule file (identities.adjudicationRules): the rules are bound to the registered content`;
+  return held === registered ? null : `${RULES_FILE} at the tag has sha256 ${held}, not the ${registered} that ${MANIFEST_FILE} registers: the tool applies the registered rules only`;
+}
+
+/** The text of the rule file at the tag, held to the manifest's sha256: `ok(text)` | `fail`. */
+async function boundText(reader) {
+  const [text, manifest] = [await reader.text(RULES_FILE), await reader.json(MANIFEST_FILE)];
   if (!text.ok) return text;
-  const file = parsed(text.value);
+  if (!manifest.ok) return manifest;
+  const problem = registeredProblem({ held: sha256Of(text.value), manifest: manifest.value });
+  return problem === null ? text : fail(problem);
+}
+
+/** The registered rules at the tag: `ok({ file, sha256, conditionFive, added, maskList })` | `fail`. `reader` is the tag's reader (`tag-read.mjs`). The file's sha256 must be the one of the registered manifest at the same tag. */
+export async function loadRules(reader) {
+  const text = await boundText(reader);
+  const file = text.ok ? parsed(text.value) : text;
   const rules = file.ok ? rulesOf(file.value) : file;
   return rules.ok ? ok({ file: RULES_FILE, sha256: sha256Of(text.value), ...rules.value }) : rules;
 }

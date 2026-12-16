@@ -8,8 +8,10 @@ import { REPO } from '../../../../spikes/lang-explore/lib/paths.mjs';
 import { profileOfPass, verdictOf } from '../../../../spikes/lang-explore/lib/verdict.mjs';
 import { tmpDir } from '../../../../spikes/minigit-bench/test/helpers.mjs';
 import { adjudicate } from '../adjudicate.mjs';
+import { HARNESS_IMPORTS } from '../boundary.mjs';
+import { evidenceNow } from '../adjudicate-evidence.mjs';
 import { defaultSpecs, recordFixture, specOf } from './fixture-record.mjs';
-import { TAG, fixtureRepo, git, writeFiles } from './fixture.mjs';
+import { PREREG, REGISTERED, TAG, fixtureRepo, git, writeFiles } from './fixture.mjs';
 import { TASKS } from './fixture-record-session.mjs';
 
 export { TAG, defaultSpecs, specOf };
@@ -45,10 +47,21 @@ async function taskRepo() {
   return repo;
 }
 
-/** The repository the tool reads its registered files from: the real rule file of the repository, and the spec states of the invented specs, both at the tag. `rules` changes the rule file's parsed content before it is committed. */
-export async function rulesRepo({ rules = r => r, states = s => s } = {}) {
+const MANIFEST_REL = `${PREREG}/manifest.json`;
+/** The harness files the tool imports, copied from the repository, so that a repository holding them at its tag is also a `--root` whose files are the tag's blobs (the real command, run on a fixture). */
+const harnessCopies = () => Object.fromEntries(HARNESS_IMPORTS.adjudicate.map(file => [file, readFileSync(path.join(REPO, file), 'utf8')]));
+
+/**
+ * The repository the tool reads its registered files from: the real rule file of the repository, and the spec states of the invented specs, both at the tag, and the manifest naming the rule file's sha256 (`registeredSha` says another one).
+ * `rules` changes the rule file's parsed content before it is committed. `harness` adds the harness files the tool imports.
+ */
+export async function rulesRepo({ rules = r => r, states = s => s, registeredSha, harness = false } = {}) {
   const real = JSON.parse(readFileSync(path.join(REPO, RULES_REL), 'utf8'));
-  return fixtureRepo({ over: { [RULES_REL]: `${JSON.stringify(rules(real), null, 2)}\n`, [SPEC_STATES_REL]: `${JSON.stringify(states(statesOf()), null, 2)}\n` } });
+  const text = `${JSON.stringify(rules(real), null, 2)}\n`;
+  const manifest = JSON.parse(REGISTERED[MANIFEST_REL]);
+  manifest.identities.adjudicationRules = registeredSha ?? sha(text);
+  const over = { [RULES_REL]: text, [SPEC_STATES_REL]: `${JSON.stringify(states(statesOf()), null, 2)}\n`, [MANIFEST_REL]: `${JSON.stringify(manifest, null, 2)}\n`, ...(harness ? harnessCopies() : {}) };
+  return fixtureRepo({ over });
 }
 
 // ---- the cases ---------------------------------------------------------------------------------------------------------------------
@@ -136,11 +149,11 @@ const onePass = () => ['completed'];
  * The whole fixture. `specs` are the session specs (`defaultSpecs()`; `buildFailed: true` on a spec makes its build fail), `plan({ spec, n })` the failing cases of pass `n` of a session (a function with an optional `strays` member for the cases an environment attempt holds),
  * `attempts({ spec, n })` the kinds of the attempts of a pass, `rules` and `states` change the registered files. -> `{ ...recordFixture, tool, taskRepo, options, extractOptions, specs }`: `options` is what `adjudicate` takes and `extractOptions` what PR 13's `extract` takes.
  */
-export async function adjFixture({ specs = defaultSpecs(), plan = () => [], attempts = onePass, rules, states } = {}) {
+export async function adjFixture({ specs = defaultSpecs(), plan = () => [], attempts = onePass, rules, states, registeredSha, harness } = {}) {
   const planned = specs.map(spec => judged({ spec, plan, attempts }));
   const record = await recordFixture({ specs: planned, adjudication: false });
   for (const spec of planned.filter(s => s.data === true || s.passes > 0)) writeSessionPasses({ series: record.series, spec, plan, attempts });
-  const [tool, task] = [await rulesRepo({ rules, states }), await taskRepo()];
+  const [tool, task] = [await rulesRepo({ rules, states, registeredSha, harness }), await taskRepo()];
   const options = { series: record.series, repo: tool.repo, root: tool.repo, tag: TAG, taskRepo: task, amendments: record.amendments, harnessFiles: [], now: () => new Date('2026-12-17T08:30:00Z'), newBlindId: blindIds() };
   return { ...record, specs: planned, tool, taskRepo: task, options, extractOptions: record.options };
 }
@@ -186,4 +199,10 @@ export async function toRevised(f, { step1 = {}, step2 = {} } = {}) {
   await answerStep1(f, step1);
   await must(f, 'reveal');
   await answerStep2(f, step2);
+}
+
+/** Make `map.json` hold the evidence of the series as it is now (a test of the checks that stand behind the evidence check: a map that was sealed over changed files). */
+export function reseal(f) {
+  const file = path.join(f.series, 'adjudication', 'map.json');
+  writeFileSync(file, `${JSON.stringify({ ...readJson(file), evidence: evidenceNow(f.series).value }, null, 2)}\n`);
 }

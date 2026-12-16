@@ -61,15 +61,15 @@ function unblindedOf({ session, failure, specs, added }) {
   return ok({ unblinded: part, entry: { rid: session.rid, task: session.task, stack: session.stack, round: session.round, attempt: session.attempt, caseId: failure.caseId } });
 }
 
-/** `count` blind ids that differ: `ok([id])` | `fail` when the source does not make that many. */
-function blindIdsOf({ count, newBlindId }) {
-  const ids = new Set();
-  for (let tries = 0; ids.size < count; tries += 1) {
-    if (tries > MAX_BLIND_TRIES + count) return fail(`the blind ids cannot be made: ${ids.size} of ${count} after ${tries} tries`);
-    ids.add(newBlindId());
-  }
-  return ok([...ids]);
+/** The blind ids gathered so far plus one more, until there are `count` that differ: `ok([id])` | `fail` when the source does not make that many (nothing is changed in place: each step makes a new list). */
+function gatherIds({ ids, count, newBlindId, tries }) {
+  if (ids.length >= count) return ok(ids);
+  if (tries > MAX_BLIND_TRIES + count) return fail(`the blind ids cannot be made: ${ids.length} of ${count} after ${tries} tries`);
+  const next = newBlindId();
+  return gatherIds({ ids: ids.includes(next) ? ids : [...ids, next], count, newBlindId, tries: tries + 1 });
 }
+
+const blindIdsOf = ({ count, newBlindId }) => gatherIds({ ids: [], count, newBlindId, tries: 0 });
 
 /**
  * The packets of the data `sessions`: `ok({ packets, entries, buildFailed })` | `fail`. `packets` are sorted by blind id; `entries` is the map `{ blindId: { rid, task, stack, round, attempt, caseId } }`; `buildFailed` the number of sessions whose build failed (they give no

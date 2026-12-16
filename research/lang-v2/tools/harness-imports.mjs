@@ -531,6 +531,7 @@ export const TOOL_FILES = Object.freeze({
     'research/minigit/tools/session.mjs',
   ]),
   'adjudicate': Object.freeze([
+    'research/lang-v2/tools/adjudicate-evidence.mjs',
     'research/lang-v2/tools/adjudicate-masking.mjs',
     'research/lang-v2/tools/adjudicate-packets.mjs',
     'research/lang-v2/tools/adjudicate-publish.mjs',

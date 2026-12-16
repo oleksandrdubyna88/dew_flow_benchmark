@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
+import { writeDerived } from '../boundary.mjs';
 import { adjFixture, adjudicationFile, answerStep1, failing, filesUnder, mapOf, must, packetsOf, refused, run } from './adjudicate-fixture.mjs';
 
 const sha = text => createHash('sha256').update(text).digest('hex');
@@ -97,4 +98,51 @@ test('A_packets_run_that_is_repeated_or_was_killed_is_refused_and_the_other_step
   writeFileSync(path.join(stray.series, 'adjudication-packets', 'bfffffff.json'), '{}');
   assert.match(await refused(stray, 'reveal'), /other blind ids than the map names/, 'a packets folder whose blind ids are not exactly the map\'s is refused by the steps');
   assert.match(await refused(stray, 'classify', { blindId: Object.keys(mapOf(stray.series).entries)[0], verdict: 'not-ambiguous', reason: 'x' }), /other blind ids than the map names/);
+});
+
+test('A_rename_that_the_system_refuses_is_a_refusal_that_names_what_is_left_and_not_a_throw', async () => {
+  const f = await adjFixture({ plan: planOf });
+  const blocking = args => {
+    const written = writeDerived(args);
+    if (args.rel.endsWith('masks.json')) { mkdirSync(path.join(f.series, 'adjudication-packets', 'other'), { recursive: true }); writeFileSync(path.join(f.series, 'adjudication-packets', 'other', 'x'), 'x'); }
+    return written;
+  };
+  const sentence = await refused(f, 'packets', { write: blocking });
+  assert.match(sentence, /cannot be renamed to <series>\/adjudication-packets \(ENOTEMPTY\).*packets-staging is left as it is and no map is written.*move both aside/s, 'a failed rename is a sentence with the system\'s code');
+  assert.equal(Object.hasOwn(filesUnder(path.join(f.series, 'adjudication')), 'map.json'), false, 'and the map, the mark that the packets are whole, is not written');
+  assert.ok(Object.keys(filesUnder(path.join(f.series, 'adjudication', 'packets-staging'))).length > 0, 'the staged packets are still there');
+});
+
+test('A_blind_id_the_map_does_not_own_is_refused_even_when_the_object_inherits_the_word', async () => {
+  const f = await adjFixture({ plan: planOf });
+  await must(f, 'packets');
+  await answerStep1(f);
+  for (const blindId of ['constructor', '__proto__', 'toString', 'hasOwnProperty']) assert.match(await refused(f, 'classify', { blindId, verdict: 'not-ambiguous', reason: 'x' }), /unknown blind id/, `${blindId} is no packet`);
+  await must(f, 'reveal');
+  for (const blindId of ['constructor', '__proto__']) assert.match(await refused(f, 'class', { blindId, verdict: 'product', reason: 'x' }), /unknown blind id/, `${blindId} is no packet in step 2 either`);
+  assert.deepEqual(Object.keys(filesUnder(path.join(f.series, 'adjudication', 'step2'))), [], 'nothing was written');
+});
+
+test('An_answer_with_no_blind_id_no_verdict_or_no_reason_names_the_missing_flag', async () => {
+  const f = await adjFixture({ plan: planOf });
+  await must(f, 'packets');
+  const [id] = Object.keys(mapOf(f.series).entries);
+  const missing = { blindId: id, verdict: 'not-ambiguous', reason: 'x' };
+  for (const [key, flag] of [['blindId', '--blind-id'], ['verdict', '--verdict'], ['reason', '--reason']]) {
+    const sentence = await refused(f, 'classify', { ...missing, [key]: undefined });
+    assert.match(sentence, new RegExp(`${flag} is required`), `without ${flag}`);
+    assert.equal(/undefined/.test(sentence), false, `${flag}: the sentence does not say undefined`);
+  }
+  await answerStep1(f);
+  await must(f, 'reveal');
+  for (const [key, flag] of [['blindId', '--blind-id'], ['verdict', '--verdict'], ['reason', '--reason']]) assert.match(await refused(f, 'class', { blindId: id, verdict: 'product', reason: 'x', [key]: undefined }), new RegExp(`${flag} is required`), `class without ${flag}`);
+});
+
+test('A_source_of_blind_ids_that_repeats_gives_unique_ids_and_one_that_cannot_is_a_refusal', async () => {
+  const twice = () => { let n = 0; return () => { n += 1; return `b${Math.ceil(n / 2).toString(16).padStart(7, '0')}`; }; };
+  const f = await adjFixture({ plan: planOf });
+  await must(f, 'packets', { newBlindId: twice() });
+  assert.deepEqual(Object.keys(mapOf(f.series).entries), ['b0000001', 'b0000002', 'b0000003', 'b0000004', 'b0000005'], 'each id the source repeats is taken once, and the map holds five different ids');
+  const stuck = await adjFixture({ plan: planOf });
+  assert.match(await refused(stuck, 'packets', { newBlindId: () => 'b0000001' }), /the blind ids cannot be made: 1 of 5 after \d+ tries/);
 });

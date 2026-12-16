@@ -26,12 +26,24 @@ function writeAll({ series, files, write }) {
 /** The files of the staging folder: each packet, and the mask list (names and replacements, never the patterns). */
 const stagedFiles = ({ built, maskList }) => [...built.packets.map(p => [`${STAGING_DIR}/${p.blindId}.json`, jsonText(p)]), [`${STAGING_DIR}/${MASKS_FILE}`, jsonText({ format: FORMAT, masks: maskList })]];
 
+/** The staging folder renamed to the packets folder: `ok(true)` | `fail` (a rename that the system refuses is a value, and the staging folder stays as it is). */
+function renameStaged(series) {
+  try {
+    renameSync(path.join(series, STAGING_DIR), path.join(series, PACKETS_DIR));
+    return ok(true);
+  } catch (error) {
+    return fail(`the staged packets cannot be renamed to <series>/${PACKETS_DIR} (${error.code ?? error.message}): <series>/${STAGING_DIR} is left as it is and no map is written, so move both aside (the tool deletes nothing) and run packets again`);
+  }
+}
+
+/** The map, with the fingerprint of the evidence the packets were made from. */
+const mapText = ({ built, evidence }) => jsonText({ format: FORMAT, evidence, entries: built.entries });
+
 /** Stage the packets, rename the folder, write the map last: `ok(true)` | `fail`. */
-export function publishPackets({ series, built, maskList, write }) {
+export function publishPackets({ series, built, evidence, maskList, write }) {
   const staged = writeAll({ series, files: stagedFiles({ built, maskList }), write });
-  if (!staged.ok) return staged;
-  renameSync(path.join(series, STAGING_DIR), path.join(series, PACKETS_DIR));
-  return writeAll({ series, files: [[MAP_FILE, jsonText({ format: FORMAT, entries: built.entries })]], write });
+  const renamed = staged.ok ? renameStaged(series) : staged;
+  return renamed.ok ? writeAll({ series, files: [[MAP_FILE, mapText({ built, evidence })]], write }) : renamed;
 }
 
 /** The lines `packets` prints. */

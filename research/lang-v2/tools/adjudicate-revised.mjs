@@ -37,7 +37,7 @@ function readyProblem(state) {
 function filesOf({ ctx, sessions, entries, state }) {
   const packets = packetsOf(state);
   const dropped = droppedBy(packets);
-  const problem = emptyTaskProblem({ sessions, dropped }) ?? consistencyProblem({ sessions, packets });
+  const problem = consistencyProblem({ sessions, packets }) ?? emptyTaskProblem({ sessions, dropped });
   if (problem !== null) return fail(problem);
   const rows = rowsOf({ sessions, packets, dropped });
   const [rids, fingerprint, head] = [sessions.map(s => s.rid), scoreFingerprint({ series: ctx.series, rids: sessions.map(s => s.rid) }), headOf({ ctx, entries })];
@@ -55,8 +55,8 @@ const linesOf = ({ done, files }) => [
   `${files.revised.rows.filter(r => r.primaryVerdict !== r.revisedVerdict).length} session(s) have a revised verdict other than their primary one`,
 ];
 
-/** `revised`: -> `ok({ lines })` | `fail`. */
-export async function revisedStep(ctx) {
+/** `revised` once it has its clock: -> `ok({ lines })` | `fail`. */
+async function revisedFrom(ctx) {
   const state = loadState(ctx.series);
   if (!state.ok) return state;
   const problem = readyProblem(state.value);
@@ -68,3 +68,6 @@ export async function revisedStep(ctx) {
   const done = await andThen(bad, built => publishFiles({ series: ctx.series, files: built.files, now: ctx.now, write: ctx.write }));
   return andThen(done, published => ok({ lines: linesOf({ done: published, files: made.value.files }) }));
 }
+
+/** `revised`: the clock comes from the caller (the command passes it, a test passes its own): -> `ok({ lines })` | `fail`. */
+export const revisedStep = ctx => (typeof ctx.now === 'function' ? revisedFrom(ctx) : Promise.resolve(fail('revised needs a clock from its caller (now): the tool reads none of its own')));

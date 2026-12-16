@@ -66,8 +66,15 @@ function packetsProblem({ session, packets }) {
   return held === named ? null : `${session.rid}: the cases that failed in its completed passes are not the cases the map names: something changed in the session after the packets were made`;
 }
 
+/** The sentence refusing a map that names a packet of a session that is not one of the data sessions read now (made void, or removed, after the packets), naming the rids, or null. */
+function strayProblem({ sessions, packets }) {
+  const known = new Set(sessions.map(s => s.rid));
+  const stray = [...new Set(packets.map(p => p.rid).filter(rid => !known.has(rid)))].sort();
+  return stray.length === 0 ? null : `the map names packets of ${stray.length} session(s) that are not data sessions now (${stray.join(', ')}): something changed in the run-map after the packets were made`;
+}
+
 /** The first sentence refusing the sessions against the stored record and the map, or null. */
-export const consistencyProblem = ({ sessions, packets }) => sessions.flatMap(session => [storedProblem(session), packetsProblem({ session, packets })]).find(p => p !== null) ?? null;
+export const consistencyProblem = ({ sessions, packets }) => strayProblem({ sessions, packets }) ?? sessions.flatMap(session => [storedProblem(session), packetsProblem({ session, packets })]).find(p => p !== null) ?? null;
 
 /** The row of one session: the verdicts, the counts and the flags of the registered row shape (and its key order). */
 function rowOf({ session, packets, dropped, revisedVerdict }) {

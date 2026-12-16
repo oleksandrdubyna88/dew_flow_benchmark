@@ -7,7 +7,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { REVISED_KEYS, REVISED_ROW_KEYS, SUMMARY_KEYS, SUMMARY_ROW_KEYS, dataRowsProblem, revisedProblems, scoreFingerprint, summaryProblems } from '../adjudication-contract.mjs';
 import { writeDerived } from '../boundary.mjs';
-import { REASON_ONE, REASON_TWO, adjFixture, adjudicationFile, answerStep1, defaultSpecs, failing, filesUnder, mapOf, must, refused, run, specOf, suiteOf, toRevised } from './adjudicate-fixture.mjs';
+import { REASON_ONE, REASON_TWO, adjFixture, adjudicationFile, answerStep1, defaultSpecs, failing, filesUnder, mapOf, must, refused, reseal, run, specOf, suiteOf, toRevised } from './adjudicate-fixture.mjs';
 
 const sha = text => createHash('sha256').update(text).digest('hex');
 const treeHash = root => sha(JSON.stringify(filesUnder(root)));
@@ -223,6 +223,7 @@ test('A_stored_verdict_that_the_stored_passes_do_not_give_is_a_refusal', async (
   const record = JSON.parse(readFileSync(file, 'utf8'));
   record.explore.verdict = { known: true, value: 'accepted' };
   writeFileSync(file, JSON.stringify(record));
+  reseal(f);
   assert.match(await refused(f, 'revised'), /05c1: the stored verdict \(accepted\) is not the verdict rule's over its stored passes \(intermittently incorrect\)/, 'the revised reading starts from the stored record, so the two must agree');
   assert.equal(Object.hasOwn(filesUnder(adjDir(f)), 'revised.json'), false);
 });
@@ -234,6 +235,7 @@ test('A_session_that_changed_after_the_packets_were_made_is_a_refusal_and_nothin
   const pass = JSON.parse(readFileSync(file, 'utf8'));
   pass.record.cases = pass.record.cases.map(c => (c.id === 'hq05x2' ? { ...c, status: 'FAIL' } : c));
   writeFileSync(file, JSON.stringify(pass));
+  reseal(f);
   assert.match(await refused(f, 'revised'), /05c1: the cases that failed in its completed passes are not the cases the map names/, 'a case that failed after the map was made has no packet, so no answer');
   assert.equal(Object.hasOwn(filesUnder(adjDir(f)), 'revised.json'), false);
 });

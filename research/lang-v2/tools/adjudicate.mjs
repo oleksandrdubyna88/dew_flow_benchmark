@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// `node research/lang-v2/tools/adjudicate.mjs --series <dir> --step packets|classify|reveal|class|revised [--blind-id <id> --verdict <word> --reason <text>] [--task-repo <dir>]` (F3.S3, PR 12): the blind adjudication of a finished Stage 1 series, in five
+// `node research/lang-v2/tools/adjudicate.mjs --series <dir> --step packets|classify|reveal|class|revised [--blind-id <id> --verdict <word> --reason <text>] [--task-repo <dir>] [--repo <dir> --tag <name> --root <dir> --amendments <file>]` (F3.S3, PR 12): the blind adjudication of a finished Stage 1 series, in five
 // steps. `packets` makes one packet for each case of each data session that failed in a completed pass, masked, in <series>/adjudication-packets/ (the only folder the step-1 judge is given) and the map in <series>/adjudication/; `classify` records a step-1 answer
 // (spec-ambiguity | not-ambiguous); `reveal` freezes step 1 and shows the sessions; `class` records a step-2 answer (product | harness); `revised` writes the revised verdicts (summary.json, revised.json) the record tools read. Both folders are refused inside any git
 // worktree (the packets hold case text), and every file is written once. Exit 0 done | 4 a refusal, naming what.
@@ -19,6 +19,7 @@ import { loadRules } from './adjudicate-rules.mjs';
 import { dataSessionEntries, failingCases, readSessions } from './adjudicate-reader.mjs';
 import { loadSpecs } from './adjudicate-specs.mjs';
 import { buildPackets } from './adjudicate-packets.mjs';
+import { evidenceOf } from './adjudicate-evidence.mjs';
 import { leftoverProblem, packetsLines, publishPackets } from './adjudicate-publish.mjs';
 import { TOOL_NAME, loadState } from './adjudicate-state.mjs';
 import { classStep, classifyStep, revealStep } from './adjudicate-steps.mjs';
@@ -65,11 +66,11 @@ function taskRepoOf({ series, given }) {
 const tasksWithPackets = sessions => [...new Set(sessions.filter(s => failingCases(s).length > 0).map(s => s.task))].sort();
 
 /** The packets of the sessions, written: `ok({ lines })` | `fail`. */
-async function packetsFrom({ ctx, sessions }) {
+async function packetsFrom({ ctx, sessions, evidence }) {
   const { series, rules, write } = ctx;
   const specs = await loadSpecs({ reader: ctx.reader, taskRepo: taskRepoOf({ series, given: ctx.taskRepo }), tasks: tasksWithPackets(sessions) });
   const built = await andThen(specs, found => buildPackets({ sessions, specs: found, added: rules.added, newBlindId: ctx.newBlindId }));
-  const done = await andThen(built, value => publishPackets({ series, built: value, maskList: rules.maskList, write }));
+  const done = await andThen(built, value => publishPackets({ series, built: value, evidence, maskList: rules.maskList, write }));
   return andThen(done, () => ok({ lines: packetsLines({ built: built.value, maskList: rules.maskList, sessions: sessions.length, series }) }));
 }
 
@@ -77,8 +78,9 @@ async function packetsFrom({ ctx, sessions }) {
 async function packetsStep(ctx) {
   const clash = leftoverProblem(ctx.series);
   if (clash !== null) return fail(clash);
-  const read = await andThen(loadStageSeries(ctx.series), loaded => readSessions({ series: ctx.series, entries: dataSessionEntries(loaded.map) }));
-  return andThen(read, sessions => packetsFrom({ ctx, sessions }));
+  const entries = await andThen(loadStageSeries(ctx.series), loaded => ok(dataSessionEntries(loaded.map)));
+  const read = await andThen(entries, found => readSessions({ series: ctx.series, entries: found }));
+  return andThen(read, sessions => packetsFrom({ ctx, sessions, evidence: evidenceOf({ series: ctx.series, entries: entries.value }) }));
 }
 
 const STATE_STEPS = Object.freeze({ classify: classifyStep, reveal: revealStep, class: classStep });
@@ -93,12 +95,12 @@ async function runStep(ctx) {
 
 const stepProblem = step => (STEPS.includes(step) ? null : `--step is one of ${STEPS.join(', ')} (got ${JSON.stringify(step)})`);
 
-async function run({ series: given, step, repo = REPO, tag = PREREG_TAG, write = writeDerived, newBlindId = newBlindIdDefault, now = () => new Date(), ...options }) {
+async function run({ series: given, step, repo = REPO, tag = PREREG_TAG, write = writeDerived, newBlindId = newBlindIdDefault, ...options }) {
   const problem = stepProblem(step);
   if (problem !== null) return fail(problem);
   const series = path.resolve(given);
   const prepared = await prepare({ series, repo, root: options.root, tag, amendments: options.amendments, harnessFiles: options.harnessFiles });
-  return andThen(prepared, base => runStep({ ...base, ...options, series, step, repo, tag, write, newBlindId, now }));
+  return andThen(prepared, base => runStep({ ...base, ...options, series, step, repo, tag, write, newBlindId }));
 }
 
 /**
@@ -112,14 +114,16 @@ export async function adjudicate(options) {
 
 // ---- the command ------------------------------------------------------------------------------------------------------------
 
-const FLAGS = Object.freeze({ '--series': 'series', '--step': 'step', '--blind-id': 'blindId', '--verdict': 'verdict', '--reason': 'reason', '--task-repo': 'taskRepo' });
+const FLAGS = Object.freeze({ '--series': 'series', '--step': 'step', '--blind-id': 'blindId', '--verdict': 'verdict', '--reason': 'reason', '--task-repo': 'taskRepo', '--repo': 'repo', '--tag': 'tag', '--root': 'root', '--amendments': 'amendments' });
 
 /** The flags: `ok({ series, step, ... })` | `fail`. */
 export const parseArgs = argv => parseFlags({ argv, flags: FLAGS, required: ['series', 'step'] });
 
 /** The text `--help` prints: what the tool is, its flags, and condition 5 in the words of the rule file. */
 export const helpLines = () => [
-  `adjudicate --series <dir> --step ${STEPS.join('|')} [--blind-id <id> --verdict <word> --reason <text>] [--task-repo <dir>]`,
+  `adjudicate --series <dir> --step ${STEPS.join('|')} [--blind-id <id> --verdict <word> --reason <text>] [--task-repo <dir>] [--repo <dir> --tag <name> --root <dir> --amendments <file>]`,
+  '--blind-id, --verdict and --reason are required by classify and class; --task-repo (else the series\' recorded one) holds the frozen specs the packets quote',
+  '--repo (the checkout that holds the tag), --tag, --root (the checkout whose harness files the tool imports) and --amendments (the dated lines) default to this checkout, the pre-registration tag and its amendments file',
   'the blind adjudication of a finished Stage 1 series: packets, step 1, the reveal, step 2 and the revised verdicts',
   `step 1 words: spec-ambiguity | not-ambiguous; step 2 words: product | harness`,
   CONDITION_FIVE,
@@ -128,7 +132,7 @@ export const helpLines = () => [
 async function main(argv) {
   if (argv.includes('--help') || argv.includes('-h')) return { exit: 0, lines: helpLines() };
   const args = parseArgs(argv);
-  return args.ok ? adjudicate(args.value) : refusalOf(TOOL, args.reason);
+  return args.ok ? adjudicate({ ...args.value, now: () => new Date() }) : refusalOf(TOOL, args.reason);
 }
 
 if (isMainModule(import.meta.url)) {
