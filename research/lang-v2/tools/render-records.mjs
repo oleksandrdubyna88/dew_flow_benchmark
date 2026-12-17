@@ -1,8 +1,8 @@
 // The record blocks of the report (F3.S3, PR 13, item 6): the identities, the pilot's table with the twin spread, the amendments, the prediction beside the observation, the memory causes, the culture and `run.sh` block, every attempt, the quiet flags, the five
 // spend lines, the voids replayed with the current scan, the adjudication's counts, and the exploratory controls. Every cell is from the data file. Pure.
-import { harnessCounts } from './render-adjudication.mjs';
+import { adjudicationCounts } from './render-adjudication.mjs';
 import { g18Words, scopeWords } from './render-present.mjs';
-import { DASH, STACK_LABEL, table, usd } from './render-format.mjs';
+import { DASH, SETS, STACK_LABEL, setCaption, table, usd } from './render-format.mjs';
 import { twinSummary } from './render-twin.mjs';
 
 const lines = list => list.map(l => `> ${l}`.trimEnd()).join('\n');
@@ -47,12 +47,18 @@ export function amendments(data) {
   return `The amendments file hashes to ${a.sha256}.\n\n${table(['Date', 'Kind', 'Scope or subject', 'Words'], amendmentRows(a))}${none}${a.malformed.length > 0 ? `\n\nLines not counted: ${a.malformed.join('; ')}` : ''}`;
 }
 
-/** The culture and `run.sh` block: per stack the sessions that held, with every exception by rid. */
+/** The per-stack counts of a block (`culture` or `runSh`) over one set of pairs. */
+const perStackOf = ({ block, set }) => (set === 'all' ? block.perStack : block.withoutFlagged.perStack);
+
+/** The culture and `run.sh` block: per set of pairs, per stack the sessions that held, with every exception by rid. */
 export function culture(data) {
   const row = (name, stack, c) => [name, STACK_LABEL[stack], `${c.holding} of ${c.sessions}`, c.exceptions.length === 0 ? 'none' : c.exceptions.join(', ')];
-  const rows = Object.entries(data.culture.perStack).map(([s, c]) => row(`both boxes at ${data.culture.locale}`, s, c));
-  const sh = Object.entries(data.runSh.perStack).map(([s, c]) => row('scored run.sh was the frozen file', s, c));
-  return table(['Fact', 'Stack', 'Held', 'Exceptions'], [...rows, ...sh]);
+  const tableOf = set => {
+    const rows = Object.entries(perStackOf({ block: data.culture, set })).map(([s, c]) => row(`both boxes at ${data.culture.locale}`, s, c));
+    const sh = Object.entries(perStackOf({ block: data.runSh, set })).map(([s, c]) => row('scored run.sh was the frozen file', s, c));
+    return `${setCaption({ data, set })}\n\n${table(['Fact', 'Stack', 'Held', 'Exceptions'], [...rows, ...sh])}`;
+  };
+  return SETS.map(([set]) => tableOf(set)).join('\n\n');
 }
 
 /** The flags of a session, each once: the record's flags and the run's flags overlap (a run flag is also on the record). */
@@ -84,14 +90,8 @@ export function quiet(data) {
   return `${table(['Pair', 'Task', 'Flags (each with its session)', 'State'], pairs)}\n\n${own.length === 0 ? 'No session carries a flag of its own.' : table(['Session', 'Task', 'Flags', 'Label'], own)}`;
 }
 
-/** The adjudication's counts and the files it names by their sha256 (the evidence stays in the private folder). */
-export function adjudication(data) {
-  const c = data.adjudication.counts.revised;
-  const rows = [['sessions with a revised row', c.rows], ['rejected, accepted on revision', c.rejectedToAccepted], ['accepted, rejected on revision', c.acceptedToRejected], ['packets', c.packets], ['sessions whose build failed', c.buildFailed],
-    ['sessions with a harness case', c.harnessSessions.length], ['sessions where the harness case was pivotal', c.harnessPivotalSessions.length]];
-  const lists = `Harness cases: ${c.harnessSessions.join(', ') || 'none'}. Pivotal: ${c.harnessPivotalSessions.join(', ') || 'none'}.`;
-  return `${table(['Count', 'Value'], rows)}\n\n${lists}\n\n${harnessCounts(data.adjudication.counts)}\n\nThe revised file hashes to ${data.adjudication.revisedSha256}; the summary file to ${data.adjudication.summarySha256}.`;
-}
+/** The adjudication's counts over each set of pairs and the files it names by their sha256 (the evidence stays in the private folder). */
+export const adjudication = data => `${adjudicationCounts(data)}\n\nThe revised file hashes to ${data.adjudication.revisedSha256}; the summary file to ${data.adjudication.summarySha256}.`;
 
 /** The exploratory controls, by file and sha256. */
 export function controls(data) {

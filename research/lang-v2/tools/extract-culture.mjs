@@ -28,3 +28,9 @@ export function cultureBlocks({ rows, locale, hashes }) {
     runSh: { perStack: perStack({ rows: withFrozen, holds: r => r.runSh.frozen }) },
   });
 }
+
+/** The culture and `run.sh` counts over the pairs a "without the flagged pairs" line keeps: `{ culture: { perStack }, runSh: { perStack } }`. `rows` are the data sessions' rows with `runSh.frozen` set (`cultureBlocks`), `flagged` the slots left out. */
+export function withoutFlaggedBlocks({ rows, locale, flagged }) {
+  const kept = rows.filter(r => !flagged.includes(r.slot));
+  return { culture: { perStack: perStack({ rows: kept, holds: r => holdsCulture({ culture: r.culture, locale }) }) }, runSh: { perStack: perStack({ rows: kept, holds: r => r.runSh.frozen }) } };
+}

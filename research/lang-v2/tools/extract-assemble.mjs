@@ -4,7 +4,8 @@ import path from 'node:path';
 import { fail, ok } from '../../../spikes/minigit-bench/lib/result.mjs';
 import { adjudicationOf } from './extract-adjudication.mjs';
 import { caseIdsOf, leakProblem, tidy } from './extract-clean.mjs';
-import { cultureBlocks } from './extract-culture.mjs';
+import { withoutFlaggedCounts } from './extract-adjudication-sets.mjs';
+import { cultureBlocks, withoutFlaggedBlocks } from './extract-culture.mjs';
 import { templateHashesOf } from './extract-facts.mjs';
 import { figuresOfReadings } from './extract-figures.mjs';
 import { amendmentsOf, otherEntryOf, pilotOf } from './extract-pilot.mjs';
@@ -18,6 +19,7 @@ import { tokenModelsOf } from './cell-figures.mjs';
 import { linkProblem } from './reads.mjs';
 import { sessionsOf } from './extract-sessions.mjs';
 import { memoryByTask } from './extract-memory.mjs';
+import { passRunsOf } from './extract-pass-runs.mjs';
 import { V1_PATHS } from './extract-metrics.mjs';
 import { fingerprintsOf } from './reads.mjs';
 
@@ -87,6 +89,17 @@ const memoryOf = ({ rows, flagged, registered }) => ({
   memory: memoryByTask(rows.filter(r => r.data)), memoryWithoutFlagged: memoryByTask(rows.filter(r => r.data && !flagged.includes(r.slot))), memoryEvidence: registered.memoryEvidence,
 });
 
+/** The adjudication's counts over all the pairs and over those a "without the flagged pairs" line keeps, and the files' hashes. */
+const adjudicationBlock = ({ adjudication, rows, flagged }) => ({
+  counts: { ...adjudication.counts, withoutFlagged: withoutFlaggedCounts({ rows, summaryRows: adjudication.counts.summary.rows, flagged }) }, revisedSha256: adjudication.revisedSha256, summarySha256: adjudication.summarySha256,
+});
+
+/** The culture and `run.sh` counts over all the pairs (`blocks`) and over those a "without the flagged pairs" line keeps (under `withoutFlagged`). */
+function cultureSets({ blocks, registered, flagged }) {
+  const without = withoutFlaggedBlocks({ rows: blocks.rows, locale: registered.locale, flagged });
+  return { culture: { ...blocks.culture, withoutFlagged: without.culture }, runSh: { ...blocks.runSh, withoutFlagged: without.runSh } };
+}
+
 /** The data file from what the steps found. */
 function assemble({ found, head, series }) {
   const { loaded, sessions, adjudication, pilot, registered, quotes, pairs, entries, date, text, blocks } = found;
@@ -96,7 +109,7 @@ function assemble({ found, head, series }) {
   return {
     schema: SCHEMA, v1Paths: V1_PATHS, head: head(readsOf({ series, entries, pilot })),
     series: seriesOf({ loaded, date, sessions, entries }), sessions: rows, pairs, flaggedSlots: flagged, spend: { ...spendOf({ ...loaded, flagged }), otherEntry: otherEntryOf(pilot.rows), cpcAllCostByRid: cpcAllCostByRid(sessions) }, pilot, amendments: amendmentsOf(text), tokenModels: models,
-    culture: blocks.culture, runSh: blocks.runSh, ...memoryOf({ rows, flagged, registered }), adjudication: { counts: adjudication.counts, revisedSha256: adjudication.revisedSha256, summarySha256: adjudication.summarySha256 },
+    ...cultureSets({ blocks, registered, flagged }), passRuns: passRunsOf({ rows, flagged }), ...memoryOf({ rows, flagged, registered }), adjudication: adjudicationBlock({ adjudication, rows, flagged }),
     figures: figuresOfReadings({ sessions: sessions.map(s => ({ ...s, row: rows.find(r => r.rid === s.row.rid) })), adjudication, flagged, models }), identities: registered.identities, prediction: registered.prediction, controls: registered.controls, quotes,
   };
 }

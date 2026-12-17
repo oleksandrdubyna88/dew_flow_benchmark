@@ -68,7 +68,8 @@ const runPart = spec => ({
 function exploreOf(spec) {
   const cases = casesOf(spec);
   const passed = set => cases.filter(c => c.set === set && c.verdict === 'pass').length;
-  const done = Array.from({ length: 10 }, (_, i) => ({ n: i + 1, profile: i % 2 === 0 ? '2cpu' : '8cpu', cpus: '6-7', attempts: i < spec.passes ? [{ attempt: 1, kind: 'completed', ms: 100 }] : [{ attempt: 1, kind: 'environment', ms: 10 }] }));
+  const environmental = n => (spec.envPasses ?? []).includes(n);
+  const done = Array.from({ length: 10 }, (_, i) => ({ n: i + 1, profile: i % 2 === 0 ? '2cpu' : '8cpu', cpus: '6-7', attempts: i < spec.passes && !environmental(i + 1) ? [{ attempt: 1, kind: 'completed', ms: 100 }] : [{ attempt: 1, kind: 'environment', ms: 10 }] }));
   const scored = spec.verdict === null ? { scored: unknown('the session was not scored') } : {
     scored: leaf(true), accepted: leaf(spec.verdict === 'accepted'), verdict: leaf(spec.verdict), scoringState: leaf('decided'), passes: leaf(done.filter(p => p.attempts.some(x => x.kind === 'completed')).length), scoringMs: leaf(5000), deviations: leaf({ count: spec.deviations.length, paths: spec.deviations }),
     passRate: leaf({ visible: passed('visible') / 3, heldout: passed('heldout') / 4, visibleCases: 3, heldoutCases: cases.filter(c => c.set === 'heldout').length }),
@@ -109,13 +110,15 @@ const completedPass = ({ spec, memory }) => ({ kind: 'completed', box: { known: 
 
 /**
  * The pass files of a session: one completed attempt per pass with the box's culture and the cases as the runner records them (a reader of the extraction must never take their ids). `spec.retry` (a list of memory cases) makes pass 1 the shape a halted pass leaves:
- * attempt 1 an environment one (a memory case no one may count), attempt 2 the completed one with those cases, and a later completed attempt 3 that is not the first completed one and is never counted.
+ * attempt 1 an environment one (a memory case no one may count), attempt 2 the completed one with those cases, and a later completed attempt 3 that is not the first completed one and is never counted. `spec.envPasses` (a list of pass numbers) makes each of those passes a single
+ * environment attempt and no completed one.
  */
 function writePasses({ dir, spec }) {
   const written = [];
   const at = (n, attempt, body) => { written.push({ n, attempt, kind: body.kind }); put(path.join(dir, 'score', 'passes', passName({ n, attempt })), body); };
   const retried = spec.retry !== undefined && spec.passes > 0;
-  for (let n = retried ? 2 : 1; n <= spec.passes; n += 1) at(n, 1, completedPass({ spec, memory: spec.memory }));
+  const environmental = n => (spec.envPasses ?? []).includes(n);
+  for (let n = retried ? 2 : 1; n <= spec.passes; n += 1) at(n, 1, environmental(n) ? { kind: 'environment', reason: 'zqv-alpha', observedCpus: '6-7', record: { cases: [] } } : completedPass({ spec, memory: spec.memory }));
   if (retried) {
     at(1, 1, { kind: 'environment', reason: 'the box was not ready', observedCpus: '6-7', record: { cases: passCases({ spec, memory: [{ oomKill: 9 }] }) } });
     at(1, 2, completedPass({ spec, memory: spec.retry }));

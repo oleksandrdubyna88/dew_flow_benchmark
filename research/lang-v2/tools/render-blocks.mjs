@@ -2,13 +2,14 @@
 import { fail, ok } from '../../../spikes/minigit-bench/lib/result.mjs';
 import { knownOriginal, outcomes, overall, perTask } from './render-figures.mjs';
 import { memory, replay, spend } from './render-audit.mjs';
+import { passRuns } from './render-pass-runs.mjs';
 import { prediction } from './render-prediction.mjs';
 import { adjudication, amendments, attempts, controls, culture, identities, pilot, quiet } from './render-records.mjs';
 import { costChecks, v1Metrics } from './render-v1.mjs';
 
 /** The blocks, by name. */
 export const BLOCKS = Object.freeze({
-  identities, pilot, amendments, prediction, 'per-task': perTask, outcomes, overall, 'known-original': knownOriginal, 'v1-metrics': v1Metrics, 'cost-checks': costChecks, memory, culture, attempts, quiet, spend, replay, adjudication, controls,
+  identities, pilot, amendments, prediction, 'per-task': perTask, outcomes, 'pass-runs': passRuns, overall, 'known-original': knownOriginal, 'v1-metrics': v1Metrics, 'cost-checks': costChecks, memory, culture, attempts, quiet, spend, replay, adjudication, controls,
 });
 
 const CLAIM = 'The claim and its stated limit (D73)';
