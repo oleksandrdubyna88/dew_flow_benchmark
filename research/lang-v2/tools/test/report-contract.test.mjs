@@ -80,7 +80,7 @@ test('The_G_9_twin_spread_stands_beside_every_ratio_as_a_reference_and_beside_no
   const { text } = await spendFixture();
   const reference = 'Twin spread, a reference (n = 1, never a threshold)';
   const perTask = sectionOf(text, 5);
-  assert.match(perTask, new RegExp(`${reference.replace(/[()]/g, '\\$&')}: G-9 cost ratio 1\\.25 \\(ac304d against 14c363\\)\\.`), 'CPC: the cost ratio of row G-9');
+  assert.ok(perTask.includes(`${reference}: G-9 cost ratio 1.25 (ac304d against 14c363).`), 'CPC: the cost ratio of row G-9');
   assert.match(perTask, /G-9 wall ratio 1\.10 /);
   assert.match(perTask, /G-9 model_api ratio 1\.50 /);
   assert.match(perTask, /G-9 active − model_api ratio 2\.00 /);
