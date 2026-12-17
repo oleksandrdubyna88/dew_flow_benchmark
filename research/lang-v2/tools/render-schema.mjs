@@ -15,8 +15,16 @@ const TOP = Object.freeze([
   ['adjudication', 'object'], ['identities', 'object'], ['controls', 'array'], ['quotes', 'object'], ['figures', 'object'], ['prediction', 'object'], ['prediction.lines', 'array'], ['prediction.sha256', 'string'], ['pilot', 'object'], ['pilot.rows', 'array'],
   ['amendments', 'object'], ['amendments.byHand', 'array'], ['amendments.instrument', 'array'], ['amendments.inputs', 'array'], ['memoryEvidence', 'object'], ['memoryEvidence.thresholdPercent', 'number'], ['spend', 'object'],
   ['spend.lines', 'object'], ['spend.sessions', 'object'], ['spend.sessions.other', 'array'], ['spend.chargeByRid', 'object'], ['spend.cpcAllCostByRid', 'object'], ['adjudication.counts', 'object'], ['adjudication.counts.revised', 'object'], ['adjudication.counts.revised.droppedCasesPerTask', 'object'], ['adjudication.counts.summary', 'object'], ['adjudication.counts.summary.rows', 'array'], ['adjudication.counts.harnessByTaskStack', 'array'], ['spend.otherEntry', 'stringOrNull'], ['spend.recordedTwins', 'array'], ['spend.other', 'number'], ['spend.ledgerTotal', 'number'], ['spend.withoutFlagged', 'object'], ['spend.withoutFlagged.lines', 'object'], ['replay', 'object'], ['replay.voids', 'array'],
-  ['replay.foundByTheScan', 'array'], ['replay.scan', 'object'],
+  ['replay.foundByTheScan', 'array'], ['replay.scan', 'object'], ['passRuns', 'object'],
 ]);
+
+/** The paths of the pass-level counts, for each set and stack: five counts, the number of sessions and the sessions that hold an event. */
+const PASS_RUN_NUMBERS = Object.freeze(['sessions', 'environmentPasses', 'environmentAttempts', 'rerunPasses', 'rerunAttempts']);
+const passRunPaths = () => SETS.flatMap(([set]) => STACK_IDS.flatMap(stack => {
+  const at = `passRuns.${set}.${stack}`;
+  return [[`passRuns.${set}`, 'object'], [at, 'object'], ...PASS_RUN_NUMBERS.map(k => [`${at}.${k}`, 'number']), [`${at}.rids`, 'array']];
+}));
+
 const TWIN = Object.freeze([['pilot.twinSpread', 'object'], ['pilot.twinSpread.g9', 'object'], ['pilot.twinSpread.g9.pair', 'string'], ['pilot.twinSpread.g9.ratios', 'object'], ['pilot.twinSpread.g19', 'objectOrNull'], ['pilot.g18', 'objectOrNull'], ...RATIO_KEYS.map(k => [`pilot.twinSpread.g9.ratios.${k}`, 'number'])]);
 
 /** The figures the prediction reads, for each reading and set: the tasks' cpc and wall outcomes, and the summaries of the lines. */
@@ -27,7 +35,7 @@ const figuresPaths = () => READINGS.flatMap(reading => SETS.flatMap(([set]) => {
 }));
 
 /** Every required path with its type: `[[dotted path, type]]`. */
-export const REQUIRED = Object.freeze([...TOP, ...TWIN, ...figuresPaths()]);
+export const REQUIRED = Object.freeze([...TOP, ...TWIN, ...passRunPaths(), ...figuresPaths()]);
 export const REQUIRED_KEYS = Object.freeze(REQUIRED.map(([key]) => key));
 
 const valueAt = (data, dotted) => dotted.split('.').reduce((x, k) => (x === undefined || x === null ? undefined : x[k]), data);

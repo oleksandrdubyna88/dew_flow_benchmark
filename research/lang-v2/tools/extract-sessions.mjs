@@ -24,12 +24,15 @@ function lackOf({ rid, explore, entry }) {
   return bad ? `${rid}: a data session has no ${lacking[0]} in its record (${whyOf(explore[lacking[0]])}): the report names the arm, the model and the verdict of every one` : null;
 }
 
+/** The attempts of a pass whose own `kind` (the class the harness recorded in the attempt file) is `kind`. */
+const countKind = (attempts, kind) => attempts.filter(a => a.kind === kind).length;
+
 /** The part of the explore section a row keeps: counts and names; the passes' attempts come from the pass files (`explore.passes` is the count of passes completed). */
 function exploreOf({ explore, attempts }) {
   const dev = known(explore.deviations);
   return {
     scoringMs: known(explore.scoringMs), scoringState: known(explore.scoringState), passRate: known(explore.passRate), deviations: dev === null ? null : { count: dev.count, paths: dev.paths ?? [] },
-    passes: attempts.map(p => ({ n: p.n, profile: p.profile, attempts: p.attempts.length, completed: p.attempts.filter(a => a.kind === 'completed').length })),
+    passes: attempts.map(p => ({ n: p.n, profile: p.profile, attempts: p.attempts.length, completed: countKind(p.attempts, 'completed'), environment: countKind(p.attempts, 'environment') })),
   };
 }
 

@@ -18,6 +18,7 @@ import { tokenModelsOf } from './cell-figures.mjs';
 import { linkProblem } from './reads.mjs';
 import { sessionsOf } from './extract-sessions.mjs';
 import { memoryByTask } from './extract-memory.mjs';
+import { passRunsOf } from './extract-pass-runs.mjs';
 import { V1_PATHS } from './extract-metrics.mjs';
 import { fingerprintsOf } from './reads.mjs';
 
@@ -96,7 +97,7 @@ function assemble({ found, head, series }) {
   return {
     schema: SCHEMA, v1Paths: V1_PATHS, head: head(readsOf({ series, entries, pilot })),
     series: seriesOf({ loaded, date, sessions, entries }), sessions: rows, pairs, flaggedSlots: flagged, spend: { ...spendOf({ ...loaded, flagged }), otherEntry: otherEntryOf(pilot.rows), cpcAllCostByRid: cpcAllCostByRid(sessions) }, pilot, amendments: amendmentsOf(text), tokenModels: models,
-    culture: blocks.culture, runSh: blocks.runSh, ...memoryOf({ rows, flagged, registered }), adjudication: { counts: adjudication.counts, revisedSha256: adjudication.revisedSha256, summarySha256: adjudication.summarySha256 },
+    culture: blocks.culture, runSh: blocks.runSh, passRuns: passRunsOf({ rows, flagged }), ...memoryOf({ rows, flagged, registered }), adjudication: { counts: adjudication.counts, revisedSha256: adjudication.revisedSha256, summarySha256: adjudication.summarySha256 },
     figures: figuresOfReadings({ sessions: sessions.map(s => ({ ...s, row: rows.find(r => r.rid === s.row.rid) })), adjudication, flagged, models }), identities: registered.identities, prediction: registered.prediction, controls: registered.controls, quotes,
   };
 }
