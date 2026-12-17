@@ -94,7 +94,9 @@ function writePairs({ series, specs }) {
 }
 
 export const G9_OBSERVED = 'ac304d against 14c363: {"costRatio":1.25,"wallRatio":1.1,"modelApiRatio":1.5,"activeMinusModelApiRatio":2,"heldoutPercentDiff":0,"heldoutDefectsDiff":0,"cpuPerMask":{"0-5":0.1}}';
-export const G19_OBSERVED = 'node: a ac304d: wall 7.1 min; spread wall 1.10x';
+/** The row G-19 as `pilot-g19.mjs` writes it: the A/A's stack and the recorded A/A's stack, each with its twins and its spread. */
+export const G19_OBSERVED = 'node: a ac304d: wall 7.1 min, $1.3708, output 31644 tokens, unattributed 7.3 %; b 14c363: wall 7.8 min, $1.3844, output 34070 tokens, unattributed 3.1 %; spread wall 1.10x, cost 1.01x, output 1.08x, unattributed 2.39x'
+  + ' | csharp: a 200deb: wall 6.8 min, $1.5039, output 34992 tokens, unattributed 0.2 %; b 989d1b: wall 9.0 min, $1.8313, output 44106 tokens, unattributed 0.2 %; spread wall 1.32x, cost 1.22x, output 1.26x, unattributed 1.32x';
 const GO_RULES = Object.freeze([{ id: 'G-1', verdict: 'holds' }, { id: 'G-9', verdict: 'recorded', observed: G9_OBSERVED }, { id: 'G-19', verdict: 'recorded', observed: G19_OBSERVED }]);
 
 /** The verdict file of the GO table and its immutable copy; the GO line and two hand lines go to the amendments text. -> `{ hex12, text }` of the copy. */

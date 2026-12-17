@@ -5,7 +5,7 @@
 //   3. web tasks: no stack cheaper on all three; C# higher on 04 and 06, cheaper on 08; contradicted when one stack is cheaper on all three, or a direction differs.
 //   4. overall: the median of the six ratios below 1 and C# higher in 2 of 6; judged only when all six ratios are defined (then contradicted by a median that is not below 1 or a count other than 2), else indeterminate.
 //   5. time (the per-task median wall of each stack's data attempts): C# shorter on each daemon task, and the web tasks mixed; contradicted when C# fails to be shorter on at least one daemon task, or one stack is shorter on all three web tasks.
-// "Higher" is a ratio above 1, "cheaper" or "shorter" one below 1; a ratio of exactly 1 is neither. A ratio that is not defined cannot contradict a direction; the observation says how many were defined. Pure.
+// "Higher" is a ratio above 1, "cheaper" or "shorter" one below 1; a ratio of exactly 1 is neither. A ratio that prints as 1.00 and is not exactly 1 is printed with the words of its direction beside it ("C# longer", "C# shorter", "C# higher", "C# cheaper"), from the unrounded value. A ratio that is not defined cannot contradict a direction; the observation says how many were defined. Pure.
 import { createHash } from 'node:crypto';
 import { KINDS } from './record-constants.mjs';
 import { DASH, SETS, ratio, setCaption, table } from './render-format.mjs';
@@ -15,11 +15,15 @@ const TASKS = Object.freeze([...KINDS.daemon, ...KINDS.web].toSorted());
 const WEB_DIRECTION = Object.freeze({ '04': 'higher', '06': 'higher', '08': 'lower' });
 const PREDICTED_HIGHER = 2;
 
-const outcomesOf = (fig, tasks, measure) => tasks.map(task => ({ task, ...fig.tasks[task].outcomes[measure] }));
+const outcomesOf = (fig, tasks, measure) => tasks.map(task => ({ task, measure, ...fig.tasks[task].outcomes[measure] }));
 const isDefined = o => o.case === 'defined';
 const higher = o => isDefined(o) && o.value > 1;
 const lower = o => isDefined(o) && o.value < 1;
-const shown = o => `${o.task} ${isDefined(o) ? ratio(o.value) : 'undefined'}`;
+/** The words for a ratio that prints as 1.00 and is not exactly one (the printed value would hide the direction a line is judged on): above one, below one, for the cost measure and for the wall. */
+const DIRECTION = Object.freeze({ cpc: ['C# higher', 'C# cheaper'], wallMs: ['C# longer', 'C# shorter'] });
+const roundsToOne = o => isDefined(o) && o.value !== 1 && ratio(o.value) === ratio(1);
+const directionNote = o => (roundsToOne(o) ? ` (${DIRECTION[o.measure][higher(o) ? 0 : 1]})` : '');
+const shown = o => `${o.task} ${isDefined(o) ? `${ratio(o.value)}${directionNote(o)}` : 'undefined'}`;
 const listOf = outs => outs.map(shown).join(', ');
 const definedCount = outs => outs.filter(isDefined).length;
 const countOf = (outs, test) => outs.filter(test).length;

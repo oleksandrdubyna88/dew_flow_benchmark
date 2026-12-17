@@ -10,9 +10,9 @@ const BASE = [
   { id: 'cpc', label: 'CPC', means: 'the cost of the data attempts per accepted attempt; the voids are not in it' },
   { id: 'cpcAll', label: 'CPC_all', means: 'the cost of every attempt, the voids included, per accepted attempt' },
   { id: 'successRate', label: 'success rate', means: 'accepted attempts over data attempts' },
-  { id: 'wallMs', label: 'wall', means: 'the median over the data attempts of the wall time' },
-  { id: 'modelApiMs', label: 'model_api', means: 'the median over the data attempts of the model API time' },
-  { id: 'activeMinusModelApiMs', label: 'active − model_api', means: 'the median over the data attempts of the active time less the model API time' },
+  { id: 'wallMs', label: 'wall', means: 'the median over the data attempts of the wall time, in seconds' },
+  { id: 'modelApiMs', label: 'model_api', means: 'the median over the data attempts of the model API time, in seconds' },
+  { id: 'activeMinusModelApiMs', label: 'active − model_api', means: 'the median over the data attempts of the active time less the model API time, in seconds' },
 ].map(Object.freeze);
 export const MEASURES = Object.freeze(BASE);
 export const MEASURE_IDS = Object.freeze(MEASURES.map(m => m.id));
