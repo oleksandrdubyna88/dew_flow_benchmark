@@ -78,7 +78,7 @@ test('Every_line_is_given_with_and_without_the_pairs_that_hold_an_unpaired_or_a_
     assert.equal(without.tasks['05'].outcomes.cpc.case, 'not-run');
     for (const id of Object.keys(all.overall)) assert.ok(without.overall[id].n === 6 && all.overall[id].n === 6, `${id} has both lines over the six tasks`);
   }
-  const rows = text.split('\n').filter(l => /^\| (CPC|CPC_all|success rate|tokens \([^)]*\)|wall|model_api|active − model_api) \|/.test(l));
+  const rows = text.split('\n').filter(l => /^\| (CPC|CPC_all|success rate|tokens \([^)]*\)|wall|model_api|active − model_api) \| (primary|revised) \| (all pairs|without the flagged pairs) \|/.test(l));
   assert.equal(rows.filter(l => l.includes('| without the flagged pairs |')).length, rows.filter(l => l.includes('| all pairs |')).length, 'every line is there with and without');
   assert.equal(rows.length, (MEASURES.length + 4) * 2 * 2 * 3, 'ten measures (the tokens of one model in four kinds), two readings, two sets, three summaries (six tasks and two kinds)');
 });
