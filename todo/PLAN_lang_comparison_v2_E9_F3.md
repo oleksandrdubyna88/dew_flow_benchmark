@@ -1492,6 +1492,28 @@ its limit, and no number stands outside a generated block.
 
 **Done when:** the report is on `main`, generated from the data alone, with T26's sentence and the claim's limit.
 
+**What happened (2026-12-17; the brief above is unchanged).** The Opus reading was run five times, each by a fresh
+judge on the report generated again from the series:
+- the first four readings each found gaps against the analysis contract, never a wrong figure once the rule was right:
+  - the secondary measures were not medians, and the tokens were summed;
+  - lines were not shown twice;
+  - the blinding limit was missing, and the A/A spend line held the C# A/A;
+  - the voids' cost views, the missing counts and the harness counts per task were missing;
+  - the known/original listing showed CPC only, section 13 and the culture table were shown once, and the pass re-runs
+    were not shown;
+- each round was fixed in the record tools, with the coai plan and code gates and red-green-red tests: #298, #299, #300
+  and the fourth fix;
+- the fifth reading (narrow brief: the fourth round's three fixes and any blocking finding) passed.
+
+**Follow-ups (todos, not merge stops):**
+1. A sentence that repeats the claim's limit beside the prediction verdicts that rest on ratios near one (fifth
+   reading's note).
+2. The pilot tools (`pilot-rows-own.mjs`) still write raw floats into a new GO table's row G-18; the render rounds them.
+3. The number of distinct cases excluded at step 1 per task has no session grain, so it is shown over all pairs only:
+   a recorded limit against C:499 (`research/module_lang_explore.md`).
+4. The declined items in `research/module_tests.md` stay declined: the date order of the dated lines and the spin column
+   label.
+
 ### (c) the Stage 2 decision line — PR 15
 
 The line stands in the parent, under *Stage 2: the dated decision*, dated the day the report was generated:
