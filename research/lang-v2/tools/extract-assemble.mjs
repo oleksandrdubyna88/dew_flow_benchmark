@@ -7,11 +7,12 @@ import { caseIdsOf, leakProblem, tidy } from './extract-clean.mjs';
 import { cultureBlocks } from './extract-culture.mjs';
 import { templateHashesOf } from './extract-facts.mjs';
 import { figuresOfReadings } from './extract-figures.mjs';
-import { amendmentsOf, pilotOf } from './extract-pilot.mjs';
+import { amendmentsOf, otherEntryOf, pilotOf } from './extract-pilot.mjs';
 import { quotesOf } from './extract-quotes.mjs';
 import { registeredOf } from './extract-registered.mjs';
 import { replayOf } from './extract-replay.mjs';
 import { DERIVED_DIR, SERIES_INPUTS, dataEntries, flaggedSlots, ledgerDate, loadSeriesOf, pairsOf, sessionPaths } from './extract-series.mjs';
+import { cpcAllCostByRid } from './extract-cost.mjs';
 import { spendOf } from './extract-spend.mjs';
 import { tokenModelsOf } from './cell-figures.mjs';
 import { linkProblem } from './reads.mjs';
@@ -94,7 +95,7 @@ function assemble({ found, head, series }) {
   const models = tokenModelsOf(sessions);
   return {
     schema: SCHEMA, v1Paths: V1_PATHS, head: head(readsOf({ series, entries, pilot })),
-    series: seriesOf({ loaded, date, sessions, entries }), sessions: rows, pairs, flaggedSlots: flagged, spend: spendOf({ ...loaded, flagged }), pilot, amendments: amendmentsOf(text), tokenModels: models,
+    series: seriesOf({ loaded, date, sessions, entries }), sessions: rows, pairs, flaggedSlots: flagged, spend: { ...spendOf({ ...loaded, flagged }), otherEntry: otherEntryOf(pilot.rows), cpcAllCostByRid: cpcAllCostByRid(sessions) }, pilot, amendments: amendmentsOf(text), tokenModels: models,
     culture: blocks.culture, runSh: blocks.runSh, ...memoryOf({ rows, flagged, registered }), adjudication: { counts: adjudication.counts, revisedSha256: adjudication.revisedSha256, summarySha256: adjudication.summarySha256 },
     figures: figuresOfReadings({ sessions: sessions.map(s => ({ ...s, row: rows.find(r => r.rid === s.row.rid) })), adjudication, flagged, models }), identities: registered.identities, prediction: registered.prediction, controls: registered.controls, quotes,
   };

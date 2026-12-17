@@ -1,6 +1,7 @@
 // The record blocks that show a set of figures twice or a count of sessions (F3.S3, fix/lang-v2-report-figures-contract): the memory causes over all the pairs and without the flagged pairs with the evidence threshold of D56 (the pre-registration's section 10, lines 495-499),
 // the spend lines with the sessions each holds (section 6, and an `other` line only when a session is on it) and the voids replayed with the current scan (the parent plan: every void is replayed and the record says which were the scan's). Every cell is from the data file. Pure.
 import { COUNT_KEYS } from './record-constants.mjs';
+import { costBasis } from './render-cost-basis.mjs';
 import { DASH, STACK_LABEL, SETS, noun, setCaption, table, usd } from './render-format.mjs';
 
 /** The memory causes per task, stack and arm, and the two flags (counts over the completed passes; a cell with no completed pass shows a dash, never a zero). */
@@ -20,14 +21,26 @@ export function memory(data) {
   return `${tables}\n\n${thresholdSentence(data.memoryEvidence)}`;
 }
 
-/** What the `other` line holds, from its sessions: the recorded A/A of the other stack when every one is such a twin, else sessions that no registered line names. */
-const otherWords = ({ sessions, recordedTwins }) => (sessions.every(rid => recordedTwins.includes(rid)) ? 'the recorded A/A of the other stack' : 'sessions no registered line names');
+/** The count of the registered lines, in words (the report types no number). */
+const NUMBER_WORDS = Object.freeze(['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine']);
 
-/** The sentence over the table: the registered lines, and, only when a session is on the `other` line, that line and what it holds. */
+/** What the `other` line holds, from its sessions: the recorded A/A of the other stack, under the plan entry the data records for it, when every one is such a twin; else sessions that no registered line names. */
+function otherWords({ sessions, recordedTwins, entry }) {
+  if (!sessions.every(rid => recordedTwins.includes(rid))) return 'sessions no registered line names';
+  return `${entry === null ? '' : `under plan entry ${entry} `}for the recorded A/A of the other stack`;
+}
+
+/** The `other` line's own words: `an \`other\` line` and what it holds, with `for` before a description that does not start with it. */
+const otherClause = ({ sessions, recordedTwins, entry }) => {
+  const words = otherWords({ sessions, recordedTwins, entry });
+  return `an \`other\` line ${words.startsWith('sessions') ? `for ${words}` : words}`;
+};
+
+/** The sentence over the table: the contract's spend lines, and, only when a session is on the `other` line, that line and what it holds. */
 function spendSentence({ names, data }) {
-  const { sessions, recordedTwins } = data.spend;
-  const registered = `The spend is shown on ${names.length} lines: ${names.join(', ')}`;
-  return sessions.other.length === 0 ? `${registered}.` : `${registered}, and an \`other\` line for ${otherWords({ sessions: sessions.other, recordedTwins })}, so that the lines add up to the ledger.`;
+  const { sessions, recordedTwins, otherEntry } = data.spend;
+  const registered = `The spend is shown on the contract's ${NUMBER_WORDS[names.length] ?? names.length} spend lines: ${names.join(', ')}`;
+  return sessions.other.length === 0 ? `${registered}.` : `${registered}, and ${otherClause({ sessions: sessions.other, recordedTwins, entry: otherEntry })}, so that the lines add up to the ledger.`;
 }
 
 /** The registered spend lines, the sessions each holds, the spend and the spend without the flagged pairs, an `other` line only when a session is on it, and what the ledger holds. */
@@ -37,7 +50,7 @@ export function spend(data) {
   const rows = names.map(name => [name, sessions[name].length, usd(lines[name], 4), usd(without.lines[name], 4)]);
   const other = sessions.other.length === 0 ? [] : [['other', sessions.other.length, usd(data.spend.other, 4), usd(without.other, 4)]];
   const tail = [['ledger total', DASH, usd(data.spend.ledgerTotal, 4), usd(without.ledgerTotal, 4)]];
-  return `${spendSentence({ names, data })}\n\n${table(['Line', 'Sessions', 'Spend', 'Spend without the flagged pairs'], [...rows, ...other, ...tail])}`;
+  return `${spendSentence({ names, data })}\n\n${table(['Line', 'Sessions', 'Spend', 'Spend without the flagged pairs'], [...rows, ...other, ...tail])}\n\n${costBasis(data)}`;
 }
 
 /** What the scan did with the voids: all read again, or some with no stream not replayed (their hits are not known, which is not zero). */

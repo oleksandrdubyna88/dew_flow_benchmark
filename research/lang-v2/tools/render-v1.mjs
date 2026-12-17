@@ -42,24 +42,33 @@ export function coverageProblem(columns, paths) {
 
 const GROUPS = Object.freeze({ run: 'The run', cost: 'The cost views and the cost checks', time: 'The times', quality: 'The quality', host: 'The host' });
 
-/** The table of one group: a row for each data session, a column for each metric of the group. */
+/** The sessions a group lists: every attempt for the cost views and checks (C:56-58, C:85: a void's cost is in `CPC_all` and every attempt appears in the report), the data sessions alone for the other groups. */
+const listedIn = ({ data, group }) => (group === 'cost' ? data.sessions : data.sessions.filter(s => s.data));
+
+/** The session's name in a table: a void carries the word, because it is outside every measure but `CPC_all`. */
+const nameOf = s => (s.data ? s.rid : `${s.rid} (void)`);
+
+/** A cell of a void whose value is not known: the dash and the word `missing`, never a zero. A data session's unknown stays a dash. */
+const voidCell = ({ s, text }) => (!s.data && text === DASH ? `${DASH} (missing)` : text);
+
+/** The table of one group: a row for each listed session, a column for each metric of the group. */
 function groupTable({ data, group }) {
   const columns = V1_COLUMNS.filter(c => c.group === group);
-  const rows = data.sessions.filter(s => s.data).map(s => [s.rid, ...columns.map(c => c.cell(c.get(s)))]);
+  const rows = listedIn({ data, group }).map(s => [nameOf(s), ...columns.map(c => voidCell({ s, text: c.cell(c.get(s)) }))]);
   return table(['Session', ...columns.map(c => c.label)], rows);
 }
 
-/** The v1 metrics of every data session, in five tables. */
+/** The v1 metrics of every data session, in five tables (the cost views of the voids too). */
 export function v1Metrics(data) {
   const bad = coverageProblem(V1_COLUMNS, data.v1Paths);
   if (bad !== null) throw new Error(bad);
   return Object.entries(GROUPS).map(([group, title]) => `**${title}**\n\n${groupTable({ data, group })}`).join('\n\n');
 }
 
-/** The five cost checks of every data session (cost check T1 to cost check T5): `p` pass, `B` breach, `u` unchecked, `—` not run. */
+/** The five cost checks of every attempt, the voids marked (cost check T1 to cost check T5): `p` pass, `B` breach, `u` unchecked, `—` not run. */
 export function costChecks(data) {
   const columns = V1_COLUMNS.filter(c => c.path.startsWith('cost.checks.'));
   const mark = status => ({ pass: 'p', breach: 'B', unchecked: 'u' }[status] ?? DASH);
-  const rows = data.sessions.filter(s => s.data).map(s => [s.rid, ...columns.map(c => mark(c.get(s)?.status))]);
+  const rows = data.sessions.map(s => [nameOf(s), ...columns.map(c => voidCell({ s, text: mark(c.get(s)?.status) }))]);
   return table(['Session', ...columns.map(c => c.label)], rows);
 }

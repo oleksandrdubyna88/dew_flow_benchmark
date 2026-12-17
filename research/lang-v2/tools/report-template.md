@@ -22,7 +22,7 @@ The limit of the claim stands beside every ratio below. It is the sentence of th
 
 ## 3. The pilot and the dated lines
 
-The pilot's table is the immutable copy that the GO line names.
+The pilot's table is the immutable copy that the GO line names. When the verdict of a row rests on a dated plan entry, a later reading than the registered text's, the GO line lists the row with its entry, and the row's own words say what the registered text alone says.
 
 {{block:pilot}}
 
@@ -46,11 +46,9 @@ Each numbered line of the prediction is shown beside its observation, for the pr
 
 ## 5. The figures per task
 
-The limit of the claim, the sentence of threat T3, stands here beside the ratios:
+The limit of the claim, the sentence of threat T3, stands beside the ratios of every measure below, as the twin spread does.
 
-{{quote:threat:T3}}
-
-Cost per correct solution is the summed cost of all data attempts of a stack over its accepted attempts. The success rate is the accepted attempts over the data attempts. Wall, model_api, active − model_api and each token measure are the median of the measure over the stack's data attempts of the task; the tokens are taken for each model and kind as the record holds them, each one a measure of its own, and no sum over models or kinds is a measure. An attempt whose value of a measure is not known is left out of it and counted: the count is printed beside the value as missing, and an unknown is never read as a zero. A void attempt enters only CPC_all. Both readings stand side by side: the primary reading takes `accepted` from the ten passes, the revised reading from the adjudication. For CPC and CPC_all, a task where one stack has no correct solution reads as undefined, with the attempts and the spend, and never as a bound. For every other measure the ratio is undefined when either stack has no known value of it, or when the TS value is zero. Every table is shown twice: over all the pairs and without the pairs that hold an unpaired session or a session that ran under foreign load.
+Cost per correct solution is the summed cost of all data attempts of a stack over its accepted attempts. The success rate is the accepted attempts over the data attempts. Wall, model_api, active − model_api and each token measure are the median of the measure over the stack's data attempts of the task; the tokens are taken for each model and kind as the record holds them, each one a measure of its own, and no sum over models or kinds is a measure. An attempt whose value of a measure is not known is left out of it and counted: the count is printed beside every value of wall, model_api, active − model_api and each token measure as missing, a count of none included, and the wall ratios of the prediction carry the count of each stack; an unknown is never read as a zero. The cost per correct solution and the success rate have no unknown under the registered rules, because a cost and a verdict are known for every scored attempt, so they print a count only if one is not. A void attempt enters only CPC_all. Both readings stand side by side: the primary reading takes `accepted` from the ten passes, the revised reading from the adjudication. For CPC and CPC_all, a task where one stack has no correct solution reads as undefined, with the attempts and the spend, and never as a bound. For every other measure the ratio is undefined when either stack has no known value of it, or when the TS value is zero. Every table is shown twice: over all the pairs and without the pairs that hold an unpaired session or a session that ran under foreign load. A ratio that prints as one and is not exactly one carries the words of its direction beside it in every ratio table, as higher or cheaper for the costs, longer or shorter for the times, more or fewer for the tokens, from the unrounded values of the two stacks; a ratio of exactly one carries none.
 
 {{block:per-task}}
 
@@ -66,7 +64,7 @@ The limit of the claim, the sentence of threat T3, stands here beside the ratios
 
 {{quote:threat:T3}}
 
-Each line gives the median, the geometric mean and the count of tasks where C# is higher, over the defined ratios only, with its denominator in the form median over k of n tasks and its line of undefined tasks. A line is given for all pairs and for the pairs without those that hold an unpaired session or a session that ran under foreign load. The summaries are descriptive; they are not a sample.
+Each line gives the median, the geometric mean and the count of tasks where C# is higher, over the defined ratios only, with its denominator in the form median over k of n tasks and its line of undefined tasks. A line is given for all pairs and for the pairs without those that hold an unpaired session or a session that ran under foreign load. The median and the geometric mean that print as one and are not exactly one carry the words of their direction too. The summaries are descriptive; they are not a sample.
 
 {{block:overall}}
 
@@ -81,6 +79,8 @@ The known tasks may be familiar to the model. The two groups are listed apart an
 {{block:known-original}}
 
 ## 9. Every metric of the earlier benchmark
+
+The tables of the run, the times, the quality and the host list the data attempts. The table of the cost views and the table of the cost checks list every attempt, and a void is marked as such: it is outside every measure but CPC_all, and every attempt appears in the report.
 
 {{block:v1-metrics}}
 
@@ -97,6 +97,8 @@ The five cost checks of the cost views, one column each (cost check T1 to cost c
 ## 11. Every attempt, the quiet flags and the spend
 
 {{block:attempts}}
+
+Each flag of a pair is shown with the session that carries it, so a flag that both sessions carry is shown for both; a flag that only the pair's record holds says so.
 
 {{block:quiet}}
 

@@ -109,7 +109,8 @@ test('The_figures_over_the_tasks_carry_the_token_measures_of_the_models_and_no_s
 /** The figures of one reading, from per-task ratios by hand: `cpc` and `wall` map a task to a ratio (null: undefined). */
 function figures({ cpc, wall }) {
   const kinds = { daemon: ['05', '07', '10'], web: ['04', '06', '08'] };
-  const outcomeOf = ratio => (ratio === null ? { case: 'ts-none', value: null } : { case: 'defined', value: ratio });
+  const sidesOf = ratio => ({ csharp: { missing: 0, value: ratio }, node: { missing: 0, value: 1 } });
+  const outcomeOf = ratio => (ratio === null ? { case: 'ts-none', value: null, ...sidesOf(null) } : { case: 'defined', value: ratio, ...sidesOf(ratio) });
   const tasks = Object.fromEntries(Object.values(kinds).flat().map(t => [t, { outcomes: { cpc: outcomeOf(cpc[t]), wallMs: outcomeOf(wall[t]) } }]));
   const summary = (list, measure) => summarise(list.map(t => ({ ...tasks[t].outcomes[measure], task: t })));
   const perKind = Object.fromEntries(Object.entries(kinds).map(([k, list]) => [k, { cpc: summary(list, 'cpc'), wallMs: summary(list, 'wallMs') }]));
@@ -171,10 +172,10 @@ test('A_value_with_a_missing_count_prints_it_beside_the_value_and_a_dash_carries
   const { stackCell } = await import('../render-format.mjs');
   const base = { ran: true, attempts: 3, dataAttempts: 3, accepted: 1, spendUsd: 3 };
   assert.equal(stackCell({ cell: { ...base, figures: { wallMs: { value: 6000, missing: 1, censored: false } } }, measure: 'wallMs' }), '6.0 (missing 1)');
-  assert.equal(stackCell({ cell: { ...base, figures: { wallMs: { value: 6000, missing: 0, censored: false } } }, measure: 'wallMs' }), '6.0', 'nothing is missing: no note');
+  assert.equal(stackCell({ cell: { ...base, figures: { wallMs: { value: 6000, missing: 0, censored: false } } }, measure: 'wallMs' }), '6.0 (missing 0)', 'nothing is missing: the count is still printed, as none');
   const dash = stackCell({ cell: { ...base, accepted: 0, figures: { wallMs: { value: null, missing: 3, unknownWhy: 'no data attempt has a known value' } } }, measure: 'wallMs' });
   assert.equal(dash, '— (no data attempt has a known value; missing 3)', 'a stack with no correct solution still shows its median wall');
-  assert.equal(stackCell({ cell: { ...base, figures: { 'tokens:M:input': { value: 20, missing: 0, censored: false } } }, measure: 'tokens:M:input' }), '20', 'a token measure of a model and kind is shown whole');
+  assert.equal(stackCell({ cell: { ...base, figures: { 'tokens:M:input': { value: 20, missing: 0, censored: false } } }, measure: 'tokens:M:input' }), '20 (missing 0)', 'a token measure of a model and kind is shown whole, with its count');
 });
 
 // ---- the models of the tokens: one source (findings 2 and 15 of the code gate) -----------------------------------------------------------------------------------------------------------------------

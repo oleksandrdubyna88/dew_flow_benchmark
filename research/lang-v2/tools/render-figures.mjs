@@ -3,6 +3,7 @@
 // beside the ratios as a reference. Every cell is from the data file. Pure.
 import { KNOWN_TASKS, ORIGINAL_TASKS, STACK_IDS, measuresOf } from './record-constants.mjs';
 import { STACK_LABEL, SETS, ratioCell, setCaption, stackCell, summaryCells, summaryOver, table, undefinedLine } from './render-format.mjs';
+import { costBasis } from './render-cost-basis.mjs';
 import { twinReference, twinSummary } from './render-twin.mjs';
 
 const TASKS = Object.freeze([...KNOWN_TASKS, ...ORIGINAL_TASKS].toSorted());
@@ -17,14 +18,20 @@ function measureTable({ data, measure, set }) {
   const head = ['Task', 'Kind', 'C# (primary)', 'TS (primary)', 'C#/TS (primary)', 'C# (revised)', 'TS (revised)', 'C#/TS (revised)'];
   const rows = TASKS.map(task => {
     const [p, r] = [taskOf({ data, reading: 'primary', set, task }), taskOf({ data, reading: 'revised', set, task })];
-    const cells = t => [stackCell({ cell: t.cells.csharp, measure }), stackCell({ cell: t.cells.node, measure }), ratioCell(t.outcomes[measure])];
+    const cells = t => [stackCell({ cell: t.cells.csharp, measure }), stackCell({ cell: t.cells.node, measure }), ratioCell({ outcome: t.outcomes[measure], measure })];
     return [task, kindOf(data, task), ...cells(p), ...cells(r)];
   });
   return table(head, rows);
 }
 
+/** The sentence of the cost basis, in its own paragraph, under `CPC_all` alone (the measure that adds the voids' cost). */
+const costBasisOf = ({ data, measure }) => (measure === 'cpcAll' ? `\n\n${costBasis(data)}` : '');
+
+/** The limit of the claim, the sentence of threat T3, as a quotation: it stands beside the ratios of every measure, as the twin spread does. */
+const limitOf = data => `> ${data.quotes.threats.T3.sentence}`;
+
 /** The per-task blocks: a heading, the twin spread as a reference and a table for each set, for each measure. */
-export const perTask = data => measuresOf(data.tokenModels).map(m => `**${m.label}** (${m.means}; the ratio is C# over TS)\n\n${twinReference(data, m.id)}\n\n${perSet({ data, make: set => measureTable({ data, measure: m.id, set }) })}`).join('\n\n');
+export const perTask = data => measuresOf(data.tokenModels).map(m => `**${m.label}** (${m.means}; the ratio is C# over TS)\n\n${twinReference(data, m.id)}\n\n${limitOf(data)}${costBasisOf({ data, measure: m.id })}\n\n${perSet({ data, make: set => measureTable({ data, measure: m.id, set }) })}`).join('\n\n');
 
 /** The deviations of the data sessions of a stack in a task, over the pairs of a set. */
 const ownData = ({ s, task, stack }) => s.task === task && s.stack === stack && s.data;
@@ -50,7 +57,7 @@ function summaryRows({ data, measure }) {
   return READINGS.flatMap(([reading, rname]) => SETS.flatMap(([set, sname]) => {
     const fig = data.figures[reading][set];
     const lines = [['six tasks', fig.overall[measure.id]], ...Object.entries(fig.perKind).map(([kind, m]) => [`${kind} tasks`, m[measure.id]])];
-    return lines.map(([name, s]) => [measure.label, rname, sname, `${name}: ${summaryOver(s)}`, ...summaryCells(s), undefinedLine(s)]);
+    return lines.map(([name, s]) => [measure.label, rname, sname, `${name}: ${summaryOver(s)}`, ...summaryCells({ s, measure: measure.id }), undefinedLine(s)]);
   }));
 }
 
@@ -62,7 +69,8 @@ export function overall(data) {
 
 /** The known and the original tasks as two listings of the per-task ratio of CPC under both readings, over one set; no line sums either group. */
 function listingsOf({ data, set }) {
-  const listing = (title, tasks) => `**${title}**\n\n${table(['Task', 'Kind', 'CPC C#/TS (primary)', 'CPC C#/TS (revised)'], tasks.map(task => [task, kindOf(data, task), ratioCell(taskOf({ data, reading: 'primary', set, task }).outcomes.cpc), ratioCell(taskOf({ data, reading: 'revised', set, task }).outcomes.cpc)]))}`;
+  const cpcCell = ({ reading, task }) => ratioCell({ outcome: taskOf({ data, reading, set, task }).outcomes.cpc, measure: 'cpc' });
+  const listing = (title, tasks) => `**${title}**\n\n${table(['Task', 'Kind', 'CPC C#/TS (primary)', 'CPC C#/TS (revised)'], tasks.map(task => [task, kindOf(data, task), cpcCell({ reading: 'primary', task }), cpcCell({ reading: 'revised', task })]))}`;
   return [listing('Known tasks (the model may know them)', KNOWN_TASKS), listing('Original tasks', ORIGINAL_TASKS)].join('\n\n');
 }
 
