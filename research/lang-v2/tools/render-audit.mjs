@@ -29,18 +29,29 @@ export function spend(data) {
   return `The spend is shown on ${names.length} lines: ${names.join(', ')}.\n\n${table(['Line', 'Sessions', 'Spend', 'Spend without the flagged pairs'], [...rows, ...tail])}`;
 }
 
+/** What the scan did with the voids: all read again, or some with no stream not replayed (their hits are not known, which is not zero). */
+function scanSentence(voids) {
+  const missed = voids.filter(v => !v.replayed).length;
+  if (missed === 0) return 'The scan read each of them again, and the table gives its hits now.';
+  return `The scan read ${voids.length - missed} of them again; ${missed} had no stream and was not replayed, so its hits are not known.`;
+}
+
 /** The sentence that says what the run-map holds of voids: none; some, none of them recorded `void: contaminated`; or some of them recorded so. */
 function voidSentence(voids) {
   const contaminated = voids.filter(v => v.contaminated).length;
   if (voids.length === 0) return 'The run-map holds no void, so there is no void to replay.';
-  if (contaminated === 0) return `The run-map holds ${noun(voids.length, 'void')}; none of them is \`void: contaminated\`. The scan read each of them again, and the table gives its hits now.`;
-  return `${contaminated} of the ${noun(voids.length, 'void')} the run-map holds ${contaminated === 1 ? 'is' : 'are'} \`void: contaminated\`. The scan read each of them again, and the table gives its hits now.`;
+  if (contaminated === 0) return `The run-map holds ${noun(voids.length, 'void')}; none of them is \`void: contaminated\`. ${scanSentence(voids)}`;
+  return `${contaminated} of the ${noun(voids.length, 'void')} the run-map holds ${contaminated === 1 ? 'is' : 'are'} \`void: contaminated\`. ${scanSentence(voids)}`;
 }
+
+/** The hits of a void now; a void with no stream was not replayed, and its hits are not known. */
+const hitsOf = v => (v.replayed ? [v.high, v.low] : ['not replayed (no stream)', DASH]);
+const voidRow = v => [v.rid, STACK_LABEL[v.stack], v.recordedClass, v.contaminated ? 'yes' : 'no', ...hitsOf(v)];
 
 /** The voids replayed with the current scan, and the sessions with a high hit that the run-map did not record as a void (the scan's own finds). */
 export function replay(data) {
   const r = data.replay;
-  const rows = r.voids.map(v => [v.rid, STACK_LABEL[v.stack], v.recordedClass, v.contaminated ? 'yes' : 'no', v.high, v.low]);
+  const rows = r.voids.map(voidRow);
   const found = r.foundByTheScan.length === 0 ? 'The scan finds no other session with a high hit.' : `The scan alone finds a high hit in: ${r.foundByTheScan.map(f => f.rid).join(', ')}.`;
   const scan = Object.entries(r.scan).map(([f, h]) => `${f} ${h}`).join(', ');
   const listing = rows.length === 0 ? '' : `${table(['Session', 'Stack', 'Recorded class', 'Recorded as contaminated', 'High hits now', 'Low hits now'], rows)}\n\n`;

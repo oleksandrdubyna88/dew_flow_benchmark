@@ -1,8 +1,12 @@
 // The figures as the registered analysis contract says (fix/lang-v2-report-figures-contract; plan G2 and G5; items 1, 2, 5, 10, 11 and the per-measure undefined cases of C:159-163). Pure: rows are values, no series, no file. Every expected number is a constant worked out by hand in
 // the test, never computed by the code under test. New modules are loaded inside the test, so a module that does not exist is a failing test and not a failing file.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { createHash } from 'node:crypto';
 import { test } from 'node:test';
 import { cellFigures } from '../cell-figures.mjs';
+import { figuresOfReadings } from '../extract-figures.mjs';
 import { figuresOf } from '../record-figures.mjs';
 import { ratioOutcome, summarise } from '../summary.mjs';
 
@@ -171,4 +175,59 @@ test('A_value_with_a_missing_count_prints_it_beside_the_value_and_a_dash_carries
   const dash = stackCell({ cell: { ...base, accepted: 0, figures: { wallMs: { value: null, missing: 3, unknownWhy: 'no data attempt has a known value' } } }, measure: 'wallMs' });
   assert.equal(dash, '— (no data attempt has a known value; missing 3)', 'a stack with no correct solution still shows its median wall');
   assert.equal(stackCell({ cell: { ...base, figures: { 'tokens:M:input': { value: 20, missing: 0, censored: false } } }, measure: 'tokens:M:input' }), '20', 'a token measure of a model and kind is shown whole');
+});
+
+// ---- the models of the tokens: one source (findings 2 and 15 of the code gate) -----------------------------------------------------------------------------------------------------------------------
+
+test('The_models_of_the_token_measures_are_derived_from_the_rows_when_figuresOf_is_not_given_them', () => {
+  const rows = ['csharp', 'node'].map(stack => row({ stack, accepted: true }));
+  const derived = figuresOf({ rows, tasks: ['04'], kinds: { x: ['04'] }, acceptedOf }).overall;
+  assert.ok('tokens:M:input' in derived && 'tokens:M:cacheWrite' in derived, 'the rows hold model M, so its four kinds are measures: no silent empty list');
+  const none = figuresOf({ rows, tasks: ['04'], kinds: { x: ['04'] }, acceptedOf, models: [] }).overall;
+  assert.equal(Object.keys(none).some(k => k.startsWith('tokens:')), false, 'a caller that passes none gets none, on purpose');
+});
+
+test('The_extraction_gives_the_one_list_of_models_to_every_reading_and_set', () => {
+  const sessions = ['csharp', 'node'].map(stack => { const r = row({ stack, accepted: true }); return { entry: r.entry, record: r.record, row: { rid: r.entry.rid, data: true, verdict: 'accepted', accepted: true } }; });
+  const made = figuresOfReadings({ sessions, adjudication: { byRid: {} }, flagged: [], models: ['X'] });
+  for (const reading of ['primary', 'revised']) for (const set of ['all', 'withoutFlagged']) {
+    const keys = Object.keys(made[reading][set].overall);
+    assert.ok(keys.includes('tokens:X:input') && !keys.some(k => k.startsWith('tokens:M:')), `${reading}/${set}: the models are the list the caller computed once (X), not a second list read from the rows (M)`);
+  }
+});
+
+// ---- the prediction line 4 is judged only over six defined ratios, and the rules are bound to the registered text (findings 11 and 9) -----------------------------------------------------------------
+
+const judgeFull = async ({ cpc, wall }) => (await import('../render-prediction.mjs')).judgeLines(figures({ cpc: byTask(cpc), wall: byTask(wall) }));
+
+test('The_overall_line_is_indeterminate_when_a_ratio_is_undefined_and_judged_when_all_six_are_defined', async () => {
+  const some = await judgeFull({ cpc: R([null, 1.5, 1.6], [1.2, 1.3, 1.4]), wall: GOOD_WALL });
+  assert.deepEqual([some[3].indeterminate, some[3].contradicted], [true, false], 'five ratios, all above 1: the median is not judged because one ratio is undefined');
+  assert.match(some[3].observation, /not judged, 1 of the six ratios are undefined/);
+  const all = await judgeFull({ cpc: R([0.5, 0.6, 0.7], [1.2, 1.3, 0.8]), wall: GOOD_WALL });
+  assert.deepEqual([all[3].indeterminate, all[3].contradicted], [false, false], 'six defined ratios, median 0.75, C# higher in 2: judged, and holds');
+  const bad = await judgeFull({ cpc: R([1.2, 1.3, 1.4], [1.5, 0.5, 0.6]), wall: GOOD_WALL });
+  assert.deepEqual([bad[3].indeterminate, bad[3].contradicted], [false, true], 'six defined ratios, median 1.25: judged, and contradicted');
+});
+
+const PREDICTION_FILE = path.resolve(import.meta.dirname, '../../../../spikes/lang-explore/inputs/prereg/prediction.md');
+const shaOf = lines => createHash('sha256').update(lines.join('\n')).digest('hex');
+
+test('The_prediction_rules_accept_the_registered_text_and_refuse_any_other_text_and_a_text_that_changed_after_the_extraction', async () => {
+  const { predictionProblem, PREDICTION_SHA256 } = await import('../render-prediction.mjs');
+  const text = readFileSync(PREDICTION_FILE, 'utf8');
+  assert.equal(shaOf(text.split('\n')), PREDICTION_SHA256, 'the sha256 the rules implement is the registered file\'s');
+  assert.equal(predictionProblem({ lines: text.split('\n'), sha256: PREDICTION_SHA256 }), null);
+  const other = text.replace('below 1', 'below 2').split('\n');
+  assert.match(predictionProblem({ lines: other, sha256: shaOf(other) }), /is not the text the five prediction rules of render-prediction\.mjs implement/, 'another text, recorded consistently: refused, not judged by rules written for the old one');
+  assert.match(predictionProblem({ lines: other, sha256: PREDICTION_SHA256 }), /was changed after the extraction/, 'a text that does not hash to what the data file recorded');
+  const short = text.split('\n').filter(l => !/^5\. /.test(l));
+  assert.match(predictionProblem({ lines: short, sha256: shaOf(short) }), /no line numbered 5/);
+});
+
+test('The_numbered_lines_of_the_registered_text_join_their_indented_continuations_and_ignore_the_rest', async () => {
+  const { numberedLinesOf } = await import('../render-prediction.mjs');
+  const lines = ['A heading', '1. first', '   goes on', '', 'prose', '2. second', '10. tenth'];
+  assert.deepEqual(numberedLinesOf(lines), { 1: 'first goes on', 2: 'second', 10: 'tenth' }, 'a fold over the lines: no state is shared between two calls');
+  assert.deepEqual(numberedLinesOf(lines), numberedLinesOf(lines));
 });

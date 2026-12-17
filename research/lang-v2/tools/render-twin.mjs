@@ -7,13 +7,15 @@ const PREFIX = 'Twin spread, a reference (n = 1, never a threshold)';
 const RATIOS = Object.freeze({
   cpc: ['cost ratio', 'costRatio'], cpcAll: ['cost ratio', 'costRatio'], wallMs: ['wall ratio', 'wallRatio'], modelApiMs: ['model_api ratio', 'modelApiRatio'], activeMinusModelApiMs: ['active − model_api ratio', 'activeMinusModelApiRatio'],
 });
-const heldoutOf = ({ ratios, pair }) => `G-9 held-out difference ${ratios.heldoutPercentDiff} percent, ${ratios.heldoutDefectsDiff} defects (${pair})`;
+/** The twins' names in brackets, or nothing when the row names none (a row that holds the ratios as an object). */
+const pairText = pair => (pair === '' ? '' : ` (${pair})`);
+const heldoutOf = ({ ratios, pair }) => `G-9 held-out difference ${ratios.heldoutPercentDiff} percent, ${ratios.heldoutDefectsDiff} defects${pairText(pair)}`;
 
 /** The reference line under the ratios of one measure: the G-9 ratio of that measure, the held-out difference for the success rate, and for a measure G-9 holds no ratio of (the tokens) the words that say so, with G-19's spread when it was run. */
 export function twinReference(data, measure) {
   const { g9, g19 } = data.pilot.twinSpread;
   const named = RATIOS[measure];
-  if (named !== undefined) return `${PREFIX}: G-9 ${named[0]} ${ratio(g9.ratios[named[1]])} (${g9.pair}).`;
+  if (named !== undefined) return `${PREFIX}: G-9 ${named[0]} ${ratio(g9.ratios[named[1]])}${pairText(g9.pair)}.`;
   if (measure === 'successRate') return `${PREFIX}: ${heldoutOf(g9)}.`;
   return `${PREFIX}: G-9 holds no ratio of the tokens${g19 === null ? '' : `; G-19: ${g19}`}.`;
 }

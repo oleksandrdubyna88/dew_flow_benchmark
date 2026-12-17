@@ -1,6 +1,7 @@
 // The report against the registered analysis contract C (F3.S3, fix/lang-v2-report-figures-contract; items 3 to 14 and plan findings G1, G3): the extraction and the render over a fixture series, with the values worked out by hand in each test. The fixture is the one
 // home of the series files (`fixture-record.mjs`); no private file, no case id of a real task. The figures of the measures (items 1, 2, 11, F-A, G2) are in `figures-contract.test.mjs`.
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
@@ -102,16 +103,32 @@ test('The_limit_of_the_claim_T3_stands_in_every_section_that_holds_a_ratio', asy
   for (const n of [4, 5, 7, 8]) assert.ok(sectionOf(text, n).includes(`\n${quoted[1]}\n`), `section ${n} repeats the sentence of threat T3 itself beside its ratios`);
 });
 
-test('Each_line_of_the_prediction_is_beside_its_observation_and_a_contradicted_line_says_so', async () => {
+const predictionRows = section => rowsOf(section, '[1-5]').map(l => l.split(' | ').map(c => c.replace(/^\| | \|$/g, '')));
+
+test('Each_line_of_the_prediction_is_beside_its_observation_for_both_readings_and_both_sets_and_a_contradicted_line_says_so', async () => {
   const { text } = await spendFixture();
-  const rows = rowsOf(sectionOf(text, 4), '[1-5]').map(l => l.split(' | ').map(c => c.replace(/^\| | \|$/g, '')));
+  const [all, without] = sectionOf(text, 4).split('*Without the flagged pairs');
+  assert.ok(without !== undefined && all.includes('*All pairs*'), 'a table over all pairs and one without the flagged pairs');
+  const rows = predictionRows(all);
   assert.equal(rows.length, 10, 'five lines, two readings');
-  const verdicts = reading => rows.filter(r => r[2] === reading).map(r => r[4]);
+  const verdicts = (list, reading) => list.filter(r => r[2] === reading).map(r => r[4]);
   const expected = ['not contradicted', 'contradicted', 'contradicted', 'contradicted', 'contradicted'];
-  assert.deepEqual(verdicts('primary'), expected, 'every CPC ratio is 2 (C# 2 usd, TS 1 usd), so C# is higher everywhere: lines 2, 3 and 4 fail; every wall ratio is 1, so line 5 fails; all six ratios are defined, so line 1 holds');
-  assert.deepEqual(verdicts('revised'), expected);
+  assert.deepEqual(verdicts(rows, 'primary'), expected, 'every CPC ratio is 2 (C# 2 usd, TS 1 usd), so C# is higher everywhere: lines 2, 3 and 4 fail; every wall ratio is 1, so line 5 fails; all six ratios are defined, so line 1 holds');
+  assert.deepEqual(verdicts(rows, 'revised'), expected);
   assert.match(rows[2][3], /^CPC ratios C#\/TS 05 2\.00, 07 2\.00, 10 2\.00; C# higher in 3 of 3 defined; median 2\.00$/);
   assert.match(sectionOf(text, 4), /fails to be shorter on at least one of the daemon tasks/, 'the template states how line 5 is read');
+  const cut = predictionRows(without);
+  assert.equal(cut.length, 10, 'the same five lines, two readings, without slots 2 and 6');
+  assert.match(cut[0][3], /^4 of 6 per-task CPC ratios are defined$/, 'without the flagged pairs tasks 07 and 08 hold no data attempt: 4 of 6 defined');
+  assert.deepEqual(verdicts(cut, 'primary').slice(0, 1), ['contradicted'], 'so line 1 is contradicted over this set');
+  assert.equal(cut[6][4], 'indeterminate (not all six ratios are defined)', 'and line 4 is not judged: 4 of 6 ratios are defined');
+});
+
+test('The_G_9_twin_spread_of_cost_and_wall_stands_beside_the_prediction_which_is_judged_on_them', async () => {
+  const { text } = await spendFixture();
+  const section = sectionOf(text, 4);
+  assert.match(section, /Twin spread, a reference \(n = 1, never a threshold\): G-9 cost ratio 1\.25 /);
+  assert.match(section, /Twin spread, a reference \(n = 1, never a threshold\): G-9 wall ratio 1\.10 /);
 });
 
 test('The_registered_amendments_show_each_line_by_its_own_form_the_by_hand_verdicts_and_the_instrument_lines', async () => {
@@ -186,19 +203,91 @@ test('A_data_file_that_lacks_a_key_the_blocks_read_is_refused_naming_the_key', a
   assert.equal(render({ data: old, out: tmpDir('lv2-contract-g1-out') }).exit, 4, 'a data file of the older schema is refused');
 });
 
+const refusedFile = (value, word) => {
+  const file = path.join(tmpDir('lv2-contract-g1'), 'data.json');
+  writeFileSync(file, JSON.stringify(value));
+  const r = render({ data: file, out: tmpDir('lv2-contract-g1-out') });
+  assert.equal(r.exit, 4, r.lines.join(' | '));
+  assert.match(r.lines.join('\n'), word);
+};
+const copyOf = data => JSON.parse(JSON.stringify(data));
+
 test('A_data_file_whose_prediction_lacks_a_numbered_line_or_whose_pair_has_no_task_is_refused', async () => {
   const { data } = await spendFixture();
-  const noLine = JSON.parse(JSON.stringify(data));
+  const noLine = copyOf(data);
   noLine.prediction.lines = noLine.prediction.lines.filter(l => !/^3\. /.test(l));
-  const noTask = JSON.parse(JSON.stringify(data));
+  const noTask = copyOf(data);
   delete noTask.pairs[0].task;
-  const refuse = (value, word) => {
-    const file = path.join(tmpDir('lv2-contract-g1'), 'data.json');
-    writeFileSync(file, JSON.stringify(value));
-    const r = render({ data: file, out: tmpDir('lv2-contract-g1-out') });
-    assert.equal(r.exit, 4, r.lines.join(' | '));
-    assert.match(r.lines.join('\n'), word);
-  };
-  refuse(noLine, /no line numbered 3/);
-  refuse(noTask, /pairs\[\]\.task/);
+  refusedFile(noLine, /no line numbered 3/);
+  refusedFile(noTask, /pairs\[\]\.task/);
+});
+
+test('A_data_file_of_a_wrong_shape_is_a_refusal_that_names_the_key_and_never_a_TypeError', async () => {
+  const { data } = await spendFixture();
+  const set = (key, value) => { const d = copyOf(data); const path = key.split('.'); const last = path.pop(); path.reduce((x, k) => x[k], d)[last] = value; return d; };
+  refusedFile(set('pairs', 'x'), /pairs/);
+  refusedFile(set('pairs', null), /lacks pairs/);
+  refusedFile(set('pairs', [null]), /pairs\[\]/);
+  refusedFile(set('pairs', [5]), /pairs\[\]/);
+  refusedFile(set('sessions', [null]), /sessions\[\]/);
+  refusedFile(set('sessions', {}), /sessions/);
+  refusedFile(set('figures', []), /figures/);
+  refusedFile(set('figures.primary.all.tasks.05.outcomes', {}), /figures\.primary\.all\.tasks\.05\.outcomes\.cpc/);
+  refusedFile(set('culture', null), /lacks culture/);
+  refusedFile(set('head', 'x'), /head/);
+  refusedFile(set('flaggedSlots', {}), /flaggedSlots/);
+  refusedFile(null, /not an object|cannot be read/);
+});
+
+test('A_twin_spread_that_is_empty_or_incomplete_or_of_the_wrong_type_is_refused_naming_the_field', async () => {
+  const { data } = await spendFixture();
+  const withSpread = g9 => { const d = copyOf(data); d.pilot.twinSpread.g9 = g9; return d; };
+  refusedFile(withSpread(null), /lacks pilot\.twinSpread\.g9/);
+  refusedFile(withSpread({ pair: 'a against b', ratios: {} }), /lacks pilot\.twinSpread\.g9\.ratios\.costRatio/);
+  refusedFile(withSpread({ pair: 'a against b', ratios: [] }), /pilot\.twinSpread\.g9\.ratios as the wrong type/);
+  refusedFile(withSpread({ pair: 'a against b', ratios: { ...data.pilot.twinSpread.g9.ratios, wallRatio: '1.1' } }), /pilot\.twinSpread\.g9\.ratios\.wallRatio as the wrong type/);
+  refusedFile(withSpread({ ratios: data.pilot.twinSpread.g9.ratios }), /lacks pilot\.twinSpread\.g9\.pair/);
+});
+
+test('A_data_file_whose_prediction_text_is_not_the_one_the_rules_implement_or_changed_after_the_extraction_is_refused', async () => {
+  const { data } = await spendFixture();
+  const changed = copyOf(data);
+  changed.prediction.lines = changed.prediction.lines.map(l => l.replace('below 1', 'below 2'));
+  refusedFile(changed, /was changed after the extraction/);
+  const other = copyOf(changed);
+  other.prediction.sha256 = createHash('sha256').update(other.prediction.lines.join('\n')).digest('hex');
+  refusedFile(other, /is not the text the five prediction rules of render-prediction\.mjs implement/);
+});
+
+const FAIL_G9 = [['a row with no brace', 'ac304d against 14c363: no ratios here'], ['a row whose JSON is not an object', 'ac304d against 14c363: {"a":'], ['an observed list', ['x']], ['an observed null', null], ['an observed number', 5]];
+
+test('A_GO_table_whose_row_G_9_holds_no_ratio_object_is_refused_by_the_extraction', async () => {
+  for (const [name, observed] of FAIL_G9) {
+    const f = await recordFixture({ rules: [{ id: 'G-1', verdict: 'holds' }, { id: 'G-9', verdict: 'recorded', observed }] });
+    const r = await extract(f.options);
+    assert.equal(r.exit, 4, `${name}: ${r.lines.join(' | ')}`);
+    assert.match(r.lines.join('\n'), /row G-9 of the GO table does not hold its ratios as a JSON object/, name);
+  }
+  const f = await recordFixture({ rules: [{ id: 'G-1', verdict: 'holds' }, { id: 'G-9', verdict: 'recorded', observed: 'ac304d against 14c363: [1,2]' }] });
+  assert.equal((await extract(f.options)).exit, 4, 'a JSON list after the brace is not an object');
+});
+
+test('The_twin_reference_has_no_empty_brackets_when_the_row_names_no_twins', async () => {
+  const { twinReference } = await import('../render-twin.mjs');
+  const ratios = { costRatio: 1.25, wallRatio: 1.1, modelApiRatio: 1.5, activeMinusModelApiRatio: 2, heldoutPercentDiff: 0, heldoutDefectsDiff: 0 };
+  const named = twinReference({ pilot: { twinSpread: { g9: { pair: 'a against b', ratios }, g19: null } } }, 'cpc');
+  assert.match(named, /G-9 cost ratio 1\.25 \(a against b\)\.$/);
+  const bare = twinReference({ pilot: { twinSpread: { g9: { pair: '', ratios }, g19: null } } }, 'cpc');
+  assert.equal(bare.endsWith('G-9 cost ratio 1.25.'), true, bare);
+  assert.equal(bare.includes('()'), false);
+  assert.equal(twinReference({ pilot: { twinSpread: { g9: { pair: '', ratios }, g19: null } } }, 'successRate').includes('()'), false);
+});
+
+test('A_void_with_no_stream_is_listed_as_not_replayed_and_its_hits_are_not_known', async () => {
+  const specs = defaultSpecs(({ task, stack }) => (task === '08' && stack === 'node' ? { cls: 'void: harness (interrupted)', data: false, accepted: false, noStream: true } : {}));
+  const { data, text } = await world({ specs });
+  assert.deepEqual(data.replay.voids, [{ rid: '08n1', stack: 'node', recordedClass: 'void: harness (interrupted)', contaminated: false, replayed: false, high: null, low: null }], 'the run-map holds the void, the replay had no stream to read: listed, not replayed, no hits');
+  const section = sectionOf(text, 12);
+  assert.match(section, /\| 08n1 \| TS \| void: harness \(interrupted\) \| no \| not replayed \(no stream\) \| — \|/);
+  assert.match(section, /The scan read 0 of them again; 1 had no stream and was not replayed, so its hits are not known\./);
 });

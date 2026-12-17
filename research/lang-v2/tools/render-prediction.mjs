@@ -3,11 +3,13 @@
 //   1. every per-task CPC ratio is defined; contradicted when one is not.
 //   2. daemon tasks: C# higher in 0 of 3 and the per-kind median below 1; contradicted by one task where C# is higher, or a median that is not below 1.
 //   3. web tasks: no stack cheaper on all three; C# higher on 04 and 06, cheaper on 08; contradicted when one stack is cheaper on all three, or a direction differs.
-//   4. overall: the median of the six ratios below 1 and C# higher in 2 of 6; contradicted by a median that is not below 1, or (all six defined) a count other than 2.
+//   4. overall: the median of the six ratios below 1 and C# higher in 2 of 6; judged only when all six ratios are defined (then contradicted by a median that is not below 1 or a count other than 2), else indeterminate.
 //   5. time (the per-task median wall of each stack's data attempts): C# shorter on each daemon task, and the web tasks mixed; contradicted when C# fails to be shorter on at least one daemon task, or one stack is shorter on all three web tasks.
 // "Higher" is a ratio above 1, "cheaper" or "shorter" one below 1; a ratio of exactly 1 is neither. A ratio that is not defined cannot contradict a direction; the observation says how many were defined. Pure.
+import { createHash } from 'node:crypto';
 import { KINDS } from './record-constants.mjs';
-import { DASH, ratio, table } from './render-format.mjs';
+import { DASH, SETS, ratio, setCaption, table } from './render-format.mjs';
+import { twinReference } from './render-twin.mjs';
 
 const TASKS = Object.freeze([...KINDS.daemon, ...KINDS.web].toSorted());
 const WEB_DIRECTION = Object.freeze({ '04': 'higher', '06': 'higher', '08': 'lower' });
@@ -47,8 +49,9 @@ function line3(fig) {
 
 function line4(fig) {
   const s = fig.overall.cpc;
-  const countWrong = s.k === s.n && s.higher !== PREDICTED_HIGHER;
-  return { contradicted: notBelowOne(s) || countWrong, observation: `median of the ratios ${medianText(s)} over ${s.k} of ${s.n} tasks; C# higher in ${s.higher} of ${s.k}` };
+  const seen = `median of the ratios ${medianText(s)} over ${s.k} of ${s.n} tasks; C# higher in ${s.higher} of ${s.k}`;
+  if (s.k !== s.n) return { contradicted: false, indeterminate: true, observation: `${seen}; not judged, ${s.n - s.k} of the six ratios are undefined` };
+  return { contradicted: notBelowOne(s) || s.higher !== PREDICTED_HIGHER, indeterminate: false, observation: seen };
 }
 
 function line5(fig) {
@@ -58,8 +61,8 @@ function line5(fig) {
 
 const RULES = Object.freeze([line1, line2, line3, line4, line5]);
 
-/** The five lines judged over the figures of one reading and one set (`data.figures.<reading>.all`): `[{ contradicted, observation }]` in the order of the registered lines. */
-export const judgeLines = fig => RULES.map(rule => rule(fig));
+/** The five lines judged over the figures of one reading and one set (`data.figures.<reading>.<set>`): `[{ contradicted, indeterminate, observation }]` in the order of the registered lines. */
+export const judgeLines = fig => RULES.map(rule => ({ indeterminate: false, ...rule(fig) }));
 
 const NUMBERED = /^(\d+)\. /;
 
@@ -67,15 +70,13 @@ const joinText = (previous, text) => (previous === undefined ? text : `${previou
 /** The number of the line a text line belongs to: its own number, the number before it for an indented continuation, else none. */
 const keyOf = (line, current) => NUMBERED.exec(line)?.[1] ?? (/^\s+\S/.test(line) ? current : null);
 
-/** The numbered lines of the registered text: `{ <number>: text }`; a line that continues on the next lines (indented) is one text. */
+/** The numbered lines of the registered text: `{ <number>: text }`; a line that continues on the next lines (indented) is one text. Built by a fold, nothing is changed in place. */
 export function numberedLinesOf(lines) {
-  const found = {};
-  let current = null;
-  for (const line of lines) {
-    current = keyOf(line, current);
-    if (current !== null) found[current] = joinText(found[current], line.replace(NUMBERED, '').trim());
-  }
-  return found;
+  const step = ({ found, current }, line) => {
+    const key = keyOf(line, current);
+    return { current: key, found: key === null ? found : { ...found, [key]: joinText(found[key], line.replace(NUMBERED, '').trim()) } };
+  };
+  return lines.reduce(step, { found: {}, current: null }).found;
 }
 
 /** The numbers 1 to 5 of the registered lines that the text does not hold (a refusal of the render, naming them). */
@@ -83,12 +84,33 @@ export const missingLines = lines => RULES.map((_, i) => String(i + 1)).filter(n
 
 const READINGS = Object.freeze(['primary', 'revised']);
 const VERDICT = Object.freeze({ true: 'contradicted', false: 'not contradicted' });
+const verdictText = line => (line.indeterminate ? 'indeterminate (not all six ratios are defined)' : VERDICT[line.contradicted]);
 
-/** The prediction block: the registered text, then each line beside its observation and its verdict, for both readings. */
+/** The sha256 of the registered `prediction.md` that the five rules above implement (read at the pre-registration's tag). The rules are bound to this text: another text is refused, never judged by rules written for the old one. */
+export const PREDICTION_SHA256 = '933a33fc793fe8841c01e589659fdb10c5c1070746398e4aeac2feba6477bf49';
+const shaOf = lines => createHash('sha256').update(lines.join('\n')).digest('hex');
+
+/** The sentence refusing the registered prediction of a data file, or null: a numbered line 1 to 5 is missing, or the text is not the one the rules implement (compared with its sha256, and with the sha256 the data file itself recorded). */
+export function predictionProblem(prediction) {
+  const missing = missingLines(prediction.lines);
+  if (missing.length > 0) return `the registered prediction in the data file has no line numbered ${missing.join(', ')}`;
+  const [seen, recorded] = [shaOf(prediction.lines), prediction.sha256];
+  if (seen !== recorded) return `the registered prediction in the data file hashes to ${seen.slice(0, 12)}, not to the ${String(recorded).slice(0, 12)} it records: the text was changed after the extraction`;
+  return seen === PREDICTION_SHA256 ? null : `the registered prediction (sha256 ${seen.slice(0, 12)}) is not the text the five prediction rules of render-prediction.mjs implement (sha256 ${PREDICTION_SHA256.slice(0, 12)}): the rules must be reviewed against the new text first`;
+}
+
+const HEAD = Object.freeze(['Line', 'Prediction', 'Reading', 'Observation', 'Verdict']);
+
+/** The rows of one set of pairs: each line, under each reading, beside its observation and verdict. */
+function setRows({ data, set, texts }) {
+  const judged = READINGS.map(reading => [reading, judgeLines(data.figures[reading][set])]);
+  return RULES.flatMap((_, i) => judged.map(([reading, lines]) => [i + 1, texts[i + 1], reading, lines[i].observation, verdictText(lines[i])]));
+}
+
+/** The prediction block: the registered text, the twin spread of the two measures the lines are judged on (cost, wall), then each line beside its observation and its verdict, for both readings and both sets of pairs. */
 export function prediction(data) {
   const quoted = data.prediction.lines.map(l => `> ${l}`.trimEnd()).join('\n');
   const texts = numberedLinesOf(data.prediction.lines);
-  const judged = READINGS.map(reading => [reading, judgeLines(data.figures[reading].all)]);
-  const rows = RULES.flatMap((_, i) => judged.map(([reading, lines]) => [i + 1, texts[i + 1], reading, lines[i].observation, VERDICT[lines[i].contradicted]]));
-  return `${quoted}\n\nEach line beside its observation, over all pairs:\n\n${table(['Line', 'Prediction', 'Reading', 'Observation', 'Verdict'], rows)}`;
+  const tables = SETS.map(([set]) => `${setCaption({ data, set })}\n\n${table(HEAD, setRows({ data, set, texts }))}`).join('\n\n');
+  return `${quoted}\n\n${twinReference(data, 'cpc')}\n\n${twinReference(data, 'wallMs')}\n\nEach line beside its observation, over all pairs and without the flagged pairs:\n\n${tables}`;
 }

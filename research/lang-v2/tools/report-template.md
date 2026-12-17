@@ -40,7 +40,7 @@ The limit of the claim, the sentence of threat T3, stands here beside the ratios
 
 {{quote:threat:T3}}
 
-Each numbered line of the prediction is shown beside its observation, for the primary and the revised reading, and a line the series contradicts is reported as contradicted, as the prediction file says. The observation is computed from the figures of this report. A ratio above one is a line where C# is higher, a ratio below one one where C# is cheaper or shorter, and a ratio of exactly one is neither. The time line is read on the per-task median wall of each stack's data attempts, as the prediction file says; its words "not shorter on any one daemon task" are read as: C# fails to be shorter on at least one of the daemon tasks.
+Each numbered line of the prediction is shown beside its observation, for the primary and the revised reading, over all the pairs and without the flagged pairs, and a line the series contradicts is reported as contradicted, as the prediction file says. The observation is computed from the figures of this report. A ratio above one is a line where C# is higher, a ratio below one one where C# is cheaper or shorter, and a ratio of exactly one is neither. The time line is read on the per-task median wall of each stack's data attempts, as the prediction file says; its words "not shorter on any one daemon task" are read as: C# fails to be shorter on at least one of the daemon tasks.
 
 {{block:prediction}}
 
