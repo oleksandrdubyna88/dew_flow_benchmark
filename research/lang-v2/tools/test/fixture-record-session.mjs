@@ -62,11 +62,11 @@ function exploreOf(spec) {
   const passed = set => cases.filter(c => c.set === set && c.verdict === 'pass').length;
   const done = Array.from({ length: 10 }, (_, i) => ({ n: i + 1, profile: i % 2 === 0 ? '2cpu' : '8cpu', cpus: '6-7', attempts: i < spec.passes ? [{ attempt: 1, kind: 'completed', ms: 100 }] : [{ attempt: 1, kind: 'environment', ms: 10 }] }));
   const scored = spec.verdict === null ? { scored: unknown('the session was not scored') } : {
-    scored: leaf(true), accepted: leaf(spec.verdict === 'accepted'), verdict: leaf(spec.verdict), scoringState: leaf('decided'), passes: leaf(done), scoringMs: leaf(5000), deviations: leaf({ count: spec.deviations.length, paths: spec.deviations }),
+    scored: leaf(true), accepted: leaf(spec.verdict === 'accepted'), verdict: leaf(spec.verdict), scoringState: leaf('decided'), passes: leaf(done.filter(p => p.attempts.some(x => x.kind === 'completed')).length), scoringMs: leaf(5000), deviations: leaf({ count: spec.deviations.length, paths: spec.deviations }),
     passRate: leaf({ visible: passed('visible') / 3, heldout: passed('heldout') / 4, visibleCases: 3, heldoutCases: cases.filter(c => c.set === 'heldout').length }),
     cases: leaf(cases.map(c => ({ ...c, wallMs: 10, peakBytes: 100, exit: 0 }))),
   };
-  return { ...scored, arm: leaf(spec.arm), model: spec.model === null ? unknown('no alias') : leaf(spec.model), task: leaf(spec.task), round: leaf(spec.round), kind: leaf(spec.kind) };
+  return { ...scored, arm: leaf(spec.arm), model: spec.model === null ? unknown('no alias') : leaf(spec.model), task: leaf(spec.task), round: leaf(spec.round), kind: leaf('data') };
 }
 
 /** The record of a session. */
