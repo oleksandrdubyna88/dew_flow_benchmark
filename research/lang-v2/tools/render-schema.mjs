@@ -28,7 +28,7 @@ const setCountPaths = () => ['culture', 'runSh'].flatMap(block => [[`${block}.wi
 const PASS_RUN_NUMBERS = Object.freeze(['sessions', 'environmentPasses', 'environmentAttempts', 'rerunPasses', 'rerunAttempts']);
 const passRunPaths = () => SETS.flatMap(([set]) => STACK_IDS.flatMap(stack => {
   const at = `passRuns.${set}.${stack}`;
-  return [[`passRuns.${set}`, 'object'], [at, 'object'], ...PASS_RUN_NUMBERS.map(k => [`${at}.${k}`, 'number']), [`${at}.rids`, 'array']];
+  return [[`passRuns.${set}`, 'object'], [at, 'object'], ...PASS_RUN_NUMBERS.map(k => [`${at}.${k}`, 'number']), [`${at}.environmentRids`, 'array'], [`${at}.rerunRids`, 'array']];
 }));
 
 const TWIN = Object.freeze([['pilot.twinSpread', 'object'], ['pilot.twinSpread.g9', 'object'], ['pilot.twinSpread.g9.pair', 'string'], ['pilot.twinSpread.g9.ratios', 'object'], ['pilot.twinSpread.g19', 'objectOrNull'], ['pilot.g18', 'objectOrNull'], ...RATIO_KEYS.map(k => [`pilot.twinSpread.g9.ratios.${k}`, 'number'])]);

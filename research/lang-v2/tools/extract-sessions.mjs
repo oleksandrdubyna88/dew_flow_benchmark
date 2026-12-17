@@ -41,7 +41,7 @@ const partitionOf = record => { const part = known(record.time?.partition); retu
 
 function rowOf({ entry, record, explore, facts, memory, attempts }) {
   return {
-    rid: entry.rid, slot: entry.pair, task: entry.task, kind: kindOfTask(entry.task), round: entry.round, stack: entry.stack, attempt: entry.attempt, label: entry.label, class: record.class, data: entry.data === true,
+    rid: entry.rid, runKind: entry.kind, slot: entry.pair, task: entry.task, kind: kindOfTask(entry.task), round: entry.round, stack: entry.stack, attempt: entry.attempt, label: entry.label, class: record.class, data: entry.data === true,
     arm: known(explore.arm), model: known(explore.model), modelWhy: known(explore.model) === null ? whyOf(explore.model) : null, scored: known(explore.scored) === true, verdict: known(explore.verdict), accepted: known(explore.accepted) === true,
     flags: record.flags ?? [], runFlags: entry.run?.flags ?? [], ...exploreOf({ explore, attempts }), partition: partitionOf(record), memory, culture: facts?.culture ?? null, runSh: facts?.runSh ?? null, metrics: metricsOf(record),
   };

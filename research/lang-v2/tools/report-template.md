@@ -58,7 +58,7 @@ The counts of the attempts and the verdicts of each stack, with the deviations b
 
 {{block:outcomes}}
 
-Environment failures are counted per stack at two grains. The column `Unscored: environment` above counts whole sessions that no pass could score, as the registered rule says. The table below counts what happened inside the passes of every attempt of the data kind, the voids included: a pass is run again whole when nothing was judged in it (a box that could not start, a mask or a limit that was not the registered one), each attempt recorded. A pass with an environment attempt, the environment attempts, the passes that ran more than once and the attempts after the first of those are counted for each stack, over all the pairs and without the flagged pairs, with the sessions that hold them; a pass of a single attempt is never a re-run, however that attempt ended.
+Environment failures are counted per stack at two grains. The column `Unscored: environment` above counts whole sessions that no pass could score, as the registered rule says. The table below counts what happened inside the passes of every attempt of the data kind, the voids included: a pass is run again whole when nothing was judged in it (a box that could not start, a mask or a limit that was not the registered one), each attempt recorded. A pass with an environment attempt, the environment attempts, the passes that ran more than once and the attempts after the first of those are counted for each stack, over all the pairs and without the flagged pairs, with the sessions that hold each of the two events, listed apart; a pass of a single attempt is never a re-run, however that attempt ended.
 
 {{block:pass-runs}}
 
