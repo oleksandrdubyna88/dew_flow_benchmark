@@ -44,11 +44,12 @@
     "research/lang-v2/tools/boundary.mjs": "48308120084978c2b45d44b72a2a03394c0f7b4d",
     "research/lang-v2/tools/cell-figures.mjs": "ed21e4c39075267a331b37e810e8f032db257bb3",
     "research/lang-v2/tools/explore-caps.mjs": "d487ca69ccc68e42a92e9dca8762f9aaec489ca2",
-    "research/lang-v2/tools/extract-adjudication.mjs": "2656c984a65570ef9c8c51d230d15b04829eb050",
-    "research/lang-v2/tools/extract-assemble.mjs": "6917d20eebfc9bd3bc478950be0afafd5f612c32",
+    "research/lang-v2/tools/extract-adjudication-sets.mjs": "ab5338fe0a80917fc60cc391ee67dc59743272b4",
+    "research/lang-v2/tools/extract-adjudication.mjs": "81194a51a37f325b84bb0402f6b103278af42205",
+    "research/lang-v2/tools/extract-assemble.mjs": "e42968e505c3ac18ef999f41a0bf1eb9161549b7",
     "research/lang-v2/tools/extract-clean.mjs": "00c44f4b34bd3f4f262179f8a73288fc4c52e21b",
     "research/lang-v2/tools/extract-cost.mjs": "67dbde256bc17306bd77015d08e655bf7ab8368b",
-    "research/lang-v2/tools/extract-culture.mjs": "3021c2c33960f99b7c5c7eb4877cca74075f423a",
+    "research/lang-v2/tools/extract-culture.mjs": "61224dc46795107b98a9bbed779b78d24917ebb4",
     "research/lang-v2/tools/extract-facts.mjs": "ca08894bdf10d6d7f59c05feab1d95a89478f8cc",
     "research/lang-v2/tools/extract-figures.mjs": "5bfafe32147a8e075e55605fb3443d9cdf6af806",
     "research/lang-v2/tools/extract-g18.mjs": "e7605eac28ad5390a9c0efada30bb63475bc1b9e",
@@ -57,6 +58,7 @@
     "research/lang-v2/tools/extract-memory.mjs": "322a0e25a8d2487bca5a312a0c651150cbc9a38c",
     "research/lang-v2/tools/extract-metrics.mjs": "e5755130d7e7be506e3fe03fe86391dce5d921f4",
     "research/lang-v2/tools/extract-out.mjs": "2c6e6f54349ff0fddb797dc380a46cf8f26bfa50",
+    "research/lang-v2/tools/extract-pass-runs.mjs": "2ca02ded33e92e63624c8e9c771bc1914548d87e",
     "research/lang-v2/tools/extract-passes.mjs": "853ff576d7d4b3b32871e2437fbd0cc73d41f3c6",
     "research/lang-v2/tools/extract-pilot.mjs": "d0aac0eed41ef5055ace22afde0793e4bb2e2db4",
     "research/lang-v2/tools/extract-quotes.mjs": "00be12a5795360751429b74aba225a5f7b0a21ae",
@@ -64,10 +66,10 @@
     "research/lang-v2/tools/extract-replay.mjs": "804ad97e6dfa21b9ad20ef2977a20dc95b37a0d3",
     "research/lang-v2/tools/extract-schema.mjs": "52a11a9129d1b4b6c8ac40a700b0d4e3600f9347",
     "research/lang-v2/tools/extract-series.mjs": "51978fc65dabb49dbf91d386377abaf9787630fa",
-    "research/lang-v2/tools/extract-sessions.mjs": "03dde5e1ec3249add5347e81c16a6cb922f271ef",
+    "research/lang-v2/tools/extract-sessions.mjs": "3050694f2f744fc91c3ddb0af219a400cd093ea3",
     "research/lang-v2/tools/extract-spend.mjs": "00cbd413f542ee03e959d2dec57a77f1fd8b3633",
     "research/lang-v2/tools/extract.mjs": "169c5a59d66ca3b804ed731429252b53c805c7fe",
-    "research/lang-v2/tools/harness-imports.mjs": "cd171929e10c6c0b29f024a0050e9d519628f75e",
+    "research/lang-v2/tools/harness-imports.mjs": "9f8df99215bf2e7bcb0496e42ef14dbcb3f1331d",
     "research/lang-v2/tools/in-force.mjs": "017d25ab753f88dd6cfaedf13db736e680521f2b",
     "research/lang-v2/tools/reads.mjs": "32f7a5cb140aeb46dd2c3dce336906001df8d4b1",
     "research/lang-v2/tools/record-constants.mjs": "7396997d6f6c68c7472a16e48a2f6bf03b9482d5",
@@ -4776,6 +4778,7 @@
  "sessions": [
   {
    "rid": "660e10",
+   "runKind": "data",
    "slot": 1,
    "task": "06",
    "kind": "web",
@@ -4812,61 +4815,71 @@
      "n": 1,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 2,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 3,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 4,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 5,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 6,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 7,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 8,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 9,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 10,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     }
    ],
    "partition": {
@@ -6295,12 +6308,16 @@
    "revised": {
     "verdict": "accepted",
     "accepted": true,
+    "packets": 0,
+    "droppedCases": 0,
+    "buildFailed": false,
     "harnessCases": 0,
     "harnessPivotal": false
    }
   },
   {
    "rid": "95a6e4",
+   "runKind": "data",
    "slot": 1,
    "task": "06",
    "kind": "web",
@@ -6337,61 +6354,71 @@
      "n": 1,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 2,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 3,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 4,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 5,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 6,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 7,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 8,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 9,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 10,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     }
    ],
    "partition": {
@@ -7820,12 +7847,16 @@
    "revised": {
     "verdict": "accepted",
     "accepted": true,
+    "packets": 0,
+    "droppedCases": 0,
+    "buildFailed": false,
     "harnessCases": 0,
     "harnessPivotal": false
    }
   },
   {
    "rid": "6832f5",
+   "runKind": "data",
    "slot": 2,
    "task": "05",
    "kind": "daemon",
@@ -7862,61 +7893,71 @@
      "n": 1,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 2,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 3,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 4,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 5,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 6,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 7,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 8,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 9,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 10,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     }
    ],
    "partition": {
@@ -9345,12 +9386,16 @@
    "revised": {
     "verdict": "accepted",
     "accepted": true,
+    "packets": 0,
+    "droppedCases": 0,
+    "buildFailed": false,
     "harnessCases": 0,
     "harnessPivotal": false
    }
   },
   {
    "rid": "924acb",
+   "runKind": "data",
    "slot": 2,
    "task": "05",
    "kind": "daemon",
@@ -9387,61 +9432,71 @@
      "n": 1,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 2,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 3,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 4,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 5,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 6,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 7,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 8,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 9,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 10,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     }
    ],
    "partition": {
@@ -10870,12 +10925,16 @@
    "revised": {
     "verdict": "accepted",
     "accepted": true,
+    "packets": 0,
+    "droppedCases": 0,
+    "buildFailed": false,
     "harnessCases": 0,
     "harnessPivotal": false
    }
   },
   {
    "rid": "fb83be",
+   "runKind": "data",
    "slot": 3,
    "task": "10",
    "kind": "daemon",
@@ -10912,61 +10971,71 @@
      "n": 1,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 2,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 3,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 4,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 5,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 6,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 7,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 8,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 9,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 10,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     }
    ],
    "partition": {
@@ -12395,12 +12464,16 @@
    "revised": {
     "verdict": "accepted",
     "accepted": true,
+    "packets": 0,
+    "droppedCases": 0,
+    "buildFailed": false,
     "harnessCases": 0,
     "harnessPivotal": false
    }
   },
   {
    "rid": "4a93d5",
+   "runKind": "data",
    "slot": 3,
    "task": "10",
    "kind": "daemon",
@@ -12437,61 +12510,71 @@
      "n": 1,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 2,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 3,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 4,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 5,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 6,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 7,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 8,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 9,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 10,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     }
    ],
    "partition": {
@@ -13920,12 +14003,16 @@
    "revised": {
     "verdict": "accepted",
     "accepted": true,
+    "packets": 0,
+    "droppedCases": 0,
+    "buildFailed": false,
     "harnessCases": 0,
     "harnessPivotal": false
    }
   },
   {
    "rid": "c3dd2a",
+   "runKind": "data",
    "slot": 4,
    "task": "08",
    "kind": "web",
@@ -13962,61 +14049,71 @@
      "n": 1,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 2,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 3,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 4,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 5,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 6,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 7,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 8,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 9,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 10,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     }
    ],
    "partition": {
@@ -15445,12 +15542,16 @@
    "revised": {
     "verdict": "accepted",
     "accepted": true,
+    "packets": 0,
+    "droppedCases": 0,
+    "buildFailed": false,
     "harnessCases": 0,
     "harnessPivotal": false
    }
   },
   {
    "rid": "365c8b",
+   "runKind": "data",
    "slot": 4,
    "task": "08",
    "kind": "web",
@@ -15487,61 +15588,71 @@
      "n": 1,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 2,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 3,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 4,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 5,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 6,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 7,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 8,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 9,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 10,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     }
    ],
    "partition": {
@@ -16970,12 +17081,16 @@
    "revised": {
     "verdict": "accepted",
     "accepted": true,
+    "packets": 0,
+    "droppedCases": 0,
+    "buildFailed": false,
     "harnessCases": 0,
     "harnessPivotal": false
    }
   },
   {
    "rid": "54f0b7",
+   "runKind": "data",
    "slot": 5,
    "task": "04",
    "kind": "web",
@@ -17012,61 +17127,71 @@
      "n": 1,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 2,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 3,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 4,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 5,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 6,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 7,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 8,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 9,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 10,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     }
    ],
    "partition": {
@@ -18495,12 +18620,16 @@
    "revised": {
     "verdict": "accepted",
     "accepted": true,
+    "packets": 0,
+    "droppedCases": 0,
+    "buildFailed": false,
     "harnessCases": 0,
     "harnessPivotal": false
    }
   },
   {
    "rid": "1efc24",
+   "runKind": "data",
    "slot": 5,
    "task": "04",
    "kind": "web",
@@ -18537,61 +18666,71 @@
      "n": 1,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 2,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 3,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 4,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 5,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 6,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 7,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 8,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 9,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 10,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     }
    ],
    "partition": {
@@ -20020,12 +20159,16 @@
    "revised": {
     "verdict": "accepted",
     "accepted": true,
+    "packets": 0,
+    "droppedCases": 0,
+    "buildFailed": false,
     "harnessCases": 0,
     "harnessPivotal": false
    }
   },
   {
    "rid": "25ee33",
+   "runKind": "data",
    "slot": 6,
    "task": "07",
    "kind": "daemon",
@@ -20063,61 +20206,71 @@
      "n": 1,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 2,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 3,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 4,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 5,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 6,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 7,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 8,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 9,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 10,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     }
    ],
    "partition": {
@@ -21547,12 +21700,16 @@
    "revised": {
     "verdict": "accepted",
     "accepted": true,
+    "packets": 0,
+    "droppedCases": 0,
+    "buildFailed": false,
     "harnessCases": 0,
     "harnessPivotal": false
    }
   },
   {
    "rid": "07991c",
+   "runKind": "data",
    "slot": 6,
    "task": "07",
    "kind": "daemon",
@@ -21590,61 +21747,71 @@
      "n": 1,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 2,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 3,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 4,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 5,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 6,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 7,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 8,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 9,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 10,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     }
    ],
    "partition": {
@@ -23074,12 +23241,16 @@
    "revised": {
     "verdict": "accepted",
     "accepted": true,
+    "packets": 0,
+    "droppedCases": 0,
+    "buildFailed": false,
     "harnessCases": 0,
     "harnessPivotal": false
    }
   },
   {
    "rid": "356103",
+   "runKind": "data",
    "slot": 7,
    "task": "05",
    "kind": "daemon",
@@ -23120,61 +23291,71 @@
      "n": 1,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 2,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 3,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 4,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 5,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 6,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 7,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 8,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 9,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 10,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     }
    ],
    "partition": {
@@ -24605,12 +24786,16 @@
    "revised": {
     "verdict": "accepted",
     "accepted": true,
+    "packets": 0,
+    "droppedCases": 0,
+    "buildFailed": false,
     "harnessCases": 0,
     "harnessPivotal": false
    }
   },
   {
    "rid": "c72358",
+   "runKind": "data",
    "slot": 7,
    "task": "05",
    "kind": "daemon",
@@ -24651,61 +24836,71 @@
      "n": 1,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 2,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 3,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 4,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 5,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 6,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 7,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 8,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 9,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 10,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     }
    ],
    "partition": {
@@ -26136,12 +26331,16 @@
    "revised": {
     "verdict": "accepted",
     "accepted": true,
+    "packets": 0,
+    "droppedCases": 0,
+    "buildFailed": false,
     "harnessCases": 0,
     "harnessPivotal": false
    }
   },
   {
    "rid": "9ea233",
+   "runKind": "data",
    "slot": 8,
    "task": "07",
    "kind": "daemon",
@@ -26179,61 +26378,71 @@
      "n": 1,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 2,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 3,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 4,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 5,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 6,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 7,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 8,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 9,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 10,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     }
    ],
    "partition": {
@@ -27663,12 +27872,16 @@
    "revised": {
     "verdict": "accepted",
     "accepted": true,
+    "packets": 0,
+    "droppedCases": 0,
+    "buildFailed": false,
     "harnessCases": 0,
     "harnessPivotal": false
    }
   },
   {
    "rid": "c5da75",
+   "runKind": "data",
    "slot": 8,
    "task": "07",
    "kind": "daemon",
@@ -27706,61 +27919,71 @@
      "n": 1,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 2,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 3,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 4,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 5,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 6,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 7,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 8,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 9,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 10,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     }
    ],
    "partition": {
@@ -29190,12 +29413,16 @@
    "revised": {
     "verdict": "accepted",
     "accepted": true,
+    "packets": 0,
+    "droppedCases": 0,
+    "buildFailed": false,
     "harnessCases": 0,
     "harnessPivotal": false
    }
   },
   {
    "rid": "251803",
+   "runKind": "data",
    "slot": 9,
    "task": "10",
    "kind": "daemon",
@@ -29232,61 +29459,71 @@
      "n": 1,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 2,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 3,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 4,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 5,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 6,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 7,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 8,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 9,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 10,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     }
    ],
    "partition": {
@@ -30715,12 +30952,16 @@
    "revised": {
     "verdict": "accepted",
     "accepted": true,
+    "packets": 0,
+    "droppedCases": 0,
+    "buildFailed": false,
     "harnessCases": 0,
     "harnessPivotal": false
    }
   },
   {
    "rid": "7036bb",
+   "runKind": "data",
    "slot": 9,
    "task": "10",
    "kind": "daemon",
@@ -30757,61 +30998,71 @@
      "n": 1,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 2,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 3,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 4,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 5,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 6,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 7,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 8,
      "profile": "8cpu",
      "attempts": 2,
-     "completed": 1
+     "completed": 1,
+     "environment": 1
     },
     {
      "n": 9,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 10,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     }
    ],
    "partition": {
@@ -32240,12 +32491,16 @@
    "revised": {
     "verdict": "accepted",
     "accepted": true,
+    "packets": 0,
+    "droppedCases": 0,
+    "buildFailed": false,
     "harnessCases": 0,
     "harnessPivotal": false
    }
   },
   {
    "rid": "e5844d",
+   "runKind": "data",
    "slot": 10,
    "task": "06",
    "kind": "web",
@@ -32282,61 +32537,71 @@
      "n": 1,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 2,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 3,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 4,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 5,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 6,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 7,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 8,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 9,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 10,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     }
    ],
    "partition": {
@@ -33765,12 +34030,16 @@
    "revised": {
     "verdict": "accepted",
     "accepted": true,
+    "packets": 0,
+    "droppedCases": 0,
+    "buildFailed": false,
     "harnessCases": 0,
     "harnessPivotal": false
    }
   },
   {
    "rid": "a26750",
+   "runKind": "data",
    "slot": 10,
    "task": "06",
    "kind": "web",
@@ -33807,61 +34076,71 @@
      "n": 1,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 2,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 3,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 4,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 5,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 6,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 7,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 8,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 9,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 10,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     }
    ],
    "partition": {
@@ -35290,12 +35569,16 @@
    "revised": {
     "verdict": "accepted",
     "accepted": true,
+    "packets": 0,
+    "droppedCases": 0,
+    "buildFailed": false,
     "harnessCases": 0,
     "harnessPivotal": false
    }
   },
   {
    "rid": "43cecc",
+   "runKind": "data",
    "slot": 11,
    "task": "08",
    "kind": "web",
@@ -35332,61 +35615,71 @@
      "n": 1,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 2,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 3,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 4,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 5,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 6,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 7,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 8,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 9,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 10,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     }
    ],
    "partition": {
@@ -36815,12 +37108,16 @@
    "revised": {
     "verdict": "accepted",
     "accepted": true,
+    "packets": 0,
+    "droppedCases": 0,
+    "buildFailed": false,
     "harnessCases": 0,
     "harnessPivotal": false
    }
   },
   {
    "rid": "f5f9fe",
+   "runKind": "data",
    "slot": 11,
    "task": "08",
    "kind": "web",
@@ -36857,61 +37154,71 @@
      "n": 1,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 2,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 3,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 4,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 5,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 6,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 7,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 8,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 9,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 10,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     }
    ],
    "partition": {
@@ -38340,12 +38647,16 @@
    "revised": {
     "verdict": "accepted",
     "accepted": true,
+    "packets": 0,
+    "droppedCases": 0,
+    "buildFailed": false,
     "harnessCases": 0,
     "harnessPivotal": false
    }
   },
   {
    "rid": "c90ac6",
+   "runKind": "data",
    "slot": 12,
    "task": "04",
    "kind": "web",
@@ -38382,61 +38693,71 @@
      "n": 1,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 2,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 3,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 4,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 5,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 6,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 7,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 8,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 9,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 10,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     }
    ],
    "partition": {
@@ -39865,12 +40186,16 @@
    "revised": {
     "verdict": "accepted",
     "accepted": true,
+    "packets": 0,
+    "droppedCases": 0,
+    "buildFailed": false,
     "harnessCases": 0,
     "harnessPivotal": false
    }
   },
   {
    "rid": "7d722b",
+   "runKind": "data",
    "slot": 12,
    "task": "04",
    "kind": "web",
@@ -39907,61 +40232,71 @@
      "n": 1,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 2,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 3,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 4,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 5,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 6,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 7,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 8,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 9,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 10,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     }
    ],
    "partition": {
@@ -41390,12 +41725,16 @@
    "revised": {
     "verdict": "accepted",
     "accepted": true,
+    "packets": 0,
+    "droppedCases": 0,
+    "buildFailed": false,
     "harnessCases": 0,
     "harnessPivotal": false
    }
   },
   {
    "rid": "d81b07",
+   "runKind": "data",
    "slot": 13,
    "task": "10",
    "kind": "daemon",
@@ -41436,61 +41775,71 @@
      "n": 1,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 2,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 3,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 4,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 5,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 6,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 7,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 8,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 9,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 10,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     }
    ],
    "partition": {
@@ -42921,12 +43270,16 @@
    "revised": {
     "verdict": "accepted",
     "accepted": true,
+    "packets": 0,
+    "droppedCases": 0,
+    "buildFailed": false,
     "harnessCases": 0,
     "harnessPivotal": false
    }
   },
   {
    "rid": "edb5dd",
+   "runKind": "data",
    "slot": 13,
    "task": "10",
    "kind": "daemon",
@@ -42967,61 +43320,71 @@
      "n": 1,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 2,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 3,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 4,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 5,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 6,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 7,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 8,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 9,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 10,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     }
    ],
    "partition": {
@@ -44452,12 +44815,16 @@
    "revised": {
     "verdict": "accepted",
     "accepted": true,
+    "packets": 0,
+    "droppedCases": 0,
+    "buildFailed": false,
     "harnessCases": 0,
     "harnessPivotal": false
    }
   },
   {
    "rid": "8a343c",
+   "runKind": "data",
    "slot": 14,
    "task": "05",
    "kind": "daemon",
@@ -44497,61 +44864,71 @@
      "n": 1,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 2,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 3,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 4,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 5,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 6,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 7,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 8,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 9,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 10,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     }
    ],
    "partition": {
@@ -45981,12 +46358,16 @@
    "revised": {
     "verdict": "accepted",
     "accepted": true,
+    "packets": 0,
+    "droppedCases": 0,
+    "buildFailed": false,
     "harnessCases": 0,
     "harnessPivotal": false
    }
   },
   {
    "rid": "244b36",
+   "runKind": "data",
    "slot": 14,
    "task": "05",
    "kind": "daemon",
@@ -46026,61 +46407,71 @@
      "n": 1,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 2,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 3,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 4,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 5,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 6,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 7,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 8,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 9,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 10,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     }
    ],
    "partition": {
@@ -47510,12 +47901,16 @@
    "revised": {
     "verdict": "accepted",
     "accepted": true,
+    "packets": 0,
+    "droppedCases": 0,
+    "buildFailed": false,
     "harnessCases": 0,
     "harnessPivotal": false
    }
   },
   {
    "rid": "7ceb55",
+   "runKind": "data",
    "slot": 15,
    "task": "06",
    "kind": "web",
@@ -47552,61 +47947,71 @@
      "n": 1,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 2,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 3,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 4,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 5,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 6,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 7,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 8,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 9,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 10,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     }
    ],
    "partition": {
@@ -49035,12 +49440,16 @@
    "revised": {
     "verdict": "accepted",
     "accepted": true,
+    "packets": 0,
+    "droppedCases": 0,
+    "buildFailed": false,
     "harnessCases": 0,
     "harnessPivotal": false
    }
   },
   {
    "rid": "bba7ce",
+   "runKind": "data",
    "slot": 15,
    "task": "06",
    "kind": "web",
@@ -49077,61 +49486,71 @@
      "n": 1,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 2,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 3,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 4,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 5,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 6,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 7,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 8,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 9,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 10,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     }
    ],
    "partition": {
@@ -50560,12 +50979,16 @@
    "revised": {
     "verdict": "accepted",
     "accepted": true,
+    "packets": 0,
+    "droppedCases": 0,
+    "buildFailed": false,
     "harnessCases": 0,
     "harnessPivotal": false
    }
   },
   {
    "rid": "50395c",
+   "runKind": "data",
    "slot": 16,
    "task": "04",
    "kind": "web",
@@ -50602,61 +51025,71 @@
      "n": 1,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 2,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 3,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 4,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 5,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 6,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 7,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 8,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 9,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 10,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     }
    ],
    "partition": {
@@ -52085,12 +52518,16 @@
    "revised": {
     "verdict": "accepted",
     "accepted": true,
+    "packets": 0,
+    "droppedCases": 0,
+    "buildFailed": false,
     "harnessCases": 0,
     "harnessPivotal": false
    }
   },
   {
    "rid": "fccc4e",
+   "runKind": "data",
    "slot": 16,
    "task": "04",
    "kind": "web",
@@ -52127,61 +52564,71 @@
      "n": 1,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 2,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 3,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 4,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 5,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 6,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 7,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 8,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 9,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 10,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     }
    ],
    "partition": {
@@ -53610,12 +54057,16 @@
    "revised": {
     "verdict": "accepted",
     "accepted": true,
+    "packets": 0,
+    "droppedCases": 0,
+    "buildFailed": false,
     "harnessCases": 0,
     "harnessPivotal": false
    }
   },
   {
    "rid": "b6c61c",
+   "runKind": "data",
    "slot": 17,
    "task": "08",
    "kind": "web",
@@ -53652,61 +54103,71 @@
      "n": 1,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 2,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 3,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 4,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 5,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 6,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 7,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 8,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 9,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 10,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     }
    ],
    "partition": {
@@ -55135,12 +55596,16 @@
    "revised": {
     "verdict": "accepted",
     "accepted": true,
+    "packets": 0,
+    "droppedCases": 0,
+    "buildFailed": false,
     "harnessCases": 0,
     "harnessPivotal": false
    }
   },
   {
    "rid": "e3bcda",
+   "runKind": "data",
    "slot": 17,
    "task": "08",
    "kind": "web",
@@ -55177,61 +55642,71 @@
      "n": 1,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 2,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 3,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 4,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 5,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 6,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 7,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 8,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 9,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 10,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     }
    ],
    "partition": {
@@ -56660,12 +57135,16 @@
    "revised": {
     "verdict": "accepted",
     "accepted": true,
+    "packets": 0,
+    "droppedCases": 0,
+    "buildFailed": false,
     "harnessCases": 0,
     "harnessPivotal": false
    }
   },
   {
    "rid": "27f6c9",
+   "runKind": "data",
    "slot": 18,
    "task": "07",
    "kind": "daemon",
@@ -56702,61 +57181,71 @@
      "n": 1,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 2,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 3,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 4,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 5,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 6,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 7,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 8,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 9,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 10,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     }
    ],
    "partition": {
@@ -58185,12 +58674,16 @@
    "revised": {
     "verdict": "accepted",
     "accepted": true,
+    "packets": 0,
+    "droppedCases": 0,
+    "buildFailed": false,
     "harnessCases": 0,
     "harnessPivotal": false
    }
   },
   {
    "rid": "d21e83",
+   "runKind": "data",
    "slot": 18,
    "task": "07",
    "kind": "daemon",
@@ -58228,61 +58721,71 @@
      "n": 1,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 2,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 3,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 4,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 5,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 6,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 7,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 8,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 9,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 10,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     }
    ],
    "partition": {
@@ -59712,12 +60215,16 @@
    "revised": {
     "verdict": "accepted",
     "accepted": true,
+    "packets": 0,
+    "droppedCases": 0,
+    "buildFailed": false,
     "harnessCases": 0,
     "harnessPivotal": false
    }
   },
   {
    "rid": "fce438",
+   "runKind": "data",
    "slot": 19,
    "task": "08",
    "kind": "web",
@@ -59755,61 +60262,71 @@
      "n": 1,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 2,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 3,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 4,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 5,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 6,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 7,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 8,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 9,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 10,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     }
    ],
    "partition": {
@@ -61239,12 +61756,16 @@
    "revised": {
     "verdict": "accepted",
     "accepted": true,
+    "packets": 0,
+    "droppedCases": 0,
+    "buildFailed": false,
     "harnessCases": 0,
     "harnessPivotal": false
    }
   },
   {
    "rid": "105a16",
+   "runKind": "data",
    "slot": 19,
    "task": "08",
    "kind": "web",
@@ -61282,61 +61803,71 @@
      "n": 1,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 2,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 3,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 4,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 5,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 6,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 7,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 8,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 9,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 10,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     }
    ],
    "partition": {
@@ -62766,12 +63297,16 @@
    "revised": {
     "verdict": "accepted",
     "accepted": true,
+    "packets": 0,
+    "droppedCases": 0,
+    "buildFailed": false,
     "harnessCases": 0,
     "harnessPivotal": false
    }
   },
   {
    "rid": "409cbb",
+   "runKind": "data",
    "slot": 20,
    "task": "07",
    "kind": "daemon",
@@ -62809,61 +63344,71 @@
      "n": 1,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 2,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 3,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 4,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 5,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 6,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 7,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 8,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 9,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 10,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     }
    ],
    "partition": {
@@ -64293,12 +64838,16 @@
    "revised": {
     "verdict": "accepted",
     "accepted": true,
+    "packets": 0,
+    "droppedCases": 0,
+    "buildFailed": false,
     "harnessCases": 0,
     "harnessPivotal": false
    }
   },
   {
    "rid": "e73ce9",
+   "runKind": "data",
    "slot": 20,
    "task": "07",
    "kind": "daemon",
@@ -64336,61 +64885,71 @@
      "n": 1,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 2,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 3,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 4,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 5,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 6,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 7,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 8,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 9,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 10,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     }
    ],
    "partition": {
@@ -65820,12 +66379,16 @@
    "revised": {
     "verdict": "accepted",
     "accepted": true,
+    "packets": 0,
+    "droppedCases": 0,
+    "buildFailed": false,
     "harnessCases": 0,
     "harnessPivotal": false
    }
   },
   {
    "rid": "955b48",
+   "runKind": "data",
    "slot": 21,
    "task": "06",
    "kind": "web",
@@ -65854,61 +66417,71 @@
      "n": 1,
      "profile": null,
      "attempts": 0,
-     "completed": 0
+     "completed": 0,
+     "environment": 0
     },
     {
      "n": 2,
      "profile": null,
      "attempts": 0,
-     "completed": 0
+     "completed": 0,
+     "environment": 0
     },
     {
      "n": 3,
      "profile": null,
      "attempts": 0,
-     "completed": 0
+     "completed": 0,
+     "environment": 0
     },
     {
      "n": 4,
      "profile": null,
      "attempts": 0,
-     "completed": 0
+     "completed": 0,
+     "environment": 0
     },
     {
      "n": 5,
      "profile": null,
      "attempts": 0,
-     "completed": 0
+     "completed": 0,
+     "environment": 0
     },
     {
      "n": 6,
      "profile": null,
      "attempts": 0,
-     "completed": 0
+     "completed": 0,
+     "environment": 0
     },
     {
      "n": 7,
      "profile": null,
      "attempts": 0,
-     "completed": 0
+     "completed": 0,
+     "environment": 0
     },
     {
      "n": 8,
      "profile": null,
      "attempts": 0,
-     "completed": 0
+     "completed": 0,
+     "environment": 0
     },
     {
      "n": 9,
      "profile": null,
      "attempts": 0,
-     "completed": 0
+     "completed": 0,
+     "environment": 0
     },
     {
      "n": 10,
      "profile": null,
      "attempts": 0,
-     "completed": 0
+     "completed": 0,
+     "environment": 0
     }
    ],
    "partition": {
@@ -67279,6 +67852,7 @@
   },
   {
    "rid": "64c096",
+   "runKind": "data",
    "slot": 21,
    "task": "06",
    "kind": "web",
@@ -67315,61 +67889,71 @@
      "n": 1,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 2,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 3,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 4,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 5,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 6,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 7,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 8,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 9,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 10,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     }
    ],
    "partition": {
@@ -68798,12 +69382,16 @@
    "revised": {
     "verdict": "accepted",
     "accepted": true,
+    "packets": 0,
+    "droppedCases": 0,
+    "buildFailed": false,
     "harnessCases": 0,
     "harnessPivotal": false
    }
   },
   {
    "rid": "e5ae63",
+   "runKind": "data",
    "slot": 21,
    "task": "06",
    "kind": "web",
@@ -68832,61 +69420,71 @@
      "n": 1,
      "profile": null,
      "attempts": 0,
-     "completed": 0
+     "completed": 0,
+     "environment": 0
     },
     {
      "n": 2,
      "profile": null,
      "attempts": 0,
-     "completed": 0
+     "completed": 0,
+     "environment": 0
     },
     {
      "n": 3,
      "profile": null,
      "attempts": 0,
-     "completed": 0
+     "completed": 0,
+     "environment": 0
     },
     {
      "n": 4,
      "profile": null,
      "attempts": 0,
-     "completed": 0
+     "completed": 0,
+     "environment": 0
     },
     {
      "n": 5,
      "profile": null,
      "attempts": 0,
-     "completed": 0
+     "completed": 0,
+     "environment": 0
     },
     {
      "n": 6,
      "profile": null,
      "attempts": 0,
-     "completed": 0
+     "completed": 0,
+     "environment": 0
     },
     {
      "n": 7,
      "profile": null,
      "attempts": 0,
-     "completed": 0
+     "completed": 0,
+     "environment": 0
     },
     {
      "n": 8,
      "profile": null,
      "attempts": 0,
-     "completed": 0
+     "completed": 0,
+     "environment": 0
     },
     {
      "n": 9,
      "profile": null,
      "attempts": 0,
-     "completed": 0
+     "completed": 0,
+     "environment": 0
     },
     {
      "n": 10,
      "profile": null,
      "attempts": 0,
-     "completed": 0
+     "completed": 0,
+     "environment": 0
     }
    ],
    "partition": {
@@ -70257,6 +70855,7 @@
   },
   {
    "rid": "076b46",
+   "runKind": "data",
    "slot": 21,
    "task": "06",
    "kind": "web",
@@ -70293,61 +70892,71 @@
      "n": 1,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 2,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 3,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 4,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 5,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 6,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 7,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 8,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 9,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 10,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     }
    ],
    "partition": {
@@ -71776,12 +72385,16 @@
    "revised": {
     "verdict": "rejected",
     "accepted": false,
+    "packets": 1,
+    "droppedCases": 0,
+    "buildFailed": false,
     "harnessCases": 0,
     "harnessPivotal": false
    }
   },
   {
    "rid": "41178a",
+   "runKind": "data",
    "slot": 22,
    "task": "04",
    "kind": "web",
@@ -71818,61 +72431,71 @@
      "n": 1,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 2,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 3,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 4,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 5,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 6,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 7,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 8,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 9,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 10,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     }
    ],
    "partition": {
@@ -73301,12 +73924,16 @@
    "revised": {
     "verdict": "accepted",
     "accepted": true,
+    "packets": 0,
+    "droppedCases": 0,
+    "buildFailed": false,
     "harnessCases": 0,
     "harnessPivotal": false
    }
   },
   {
    "rid": "370a40",
+   "runKind": "data",
    "slot": 22,
    "task": "04",
    "kind": "web",
@@ -73343,61 +73970,71 @@
      "n": 1,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 2,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 3,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 4,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 5,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 6,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 7,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 8,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 9,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 10,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     }
    ],
    "partition": {
@@ -74826,12 +75463,16 @@
    "revised": {
     "verdict": "accepted",
     "accepted": true,
+    "packets": 0,
+    "droppedCases": 0,
+    "buildFailed": false,
     "harnessCases": 0,
     "harnessPivotal": false
    }
   },
   {
    "rid": "662115",
+   "runKind": "data",
    "slot": 23,
    "task": "05",
    "kind": "daemon",
@@ -74871,61 +75512,71 @@
      "n": 1,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 2,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 3,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 4,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 5,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 6,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 7,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 8,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 9,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 10,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     }
    ],
    "partition": {
@@ -76355,12 +77006,16 @@
    "revised": {
     "verdict": "accepted",
     "accepted": true,
+    "packets": 0,
+    "droppedCases": 0,
+    "buildFailed": false,
     "harnessCases": 0,
     "harnessPivotal": false
    }
   },
   {
    "rid": "77f9d0",
+   "runKind": "data",
    "slot": 23,
    "task": "05",
    "kind": "daemon",
@@ -76400,61 +77055,71 @@
      "n": 1,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 2,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 3,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 4,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 5,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 6,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 7,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 8,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 9,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 10,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     }
    ],
    "partition": {
@@ -77884,12 +78549,16 @@
    "revised": {
     "verdict": "accepted",
     "accepted": true,
+    "packets": 0,
+    "droppedCases": 0,
+    "buildFailed": false,
     "harnessCases": 0,
     "harnessPivotal": false
    }
   },
   {
    "rid": "5455ea",
+   "runKind": "data",
    "slot": 24,
    "task": "10",
    "kind": "daemon",
@@ -77926,61 +78595,71 @@
      "n": 1,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 2,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 3,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 4,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 5,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 6,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 7,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 8,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 9,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 10,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     }
    ],
    "partition": {
@@ -79409,12 +80088,16 @@
    "revised": {
     "verdict": "accepted",
     "accepted": true,
+    "packets": 0,
+    "droppedCases": 0,
+    "buildFailed": false,
     "harnessCases": 0,
     "harnessPivotal": false
    }
   },
   {
    "rid": "967f7d",
+   "runKind": "data",
    "slot": 24,
    "task": "10",
    "kind": "daemon",
@@ -79451,61 +80134,71 @@
      "n": 1,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 2,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 3,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 4,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 5,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 6,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 7,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 8,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 9,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 10,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     }
    ],
    "partition": {
@@ -80934,12 +81627,16 @@
    "revised": {
     "verdict": "accepted",
     "accepted": true,
+    "packets": 0,
+    "droppedCases": 0,
+    "buildFailed": false,
     "harnessCases": 0,
     "harnessPivotal": false
    }
   },
   {
    "rid": "33b783",
+   "runKind": "data",
    "slot": 25,
    "task": "06",
    "kind": "web",
@@ -80976,61 +81673,71 @@
      "n": 1,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 2,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 3,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 4,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 5,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 6,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 7,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 8,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 9,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 10,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     }
    ],
    "partition": {
@@ -82459,12 +83166,16 @@
    "revised": {
     "verdict": "accepted",
     "accepted": true,
+    "packets": 0,
+    "droppedCases": 0,
+    "buildFailed": false,
     "harnessCases": 0,
     "harnessPivotal": false
    }
   },
   {
    "rid": "43219b",
+   "runKind": "data",
    "slot": 25,
    "task": "06",
    "kind": "web",
@@ -82501,61 +83212,71 @@
      "n": 1,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 2,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 3,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 4,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 5,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 6,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 7,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 8,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 9,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 10,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     }
    ],
    "partition": {
@@ -83984,12 +84705,16 @@
    "revised": {
     "verdict": "accepted",
     "accepted": true,
+    "packets": 0,
+    "droppedCases": 0,
+    "buildFailed": false,
     "harnessCases": 0,
     "harnessPivotal": false
    }
   },
   {
    "rid": "8eb8ff",
+   "runKind": "data",
    "slot": 26,
    "task": "08",
    "kind": "web",
@@ -84027,61 +84752,71 @@
      "n": 1,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 2,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 3,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 4,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 5,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 6,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 7,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 8,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 9,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 10,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     }
    ],
    "partition": {
@@ -85511,12 +86246,16 @@
    "revised": {
     "verdict": "accepted",
     "accepted": true,
+    "packets": 0,
+    "droppedCases": 0,
+    "buildFailed": false,
     "harnessCases": 0,
     "harnessPivotal": false
    }
   },
   {
    "rid": "5fe38a",
+   "runKind": "data",
    "slot": 26,
    "task": "08",
    "kind": "web",
@@ -85554,61 +86293,71 @@
      "n": 1,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 2,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 3,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 4,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 5,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 6,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 7,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 8,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 9,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 10,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     }
    ],
    "partition": {
@@ -87038,12 +87787,16 @@
    "revised": {
     "verdict": "accepted",
     "accepted": true,
+    "packets": 0,
+    "droppedCases": 0,
+    "buildFailed": false,
     "harnessCases": 0,
     "harnessPivotal": false
    }
   },
   {
    "rid": "cbe64c",
+   "runKind": "data",
    "slot": 27,
    "task": "04",
    "kind": "web",
@@ -87081,61 +87834,71 @@
      "n": 1,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 2,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 3,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 4,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 5,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 6,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 7,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 8,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 9,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 10,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     }
    ],
    "partition": {
@@ -88565,12 +89328,16 @@
    "revised": {
     "verdict": "accepted",
     "accepted": true,
+    "packets": 0,
+    "droppedCases": 0,
+    "buildFailed": false,
     "harnessCases": 0,
     "harnessPivotal": false
    }
   },
   {
    "rid": "7519ca",
+   "runKind": "data",
    "slot": 27,
    "task": "04",
    "kind": "web",
@@ -88608,61 +89375,71 @@
      "n": 1,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 2,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 3,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 4,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 5,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 6,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 7,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 8,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 9,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 10,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     }
    ],
    "partition": {
@@ -90092,12 +90869,16 @@
    "revised": {
     "verdict": "accepted",
     "accepted": true,
+    "packets": 0,
+    "droppedCases": 0,
+    "buildFailed": false,
     "harnessCases": 0,
     "harnessPivotal": false
    }
   },
   {
    "rid": "c0902c",
+   "runKind": "data",
    "slot": 28,
    "task": "05",
    "kind": "daemon",
@@ -90135,61 +90916,71 @@
      "n": 1,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 2,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 3,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 4,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 5,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 6,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 7,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 8,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 9,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 10,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     }
    ],
    "partition": {
@@ -91619,12 +92410,16 @@
    "revised": {
     "verdict": "accepted",
     "accepted": true,
+    "packets": 0,
+    "droppedCases": 0,
+    "buildFailed": false,
     "harnessCases": 0,
     "harnessPivotal": false
    }
   },
   {
    "rid": "d7a28b",
+   "runKind": "data",
    "slot": 28,
    "task": "05",
    "kind": "daemon",
@@ -91662,61 +92457,71 @@
      "n": 1,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 2,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 3,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 4,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 5,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 6,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 7,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 8,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 9,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 10,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     }
    ],
    "partition": {
@@ -93146,12 +93951,16 @@
    "revised": {
     "verdict": "accepted",
     "accepted": true,
+    "packets": 0,
+    "droppedCases": 0,
+    "buildFailed": false,
     "harnessCases": 0,
     "harnessPivotal": false
    }
   },
   {
    "rid": "9e9ad2",
+   "runKind": "data",
    "slot": 29,
    "task": "07",
    "kind": "daemon",
@@ -93188,61 +93997,71 @@
      "n": 1,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 2,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 3,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 4,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 5,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 6,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 7,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 8,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 9,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 10,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     }
    ],
    "partition": {
@@ -94671,12 +95490,16 @@
    "revised": {
     "verdict": "accepted",
     "accepted": true,
+    "packets": 0,
+    "droppedCases": 0,
+    "buildFailed": false,
     "harnessCases": 0,
     "harnessPivotal": false
    }
   },
   {
    "rid": "ee2d16",
+   "runKind": "data",
    "slot": 29,
    "task": "07",
    "kind": "daemon",
@@ -94714,61 +95537,71 @@
      "n": 1,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 2,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 3,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 4,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 5,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 6,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 7,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 8,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 9,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 10,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     }
    ],
    "partition": {
@@ -96198,12 +97031,16 @@
    "revised": {
     "verdict": "accepted",
     "accepted": true,
+    "packets": 0,
+    "droppedCases": 0,
+    "buildFailed": false,
     "harnessCases": 0,
     "harnessPivotal": false
    }
   },
   {
    "rid": "40eb3b",
+   "runKind": "data",
    "slot": 30,
    "task": "10",
    "kind": "daemon",
@@ -96240,61 +97077,71 @@
      "n": 1,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 2,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 3,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 4,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 5,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 6,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 7,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 8,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 9,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 10,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     }
    ],
    "partition": {
@@ -97723,12 +98570,16 @@
    "revised": {
     "verdict": "accepted",
     "accepted": true,
+    "packets": 0,
+    "droppedCases": 0,
+    "buildFailed": false,
     "harnessCases": 0,
     "harnessPivotal": false
    }
   },
   {
    "rid": "7f1fd6",
+   "runKind": "data",
    "slot": 30,
    "task": "10",
    "kind": "daemon",
@@ -97765,61 +98616,71 @@
      "n": 1,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 2,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 3,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 4,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 5,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 6,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 7,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 8,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 9,
      "profile": "2cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     },
     {
      "n": 10,
      "profile": "8cpu",
      "attempts": 1,
-     "completed": 1
+     "completed": 1,
+     "environment": 0
     }
    ],
    "partition": {
@@ -99248,6 +100109,9 @@
    "revised": {
     "verdict": "accepted",
     "accepted": true,
+    "packets": 0,
+    "droppedCases": 0,
+    "buildFailed": false,
     "harnessCases": 0,
     "harnessPivotal": false
    }
@@ -101340,6 +102204,20 @@
     "holding": 30,
     "exceptions": []
    }
+  },
+  "withoutFlagged": {
+   "perStack": {
+    "csharp": {
+     "sessions": 26,
+     "holding": 26,
+     "exceptions": []
+    },
+    "node": {
+     "sessions": 26,
+     "holding": 26,
+     "exceptions": []
+    }
+   }
   }
  },
  "runSh": {
@@ -101353,6 +102231,70 @@
     "sessions": 30,
     "holding": 30,
     "exceptions": []
+   }
+  },
+  "withoutFlagged": {
+   "perStack": {
+    "csharp": {
+     "sessions": 26,
+     "holding": 26,
+     "exceptions": []
+    },
+    "node": {
+     "sessions": 26,
+     "holding": 26,
+     "exceptions": []
+    }
+   }
+  }
+ },
+ "passRuns": {
+  "all": {
+   "csharp": {
+    "sessions": 31,
+    "environmentPasses": 0,
+    "environmentAttempts": 0,
+    "rerunPasses": 0,
+    "rerunAttempts": 0,
+    "environmentRids": [],
+    "rerunRids": []
+   },
+   "node": {
+    "sessions": 31,
+    "environmentPasses": 1,
+    "environmentAttempts": 1,
+    "rerunPasses": 1,
+    "rerunAttempts": 1,
+    "environmentRids": [
+     "7036bb"
+    ],
+    "rerunRids": [
+     "7036bb"
+    ]
+   }
+  },
+  "withoutFlagged": {
+   "csharp": {
+    "sessions": 26,
+    "environmentPasses": 0,
+    "environmentAttempts": 0,
+    "rerunPasses": 0,
+    "rerunAttempts": 0,
+    "environmentRids": [],
+    "rerunRids": []
+   },
+   "node": {
+    "sessions": 26,
+    "environmentPasses": 1,
+    "environmentAttempts": 1,
+    "rerunPasses": 1,
+    "rerunAttempts": 1,
+    "environmentRids": [
+     "7036bb"
+    ],
+    "rerunRids": [
+     "7036bb"
+    ]
    }
   }
  },
@@ -101740,6 +102682,14 @@
      "07": 0,
      "08": 0
     },
+    "droppedPacketsPerTask": {
+     "10": 0,
+     "04": 0,
+     "05": 0,
+     "06": 0,
+     "07": 0,
+     "08": 0
+    },
     "harnessSessions": [],
     "harnessPivotalSessions": []
    },
@@ -102012,7 +102962,260 @@
      "harness": 0,
      "pivotal": 0
     }
-   ]
+   ],
+   "withoutFlagged": {
+    "revised": {
+     "rows": 52,
+     "rejectedToAccepted": 0,
+     "acceptedToRejected": 0,
+     "packets": 0,
+     "buildFailed": 0,
+     "droppedPacketsPerTask": {
+      "10": 0,
+      "04": 0,
+      "05": 0,
+      "06": 0,
+      "07": 0,
+      "08": 0
+     },
+     "harnessSessions": [],
+     "harnessPivotalSessions": []
+    },
+    "summary": {
+     "rows": [
+      {
+       "task": "04",
+       "stack": "csharp",
+       "packets": 0,
+       "step1": {
+        "spec-ambiguity": 0,
+        "not-ambiguous": 0
+       },
+       "step2": {
+        "product": 0,
+        "harness": 0
+       }
+      },
+      {
+       "task": "04",
+       "stack": "node",
+       "packets": 0,
+       "step1": {
+        "spec-ambiguity": 0,
+        "not-ambiguous": 0
+       },
+       "step2": {
+        "product": 0,
+        "harness": 0
+       }
+      },
+      {
+       "task": "05",
+       "stack": "csharp",
+       "packets": 0,
+       "step1": {
+        "spec-ambiguity": 0,
+        "not-ambiguous": 0
+       },
+       "step2": {
+        "product": 0,
+        "harness": 0
+       }
+      },
+      {
+       "task": "05",
+       "stack": "node",
+       "packets": 0,
+       "step1": {
+        "spec-ambiguity": 0,
+        "not-ambiguous": 0
+       },
+       "step2": {
+        "product": 0,
+        "harness": 0
+       }
+      },
+      {
+       "task": "06",
+       "stack": "csharp",
+       "packets": 0,
+       "step1": {
+        "spec-ambiguity": 0,
+        "not-ambiguous": 0
+       },
+       "step2": {
+        "product": 0,
+        "harness": 0
+       }
+      },
+      {
+       "task": "06",
+       "stack": "node",
+       "packets": 0,
+       "step1": {
+        "spec-ambiguity": 0,
+        "not-ambiguous": 0
+       },
+       "step2": {
+        "product": 0,
+        "harness": 0
+       }
+      },
+      {
+       "task": "07",
+       "stack": "csharp",
+       "packets": 0,
+       "step1": {
+        "spec-ambiguity": 0,
+        "not-ambiguous": 0
+       },
+       "step2": {
+        "product": 0,
+        "harness": 0
+       }
+      },
+      {
+       "task": "07",
+       "stack": "node",
+       "packets": 0,
+       "step1": {
+        "spec-ambiguity": 0,
+        "not-ambiguous": 0
+       },
+       "step2": {
+        "product": 0,
+        "harness": 0
+       }
+      },
+      {
+       "task": "08",
+       "stack": "csharp",
+       "packets": 0,
+       "step1": {
+        "spec-ambiguity": 0,
+        "not-ambiguous": 0
+       },
+       "step2": {
+        "product": 0,
+        "harness": 0
+       }
+      },
+      {
+       "task": "08",
+       "stack": "node",
+       "packets": 0,
+       "step1": {
+        "spec-ambiguity": 0,
+        "not-ambiguous": 0
+       },
+       "step2": {
+        "product": 0,
+        "harness": 0
+       }
+      },
+      {
+       "task": "10",
+       "stack": "csharp",
+       "packets": 0,
+       "step1": {
+        "spec-ambiguity": 0,
+        "not-ambiguous": 0
+       },
+       "step2": {
+        "product": 0,
+        "harness": 0
+       }
+      },
+      {
+       "task": "10",
+       "stack": "node",
+       "packets": 0,
+       "step1": {
+        "spec-ambiguity": 0,
+        "not-ambiguous": 0
+       },
+       "step2": {
+        "product": 0,
+        "harness": 0
+       }
+      }
+     ]
+    },
+    "harnessByTaskStack": [
+     {
+      "task": "04",
+      "stack": "csharp",
+      "harness": 0,
+      "pivotal": 0
+     },
+     {
+      "task": "04",
+      "stack": "node",
+      "harness": 0,
+      "pivotal": 0
+     },
+     {
+      "task": "05",
+      "stack": "csharp",
+      "harness": 0,
+      "pivotal": 0
+     },
+     {
+      "task": "05",
+      "stack": "node",
+      "harness": 0,
+      "pivotal": 0
+     },
+     {
+      "task": "06",
+      "stack": "csharp",
+      "harness": 0,
+      "pivotal": 0
+     },
+     {
+      "task": "06",
+      "stack": "node",
+      "harness": 0,
+      "pivotal": 0
+     },
+     {
+      "task": "07",
+      "stack": "csharp",
+      "harness": 0,
+      "pivotal": 0
+     },
+     {
+      "task": "07",
+      "stack": "node",
+      "harness": 0,
+      "pivotal": 0
+     },
+     {
+      "task": "08",
+      "stack": "csharp",
+      "harness": 0,
+      "pivotal": 0
+     },
+     {
+      "task": "08",
+      "stack": "node",
+      "harness": 0,
+      "pivotal": 0
+     },
+     {
+      "task": "10",
+      "stack": "csharp",
+      "harness": 0,
+      "pivotal": 0
+     },
+     {
+      "task": "10",
+      "stack": "node",
+      "harness": 0,
+      "pivotal": 0
+     }
+    ]
+   }
   },
   "revisedSha256": "1cf083bc25d5cbfbea25a472ffcaf655aa038fd179dff88fcf99015921841b44",
   "summarySha256": "32e6ebe7c4f94a56e4eac03e5738462f1c7230db806df6f1d94a7fccd884b7f9"

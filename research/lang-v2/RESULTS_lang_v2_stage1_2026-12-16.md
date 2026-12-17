@@ -79,11 +79,12 @@ The limit of the claim stands beside every ratio below. It is the sentence of th
 | tool file research/lang-v2/tools/boundary.mjs | 48308120084978c2b45d44b72a2a03394c0f7b4d |
 | tool file research/lang-v2/tools/cell-figures.mjs | ed21e4c39075267a331b37e810e8f032db257bb3 |
 | tool file research/lang-v2/tools/explore-caps.mjs | d487ca69ccc68e42a92e9dca8762f9aaec489ca2 |
-| tool file research/lang-v2/tools/extract-adjudication.mjs | 2656c984a65570ef9c8c51d230d15b04829eb050 |
-| tool file research/lang-v2/tools/extract-assemble.mjs | 6917d20eebfc9bd3bc478950be0afafd5f612c32 |
+| tool file research/lang-v2/tools/extract-adjudication-sets.mjs | ab5338fe0a80917fc60cc391ee67dc59743272b4 |
+| tool file research/lang-v2/tools/extract-adjudication.mjs | 81194a51a37f325b84bb0402f6b103278af42205 |
+| tool file research/lang-v2/tools/extract-assemble.mjs | e42968e505c3ac18ef999f41a0bf1eb9161549b7 |
 | tool file research/lang-v2/tools/extract-clean.mjs | 00c44f4b34bd3f4f262179f8a73288fc4c52e21b |
 | tool file research/lang-v2/tools/extract-cost.mjs | 67dbde256bc17306bd77015d08e655bf7ab8368b |
-| tool file research/lang-v2/tools/extract-culture.mjs | 3021c2c33960f99b7c5c7eb4877cca74075f423a |
+| tool file research/lang-v2/tools/extract-culture.mjs | 61224dc46795107b98a9bbed779b78d24917ebb4 |
 | tool file research/lang-v2/tools/extract-facts.mjs | ca08894bdf10d6d7f59c05feab1d95a89478f8cc |
 | tool file research/lang-v2/tools/extract-figures.mjs | 5bfafe32147a8e075e55605fb3443d9cdf6af806 |
 | tool file research/lang-v2/tools/extract-g18.mjs | e7605eac28ad5390a9c0efada30bb63475bc1b9e |
@@ -92,6 +93,7 @@ The limit of the claim stands beside every ratio below. It is the sentence of th
 | tool file research/lang-v2/tools/extract-memory.mjs | 322a0e25a8d2487bca5a312a0c651150cbc9a38c |
 | tool file research/lang-v2/tools/extract-metrics.mjs | e5755130d7e7be506e3fe03fe86391dce5d921f4 |
 | tool file research/lang-v2/tools/extract-out.mjs | 2c6e6f54349ff0fddb797dc380a46cf8f26bfa50 |
+| tool file research/lang-v2/tools/extract-pass-runs.mjs | 2ca02ded33e92e63624c8e9c771bc1914548d87e |
 | tool file research/lang-v2/tools/extract-passes.mjs | 853ff576d7d4b3b32871e2437fbd0cc73d41f3c6 |
 | tool file research/lang-v2/tools/extract-pilot.mjs | d0aac0eed41ef5055ace22afde0793e4bb2e2db4 |
 | tool file research/lang-v2/tools/extract-quotes.mjs | 00be12a5795360751429b74aba225a5f7b0a21ae |
@@ -99,10 +101,10 @@ The limit of the claim stands beside every ratio below. It is the sentence of th
 | tool file research/lang-v2/tools/extract-replay.mjs | 804ad97e6dfa21b9ad20ef2977a20dc95b37a0d3 |
 | tool file research/lang-v2/tools/extract-schema.mjs | 52a11a9129d1b4b6c8ac40a700b0d4e3600f9347 |
 | tool file research/lang-v2/tools/extract-series.mjs | 51978fc65dabb49dbf91d386377abaf9787630fa |
-| tool file research/lang-v2/tools/extract-sessions.mjs | 03dde5e1ec3249add5347e81c16a6cb922f271ef |
+| tool file research/lang-v2/tools/extract-sessions.mjs | 3050694f2f744fc91c3ddb0af219a400cd093ea3 |
 | tool file research/lang-v2/tools/extract-spend.mjs | 00cbd413f542ee03e959d2dec57a77f1fd8b3633 |
 | tool file research/lang-v2/tools/extract.mjs | 169c5a59d66ca3b804ed731429252b53c805c7fe |
-| tool file research/lang-v2/tools/harness-imports.mjs | cd171929e10c6c0b29f024a0050e9d519628f75e |
+| tool file research/lang-v2/tools/harness-imports.mjs | 9f8df99215bf2e7bcb0496e42ef14dbcb3f1331d |
 | tool file research/lang-v2/tools/in-force.mjs | 017d25ab753f88dd6cfaedf13db736e680521f2b |
 | tool file research/lang-v2/tools/reads.mjs | 32f7a5cb140aeb46dd2c3dce336906001df8d4b1 |
 | tool file research/lang-v2/tools/record-constants.mjs | 7396997d6f6c68c7472a16e48a2f6bf03b9482d5 |
@@ -605,6 +607,22 @@ The counts of the attempts and the verdicts of each stack, with the deviations b
 | 10 | C# | 4 | 4 | 0 | 4 | 0 | 0 | 0 | 0 |
 | 10 | TS | 4 | 4 | 0 | 4 | 0 | 0 | 0 | 0 |
 
+Environment failures are counted per stack at two grains. The column `Unscored: environment` above counts whole sessions that no pass could score, as the registered rule says. The table below counts what happened inside the passes of every attempt of the data kind, the voids included: a pass is run again whole when nothing was judged in it (a box that could not start, a mask or a limit that was not the registered one), each attempt recorded. A pass with an environment attempt, the environment attempts, the passes that ran more than once and the attempts after the first of those are counted for each stack, over all the pairs and without the flagged pairs, with the sessions that hold each of the two events, listed apart; a pass of a single attempt is never a re-run, however that attempt ended.
+
+*All pairs*
+
+| Stack | Sessions | Passes with an environment attempt | Environment attempts | Passes run more than once | Re-run attempts | Sessions with an environment attempt | Sessions with a re-run pass |
+|---|---|---|---|---|---|---|---|
+| C# | 31 | 0 | 0 | 0 | 0 | none | none |
+| TS | 31 | 1 | 1 | 1 | 1 | 7036bb | 7036bb |
+
+*Without the flagged pairs (slots 7, 13, 14, 21)*
+
+| Stack | Sessions | Passes with an environment attempt | Environment attempts | Passes run more than once | Re-run attempts | Sessions with an environment attempt | Sessions with a re-run pass |
+|---|---|---|---|---|---|---|---|
+| C# | 26 | 0 | 0 | 0 | 0 | none | none |
+| TS | 26 | 1 | 1 | 1 | 1 | 7036bb | 7036bb |
+
 ## 7. The figures over the tasks and per kind
 
 The limit of the claim, the sentence of threat T3, stands here beside the ratios:
@@ -744,45 +762,153 @@ The limit of the claim, the sentence of threat T3, stands here beside the ratios
 
 > Five pairs per task separate per-task cost medians only at about 1.5 times; over 30 pairs the pooled direction is read; a 20 % difference is not distinguished.
 
-The known tasks may be familiar to the model. The two groups are listed apart and no line sums them.
+The known tasks may be familiar to the model. The two groups are listed apart and no line sums them. Every measure of the per-task figures above is listed for each task of each group, with the values of the two stacks, the missing counts and the ratio of C# to TS under both readings, over all the pairs and without the flagged pairs; the rules for the ratios, the direction words and the undefined cases are the same as above, and the twin spread stands beside them as a reference.
 
-Twin spread, a reference (n = 1, never a threshold): G-9 cost ratio 1.01 (ac304d against 14c363). Second twin spread, a reference (n = 1, never a threshold; G-9 is the registered one): G-19 cost spread of the A/A twins, C# 1.22x, TS 1.01x.
+Twin spread, a reference (n = 1, never a threshold): G-9, cost ratio 1.01, wall ratio 1.10, model_api ratio 1.03, active − model_api ratio 1.53; G-9 held-out difference 0 percent, 0 defects (ac304d against 14c363). Second twin spread, a reference (n = 1, never a threshold; G-9 is the registered one): G-19 cost spread of the A/A twins, C# 1.22x, TS 1.01x; G-19 wall spread of the A/A twins, C# 1.32x, TS 1.10x.
 
 *All pairs*
 
 **Known tasks (the model may know them)**
 
-| Task | Kind | CPC C#/TS (primary) | CPC C#/TS (revised) |
-|---|---|---|---|
-| 05 | daemon | 0.98 | 0.98 |
-| 06 | web | 0.94 | 0.94 |
+| Measure | Task | Kind | C# (primary) | TS (primary) | C#/TS (primary) | C# (revised) | TS (revised) | C#/TS (revised) |
+|---|---|---|---|---|---|---|---|---|
+| CPC | 05 | daemon | $1.52 | $1.56 | 0.98 | $1.52 | $1.56 | 0.98 |
+| CPC | 06 | web | $1.32 | $1.40 | 0.94 | $1.32 | $1.40 | 0.94 |
+| CPC_all | 05 | daemon | $1.52 | $1.56 | 0.98 | $1.52 | $1.56 | 0.98 |
+| CPC_all | 06 | web | $1.49 | $1.60 | 0.93 | $1.49 | $1.60 | 0.93 |
+| success rate | 05 | daemon | 5 of 5 | 5 of 5 | 1.00 | 5 of 5 | 5 of 5 | 1.00 |
+| success rate | 06 | web | 5 of 5 | 4 of 5 | 1.25 | 5 of 5 | 4 of 5 | 1.25 |
+| wall | 05 | daemon | 860.9 (missing 0) | 1088.3 (missing 0) | 0.79 | 860.9 (missing 0) | 1088.3 (missing 0) | 0.79 |
+| wall | 06 | web | 248.7 (missing 0) | 231.1 (missing 0) | 1.08 | 248.7 (missing 0) | 231.1 (missing 0) | 1.08 |
+| model_api | 05 | daemon | 298.7 (missing 0) | 389.4 (missing 0) | 0.77 | 298.7 (missing 0) | 389.4 (missing 0) | 0.77 |
+| model_api | 06 | web | 232.7 (missing 0) | 189.7 (missing 0) | 1.23 | 232.7 (missing 0) | 189.7 (missing 0) | 1.23 |
+| active − model_api | 05 | daemon | 543.8 (missing 0) | 357.5 (missing 0) | 1.52 | 543.8 (missing 0) | 357.5 (missing 0) | 1.52 |
+| active − model_api | 06 | web | 13.0 (missing 0) | 38.7 (missing 0) | 0.34 | 13.0 (missing 0) | 38.7 (missing 0) | 0.34 |
+| tokens (claude-opus-5-5, input) | 05 | daemon | 50 (missing 0) | 56 (missing 0) | 0.89 | 50 (missing 0) | 56 (missing 0) | 0.89 |
+| tokens (claude-opus-5-5, input) | 06 | web | 24 (missing 0) | 30 (missing 0) | 0.80 | 24 (missing 0) | 30 (missing 0) | 0.80 |
+| tokens (claude-opus-5-5, output) | 05 | daemon | 34168 (missing 0) | 43787 (missing 0) | 0.78 | 34168 (missing 0) | 43787 (missing 0) | 0.78 |
+| tokens (claude-opus-5-5, output) | 06 | web | 29628 (missing 0) | 22906 (missing 0) | 1.29 | 29628 (missing 0) | 22906 (missing 0) | 1.29 |
+| tokens (claude-opus-5-5, cache read) | 05 | daemon | 1125172 (missing 0) | 1535454 (missing 0) | 0.73 | 1125172 (missing 0) | 1535454 (missing 0) | 0.73 |
+| tokens (claude-opus-5-5, cache read) | 06 | web | 449361 (missing 0) | 612614 (missing 0) | 0.73 | 449361 (missing 0) | 612614 (missing 0) | 0.73 |
+| tokens (claude-opus-5-5, cache write) | 05 | daemon | 65633 (missing 0) | 77210 (missing 0) | 0.85 | 65633 (missing 0) | 77210 (missing 0) | 0.85 |
+| tokens (claude-opus-5-5, cache write) | 06 | web | 60074 (missing 0) | 61997 (missing 0) | 0.97 | 60074 (missing 0) | 61997 (missing 0) | 0.97 |
 
 **Original tasks**
 
-| Task | Kind | CPC C#/TS (primary) | CPC C#/TS (revised) |
-|---|---|---|---|
-| 04 | web | 0.99 | 0.99 |
-| 07 | daemon | 0.64 | 0.64 |
-| 08 | web | 0.98 | 0.98 |
-| 10 | daemon | 0.82 | 0.82 |
+| Measure | Task | Kind | C# (primary) | TS (primary) | C#/TS (primary) | C# (revised) | TS (revised) | C#/TS (revised) |
+|---|---|---|---|---|---|---|---|---|
+| CPC | 04 | web | $0.83 | $0.84 | 0.99 | $0.83 | $0.84 | 0.99 |
+| CPC | 07 | daemon | $1.16 | $1.82 | 0.64 | $1.16 | $1.82 | 0.64 |
+| CPC | 08 | web | $0.74 | $0.75 | 0.98 | $0.74 | $0.75 | 0.98 |
+| CPC | 10 | daemon | $1.78 | $2.17 | 0.82 | $1.78 | $2.17 | 0.82 |
+| CPC_all | 04 | web | $0.83 | $0.84 | 0.99 | $0.83 | $0.84 | 0.99 |
+| CPC_all | 07 | daemon | $1.16 | $1.82 | 0.64 | $1.16 | $1.82 | 0.64 |
+| CPC_all | 08 | web | $0.74 | $0.75 | 0.98 | $0.74 | $0.75 | 0.98 |
+| CPC_all | 10 | daemon | $1.78 | $2.17 | 0.82 | $1.78 | $2.17 | 0.82 |
+| success rate | 04 | web | 5 of 5 | 5 of 5 | 1.00 | 5 of 5 | 5 of 5 | 1.00 |
+| success rate | 07 | daemon | 5 of 5 | 5 of 5 | 1.00 | 5 of 5 | 5 of 5 | 1.00 |
+| success rate | 08 | web | 5 of 5 | 5 of 5 | 1.00 | 5 of 5 | 5 of 5 | 1.00 |
+| success rate | 10 | daemon | 5 of 5 | 5 of 5 | 1.00 | 5 of 5 | 5 of 5 | 1.00 |
+| wall | 04 | web | 182.9 (missing 0) | 188.6 (missing 0) | 0.97 | 182.9 (missing 0) | 188.6 (missing 0) | 0.97 |
+| wall | 07 | daemon | 214.7 (missing 0) | 1114.2 (missing 0) | 0.19 | 214.7 (missing 0) | 1114.2 (missing 0) | 0.19 |
+| wall | 08 | web | 145.5 (missing 0) | 173.0 (missing 0) | 0.84 | 145.5 (missing 0) | 173.0 (missing 0) | 0.84 |
+| wall | 10 | daemon | 581.0 (missing 0) | 754.7 (missing 0) | 0.77 | 581.0 (missing 0) | 754.7 (missing 0) | 0.77 |
+| model_api | 04 | web | 163.0 (missing 0) | 154.4 (missing 0) | 1.06 | 163.0 (missing 0) | 154.4 (missing 0) | 1.06 |
+| model_api | 07 | daemon | 163.5 (missing 0) | 345.0 (missing 0) | 0.47 | 163.5 (missing 0) | 345.0 (missing 0) | 0.47 |
+| model_api | 08 | web | 126.7 (missing 0) | 127.3 (missing 0) | 1.00 (C# shorter) | 126.7 (missing 0) | 127.3 (missing 0) | 1.00 (C# shorter) |
+| model_api | 10 | daemon | 342.0 (missing 0) | 399.2 (missing 0) | 0.86 | 342.0 (missing 0) | 399.2 (missing 0) | 0.86 |
+| active − model_api | 04 | web | 14.4 (missing 0) | 33.5 (missing 0) | 0.43 | 14.4 (missing 0) | 33.5 (missing 0) | 0.43 |
+| active − model_api | 07 | daemon | 54.5 (missing 0) | 607.1 (missing 0) | 0.09 | 54.5 (missing 0) | 607.1 (missing 0) | 0.09 |
+| active − model_api | 08 | web | 10.4 (missing 0) | 39.9 (missing 0) | 0.26 | 10.4 (missing 0) | 39.9 (missing 0) | 0.26 |
+| active − model_api | 10 | daemon | 219.3 (missing 0) | 289.3 (missing 0) | 0.76 | 219.3 (missing 0) | 289.3 (missing 0) | 0.76 |
+| tokens (claude-opus-5-5, input) | 04 | web | 24 (missing 0) | 28 (missing 0) | 0.86 | 24 (missing 0) | 28 (missing 0) | 0.86 |
+| tokens (claude-opus-5-5, input) | 07 | daemon | 36 (missing 0) | 72 (missing 0) | 0.50 | 36 (missing 0) | 72 (missing 0) | 0.50 |
+| tokens (claude-opus-5-5, input) | 08 | web | 20 (missing 0) | 26 (missing 0) | 0.77 | 20 (missing 0) | 26 (missing 0) | 0.77 |
+| tokens (claude-opus-5-5, input) | 10 | daemon | 54 (missing 0) | 64 (missing 0) | 0.84 | 54 (missing 0) | 64 (missing 0) | 0.84 |
+| tokens (claude-opus-5-5, output) | 04 | web | 20473 (missing 0) | 19176 (missing 0) | 1.07 | 20473 (missing 0) | 19176 (missing 0) | 1.07 |
+| tokens (claude-opus-5-5, output) | 07 | daemon | 18823 (missing 0) | 38407 (missing 0) | 0.49 | 18823 (missing 0) | 38407 (missing 0) | 0.49 |
+| tokens (claude-opus-5-5, output) | 08 | web | 15578 (missing 0) | 15001 (missing 0) | 1.04 | 15578 (missing 0) | 15001 (missing 0) | 1.04 |
+| tokens (claude-opus-5-5, output) | 10 | daemon | 41017 (missing 0) | 45541 (missing 0) | 0.90 | 41017 (missing 0) | 45541 (missing 0) | 0.90 |
+| tokens (claude-opus-5-5, cache read) | 04 | web | 387508 (missing 0) | 485109 (missing 0) | 0.80 | 387508 (missing 0) | 485109 (missing 0) | 0.80 |
+| tokens (claude-opus-5-5, cache read) | 07 | daemon | 631462 (missing 0) | 2029456 (missing 0) | 0.31 | 631462 (missing 0) | 2029456 (missing 0) | 0.31 |
+| tokens (claude-opus-5-5, cache read) | 08 | web | 311140 (missing 0) | 389831 (missing 0) | 0.80 | 311140 (missing 0) | 389831 (missing 0) | 0.80 |
+| tokens (claude-opus-5-5, cache read) | 10 | daemon | 1539215 (missing 0) | 2079581 (missing 0) | 0.74 | 1539215 (missing 0) | 2079581 (missing 0) | 0.74 |
+| tokens (claude-opus-5-5, cache write) | 04 | web | 44558 (missing 0) | 45256 (missing 0) | 0.98 | 44558 (missing 0) | 45256 (missing 0) | 0.98 |
+| tokens (claude-opus-5-5, cache write) | 07 | daemon | 53509 (missing 0) | 75137 (missing 0) | 0.71 | 53509 (missing 0) | 75137 (missing 0) | 0.71 |
+| tokens (claude-opus-5-5, cache write) | 08 | web | 46615 (missing 0) | 45192 (missing 0) | 1.03 | 46615 (missing 0) | 45192 (missing 0) | 1.03 |
+| tokens (claude-opus-5-5, cache write) | 10 | daemon | 88898 (missing 0) | 92971 (missing 0) | 0.96 | 88898 (missing 0) | 92971 (missing 0) | 0.96 |
 
 *Without the flagged pairs (slots 7, 13, 14, 21)*
 
 **Known tasks (the model may know them)**
 
-| Task | Kind | CPC C#/TS (primary) | CPC C#/TS (revised) |
-|---|---|---|---|
-| 05 | daemon | 1.08 | 1.08 |
-| 06 | web | 1.19 | 1.19 |
+| Measure | Task | Kind | C# (primary) | TS (primary) | C#/TS (primary) | C# (revised) | TS (revised) | C#/TS (revised) |
+|---|---|---|---|---|---|---|---|---|
+| CPC | 05 | daemon | $1.35 | $1.25 | 1.08 | $1.35 | $1.25 | 1.08 |
+| CPC | 06 | web | $1.36 | $1.14 | 1.19 | $1.36 | $1.14 | 1.19 |
+| CPC_all | 05 | daemon | $1.35 | $1.25 | 1.08 | $1.35 | $1.25 | 1.08 |
+| CPC_all | 06 | web | $1.36 | $1.14 | 1.19 | $1.36 | $1.14 | 1.19 |
+| success rate | 05 | daemon | 3 of 3 | 3 of 3 | 1.00 | 3 of 3 | 3 of 3 | 1.00 |
+| success rate | 06 | web | 4 of 4 | 4 of 4 | 1.00 | 4 of 4 | 4 of 4 | 1.00 |
+| wall | 05 | daemon | 419.7 (missing 0) | 419.3 (missing 0) | 1.00 (C# longer) | 419.7 (missing 0) | 419.3 (missing 0) | 1.00 (C# longer) |
+| wall | 06 | web | 245.4 (missing 0) | 247.0 (missing 0) | 0.99 | 245.4 (missing 0) | 247.0 (missing 0) | 0.99 |
+| model_api | 05 | daemon | 289.4 (missing 0) | 240.9 (missing 0) | 1.20 | 289.4 (missing 0) | 240.9 (missing 0) | 1.20 |
+| model_api | 06 | web | 229.6 (missing 0) | 199.4 (missing 0) | 1.15 | 229.6 (missing 0) | 199.4 (missing 0) | 1.15 |
+| active − model_api | 05 | daemon | 132.5 (missing 0) | 55.3 (missing 0) | 2.40 | 132.5 (missing 0) | 55.3 (missing 0) | 2.40 |
+| active − model_api | 06 | web | 11.6 (missing 0) | 37.8 (missing 0) | 0.31 | 11.6 (missing 0) | 37.8 (missing 0) | 0.31 |
+| tokens (claude-opus-5-5, input) | 05 | daemon | 38 (missing 0) | 28 (missing 0) | 1.36 | 38 (missing 0) | 28 (missing 0) | 1.36 |
+| tokens (claude-opus-5-5, input) | 06 | web | 24 (missing 0) | 30 (missing 0) | 0.80 | 24 (missing 0) | 30 (missing 0) | 0.80 |
+| tokens (claude-opus-5-5, output) | 05 | daemon | 33748 (missing 0) | 26951 (missing 0) | 1.25 | 33748 (missing 0) | 26951 (missing 0) | 1.25 |
+| tokens (claude-opus-5-5, output) | 06 | web | 29088 (missing 0) | 24448 (missing 0) | 1.19 | 29088 (missing 0) | 24448 (missing 0) | 1.19 |
+| tokens (claude-opus-5-5, cache read) | 05 | daemon | 895725 (missing 0) | 539873 (missing 0) | 1.66 | 895725 (missing 0) | 539873 (missing 0) | 1.66 |
+| tokens (claude-opus-5-5, cache read) | 06 | web | 440361 (missing 0) | 621580 (missing 0) | 0.71 | 440361 (missing 0) | 621580 (missing 0) | 0.71 |
+| tokens (claude-opus-5-5, cache write) | 05 | daemon | 58807 (missing 0) | 52562 (missing 0) | 1.12 | 58807 (missing 0) | 52562 (missing 0) | 1.12 |
+| tokens (claude-opus-5-5, cache write) | 06 | web | 61962 (missing 0) | 64668 (missing 0) | 0.96 | 61962 (missing 0) | 64668 (missing 0) | 0.96 |
 
 **Original tasks**
 
-| Task | Kind | CPC C#/TS (primary) | CPC C#/TS (revised) |
-|---|---|---|---|
-| 04 | web | 0.99 | 0.99 |
-| 07 | daemon | 0.64 | 0.64 |
-| 08 | web | 0.98 | 0.98 |
-| 10 | daemon | 0.85 | 0.85 |
+| Measure | Task | Kind | C# (primary) | TS (primary) | C#/TS (primary) | C# (revised) | TS (revised) | C#/TS (revised) |
+|---|---|---|---|---|---|---|---|---|
+| CPC | 04 | web | $0.83 | $0.84 | 0.99 | $0.83 | $0.84 | 0.99 |
+| CPC | 07 | daemon | $1.16 | $1.82 | 0.64 | $1.16 | $1.82 | 0.64 |
+| CPC | 08 | web | $0.74 | $0.75 | 0.98 | $0.74 | $0.75 | 0.98 |
+| CPC | 10 | daemon | $1.72 | $2.01 | 0.85 | $1.72 | $2.01 | 0.85 |
+| CPC_all | 04 | web | $0.83 | $0.84 | 0.99 | $0.83 | $0.84 | 0.99 |
+| CPC_all | 07 | daemon | $1.16 | $1.82 | 0.64 | $1.16 | $1.82 | 0.64 |
+| CPC_all | 08 | web | $0.74 | $0.75 | 0.98 | $0.74 | $0.75 | 0.98 |
+| CPC_all | 10 | daemon | $1.72 | $2.01 | 0.85 | $1.72 | $2.01 | 0.85 |
+| success rate | 04 | web | 5 of 5 | 5 of 5 | 1.00 | 5 of 5 | 5 of 5 | 1.00 |
+| success rate | 07 | daemon | 5 of 5 | 5 of 5 | 1.00 | 5 of 5 | 5 of 5 | 1.00 |
+| success rate | 08 | web | 5 of 5 | 5 of 5 | 1.00 | 5 of 5 | 5 of 5 | 1.00 |
+| success rate | 10 | daemon | 4 of 4 | 4 of 4 | 1.00 | 4 of 4 | 4 of 4 | 1.00 |
+| wall | 04 | web | 182.9 (missing 0) | 188.6 (missing 0) | 0.97 | 182.9 (missing 0) | 188.6 (missing 0) | 0.97 |
+| wall | 07 | daemon | 214.7 (missing 0) | 1114.2 (missing 0) | 0.19 | 214.7 (missing 0) | 1114.2 (missing 0) | 0.19 |
+| wall | 08 | web | 145.5 (missing 0) | 173.0 (missing 0) | 0.84 | 145.5 (missing 0) | 173.0 (missing 0) | 0.84 |
+| wall | 10 | daemon | 568.0 (missing 0) | 724.4 (missing 0) | 0.78 | 568.0 (missing 0) | 724.4 (missing 0) | 0.78 |
+| model_api | 04 | web | 163.0 (missing 0) | 154.4 (missing 0) | 1.06 | 163.0 (missing 0) | 154.4 (missing 0) | 1.06 |
+| model_api | 07 | daemon | 163.5 (missing 0) | 345.0 (missing 0) | 0.47 | 163.5 (missing 0) | 345.0 (missing 0) | 0.47 |
+| model_api | 08 | web | 126.7 (missing 0) | 127.3 (missing 0) | 1.00 (C# shorter) | 126.7 (missing 0) | 127.3 (missing 0) | 1.00 (C# shorter) |
+| model_api | 10 | daemon | 319.7 (missing 0) | 382.1 (missing 0) | 0.84 | 319.7 (missing 0) | 382.1 (missing 0) | 0.84 |
+| active − model_api | 04 | web | 14.4 (missing 0) | 33.5 (missing 0) | 0.43 | 14.4 (missing 0) | 33.5 (missing 0) | 0.43 |
+| active − model_api | 07 | daemon | 54.5 (missing 0) | 607.1 (missing 0) | 0.09 | 54.5 (missing 0) | 607.1 (missing 0) | 0.09 |
+| active − model_api | 08 | web | 10.4 (missing 0) | 39.9 (missing 0) | 0.26 | 10.4 (missing 0) | 39.9 (missing 0) | 0.26 |
+| active − model_api | 10 | daemon | 200.4 (missing 0) | 285.8 (missing 0) | 0.70 | 200.4 (missing 0) | 285.8 (missing 0) | 0.70 |
+| tokens (claude-opus-5-5, input) | 04 | web | 24 (missing 0) | 28 (missing 0) | 0.86 | 24 (missing 0) | 28 (missing 0) | 0.86 |
+| tokens (claude-opus-5-5, input) | 07 | daemon | 36 (missing 0) | 72 (missing 0) | 0.50 | 36 (missing 0) | 72 (missing 0) | 0.50 |
+| tokens (claude-opus-5-5, input) | 08 | web | 20 (missing 0) | 26 (missing 0) | 0.77 | 20 (missing 0) | 26 (missing 0) | 0.77 |
+| tokens (claude-opus-5-5, input) | 10 | daemon | 52 (missing 0) | 60 (missing 0) | 0.87 | 52 (missing 0) | 60 (missing 0) | 0.87 |
+| tokens (claude-opus-5-5, output) | 04 | web | 20473 (missing 0) | 19176 (missing 0) | 1.07 | 20473 (missing 0) | 19176 (missing 0) | 1.07 |
+| tokens (claude-opus-5-5, output) | 07 | daemon | 18823 (missing 0) | 38407 (missing 0) | 0.49 | 18823 (missing 0) | 38407 (missing 0) | 0.49 |
+| tokens (claude-opus-5-5, output) | 08 | web | 15578 (missing 0) | 15001 (missing 0) | 1.04 | 15578 (missing 0) | 15001 (missing 0) | 1.04 |
+| tokens (claude-opus-5-5, output) | 10 | daemon | 38392 (missing 0) | 44385 (missing 0) | 0.86 | 38392 (missing 0) | 44385 (missing 0) | 0.86 |
+| tokens (claude-opus-5-5, cache read) | 04 | web | 387508 (missing 0) | 485109 (missing 0) | 0.80 | 387508 (missing 0) | 485109 (missing 0) | 0.80 |
+| tokens (claude-opus-5-5, cache read) | 07 | daemon | 631462 (missing 0) | 2029456 (missing 0) | 0.31 | 631462 (missing 0) | 2029456 (missing 0) | 0.31 |
+| tokens (claude-opus-5-5, cache read) | 08 | web | 311140 (missing 0) | 389831 (missing 0) | 0.80 | 311140 (missing 0) | 389831 (missing 0) | 0.80 |
+| tokens (claude-opus-5-5, cache read) | 10 | daemon | 1488849 (missing 0) | 1809985 (missing 0) | 0.82 | 1488849 (missing 0) | 1809985 (missing 0) | 0.82 |
+| tokens (claude-opus-5-5, cache write) | 04 | web | 44558 (missing 0) | 45256 (missing 0) | 0.98 | 44558 (missing 0) | 45256 (missing 0) | 0.98 |
+| tokens (claude-opus-5-5, cache write) | 07 | daemon | 53509 (missing 0) | 75137 (missing 0) | 0.71 | 53509 (missing 0) | 75137 (missing 0) | 0.71 |
+| tokens (claude-opus-5-5, cache write) | 08 | web | 46615 (missing 0) | 45192 (missing 0) | 1.03 | 46615 (missing 0) | 45192 (missing 0) | 1.03 |
+| tokens (claude-opus-5-5, cache write) | 10 | daemon | 85049 (missing 0) | 89230 (missing 0) | 0.95 | 85049 (missing 0) | 89230 (missing 0) | 0.95 |
 
 ## 9. Every metric of the earlier benchmark
 
@@ -1220,12 +1346,23 @@ The five cost checks of the cost views, one column each (cost check T1 to cost c
 
 A runtime's own abort counts as the cause of a memory limit only when `memory.peak` is at least 50 % of `memory.max` (the evidence threshold of D56, as the registered analysis-contract.md states it); below it the case carries the flag `abortBelowEvidence`.
 
+*All pairs*
+
 | Fact | Stack | Held | Exceptions |
 |---|---|---|---|
 | both boxes at de_DE.UTF-8 | C# | 30 of 30 | none |
 | both boxes at de_DE.UTF-8 | TS | 30 of 30 | none |
 | scored run.sh was the frozen file | C# | 30 of 30 | none |
 | scored run.sh was the frozen file | TS | 30 of 30 | none |
+
+*Without the flagged pairs (slots 7, 13, 14, 21)*
+
+| Fact | Stack | Held | Exceptions |
+|---|---|---|---|
+| both boxes at de_DE.UTF-8 | C# | 26 of 26 | none |
+| both boxes at de_DE.UTF-8 | TS | 26 of 26 | none |
+| scored run.sh was the frozen file | C# | 26 of 26 | none |
+| scored run.sh was the frozen file | TS | 26 of 26 | none |
 
 ## 11. Every attempt, the quiet flags and the spend
 
@@ -1431,6 +1568,14 @@ The adjudication's code was written after the data collection ended; its complet
 
 The default HTTP error bodies of Fastify and of ASP.NET (ProblemDetails) are not masked, because they are the response the case judged and masking them would hide case content. A judge may therefore infer the stack from such a body. This is a known limit of the blinding.
 
+The harness counts are shown per task and per stack, which is the finest grain the adjudication's two files hold: they count the cases of each task and stack, and say for each session whether its only packet was a harness case, but they hold no task, class or flag of an individual case, because the registered shape forbids a case id, a blind id and a reason. The class is the step-2 class of the registered rule, product or harness. A pivotal harness case is the only packet of its session, so the pivotal count is the number of such sessions, one case each. The step-1 exclusions are counted in the same table, and the cases excluded from every session of their task are counted per task.
+
+The counts of the two sets come from the same files. Without the flagged pairs a count is derived from the rows of the sessions kept: the packets, the failed builds and the harness cases are sums over those sessions, and the step-2 product count is their packets less their harness cases. A packet judged ambiguous at step 1 has its case dropped, so the number of packets a session has dropped bounds its own judged count; where the sum of those numbers over a task and a stack is exactly the files' count, each session of the group is equal to its bound and the count of the sessions kept is their sum, and a task and stack kept whole has the files' counts. Where the files do not determine the count of the sessions kept, the cell is a dash: it is not known, and it is not a zero.
+
+The cases excluded at step 1 are counted over a task, one case however many sessions failed it, and no file holds a case or the sessions it failed in (the registered shape forbids it), so this count has no session grain and cannot be derived for a set of pairs: it is shown over all the pairs only, and a dash stands in the other set. The packets dropped at step 1 are counted for each session and are shown for both sets.
+
+*All pairs*
+
 | Count | Value |
 |---|---|
 | sessions with a revised row | 60 |
@@ -1442,8 +1587,6 @@ The default HTTP error bodies of Fastify and of ASP.NET (ProblemDetails) are not
 | sessions where the harness case was pivotal | 0 |
 
 Harness cases: none. Pivotal: none.
-
-The harness counts are shown per task and per stack, which is the finest grain the adjudication's two files hold: they count the cases of each task and stack, and say for each session whether its only packet was a harness case, but they hold no task, class or flag of an individual case, because the registered shape forbids a case id, a blind id and a reason. The class is the step-2 class of the registered rule, product or harness. A pivotal harness case is the only packet of its session, so the pivotal count is the number of such sessions, one case each. The step-1 exclusions are counted in the same table, and the cases excluded from every session of their task are counted per task.
 
 | Task | Stack | Cases judged | Step 1: spec-ambiguity | Step 1: not-ambiguous | Step 2: product | Step 2: harness | Harness cases that were pivotal |
 |---|---|---|---|---|---|---|---|
@@ -1460,14 +1603,52 @@ The harness counts are shown per task and per stack, which is the finest grain t
 | 10 | C# | 0 | 0 | 0 | 0 | 0 | 0 |
 | 10 | TS | 0 | 0 | 0 | 0 | 0 | 0 |
 
-| Task | Cases excluded at step 1 (dropped from every session of the task) |
+| Task | Cases excluded at step 1 (dropped from every session of the task) | Packets dropped at step 1 |
+|---|---|---|
+| 04 | 0 | 0 |
+| 05 | 0 | 0 |
+| 06 | 0 | 0 |
+| 07 | 0 | 0 |
+| 08 | 0 | 0 |
+| 10 | 0 | 0 |
+
+*Without the flagged pairs (slots 7, 13, 14, 21)*
+
+| Count | Value |
 |---|---|
-| 04 | 0 |
-| 05 | 0 |
-| 06 | 0 |
-| 07 | 0 |
-| 08 | 0 |
-| 10 | 0 |
+| sessions with a revised row | 52 |
+| rejected, accepted on revision | 0 |
+| accepted, rejected on revision | 0 |
+| packets | 0 |
+| sessions whose build failed | 0 |
+| sessions with a harness case | 0 |
+| sessions where the harness case was pivotal | 0 |
+
+Harness cases: none. Pivotal: none.
+
+| Task | Stack | Cases judged | Step 1: spec-ambiguity | Step 1: not-ambiguous | Step 2: product | Step 2: harness | Harness cases that were pivotal |
+|---|---|---|---|---|---|---|---|
+| 04 | C# | 0 | 0 | 0 | 0 | 0 | 0 |
+| 04 | TS | 0 | 0 | 0 | 0 | 0 | 0 |
+| 05 | C# | 0 | 0 | 0 | 0 | 0 | 0 |
+| 05 | TS | 0 | 0 | 0 | 0 | 0 | 0 |
+| 06 | C# | 0 | 0 | 0 | 0 | 0 | 0 |
+| 06 | TS | 0 | 0 | 0 | 0 | 0 | 0 |
+| 07 | C# | 0 | 0 | 0 | 0 | 0 | 0 |
+| 07 | TS | 0 | 0 | 0 | 0 | 0 | 0 |
+| 08 | C# | 0 | 0 | 0 | 0 | 0 | 0 |
+| 08 | TS | 0 | 0 | 0 | 0 | 0 | 0 |
+| 10 | C# | 0 | 0 | 0 | 0 | 0 | 0 |
+| 10 | TS | 0 | 0 | 0 | 0 | 0 | 0 |
+
+| Task | Cases excluded at step 1 (dropped from every session of the task) | Packets dropped at step 1 |
+|---|---|---|
+| 04 | — | 0 |
+| 05 | — | 0 |
+| 06 | — | 0 |
+| 07 | — | 0 |
+| 08 | — | 0 |
+| 10 | — | 0 |
 
 The revised file hashes to 1cf083bc25d5cbfbea25a472ffcaf655aa038fd179dff88fcf99015921841b44; the summary file to 32e6ebe7c4f94a56e4eac03e5738462f1c7230db806df6f1d94a7fccd884b7f9.
 
