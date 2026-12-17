@@ -1,7 +1,7 @@
 // The record blocks of the report (F3.S3, PR 13, item 6): the identities, the pilot's table with the twin spread, the amendments, the prediction beside the observation, the memory causes, the culture and `run.sh` block, every attempt, the quiet flags, the five
 // spend lines, the voids replayed with the current scan, the adjudication's counts, and the exploratory controls. Every cell is from the data file. Pure.
-import { COUNT_KEYS } from './record-constants.mjs';
-import { DASH, STACK_LABEL, summaryCells, table, usd } from './render-format.mjs';
+import { DASH, STACK_LABEL, table, usd } from './render-format.mjs';
+import { twinSummary } from './render-twin.mjs';
 
 const lines = list => list.map(l => `> ${l}`.trimEnd()).join('\n');
 const dash = x => (x === null || x === undefined || x === '' ? DASH : String(x));
@@ -15,35 +15,25 @@ export function identities(data) {
   return table(['Identity', 'Value'], [...own, ...registered, [`tool ${data.head.tool.name}`, `tag ${data.head.tag.name} at ${data.head.tag.commit}`], ...tools]);
 }
 
-/** The pilot's table: each rule's row and verdict, then the twin spread. */
+/** The pilot's table: each rule's row and verdict, then the twin spread the table recorded (G-9, and G-19 when it was run). */
 export function pilot(data) {
   const p = data.pilot;
   const rows = p.rows.map(r => [r.id, dash(r.title), dash(r.verdict), dash(typeof r.observed === 'string' ? r.observed : JSON.stringify(r.observed))]);
-  const spread = p.figures?.twinSpread;
-  const tail = spread === undefined || spread === null ? 'The table holds no twin spread.' : `Twin spread: ${JSON.stringify(spread)}`;
-  return `The GO table is the immutable copy named \`verdicts:${p.verdictsSha12}\` (computed ${p.computedAt}, verdict ${p.verdict}).\n\n${table(['Rule', 'Title', 'Verdict', 'Observed'], rows)}\n\n${tail}`;
+  return `The GO table is the immutable copy named \`verdicts:${p.verdictsSha12}\` (computed ${p.computedAt}, verdict ${p.verdict}).\n\n${table(['Rule', 'Title', 'Verdict', 'Observed'], rows)}\n\n${twinSummary(data)}`;
 }
 
-/** The registered amendments' own lines and the read-back lines. */
+/** The rows of the registered amendments, each kind by the word the file's own line form uses: the owner's go, the caps, the pilot's GO, a by-hand verdict (`G-<n> holds|refuted|explained`, G-1 being the read-back's) and an instrument line. */
+const amendmentRows = a => [
+  ...a.ownerGo.map(l => [l.date, 'owner-go', JSON.stringify(l.scope), l.words]), ...a.caps.map(l => [l.date, 'caps', `wall ${l.wallMs} ms, stall ${l.stallMs} ms`, l.reason]),
+  ...a.pilotGo.map(l => [l.date, 'pilot GO', `verdicts:${l.verdicts12}`, l.who]), ...a.byHand.map(l => [l.date, `${l.g} ${l.verdict}`, l.rid, l.who]),
+  ...a.instrument.map(l => [l.date, 'instrument', `harness:${l.identity}`, l.reason]), ...a.inputs.map(l => [l.date, 'instrument', `input:${l.file}:${l.hash12}`, l.reason]),
+];
+
+/** The registered amendments' own lines, the by-hand verdicts and the instrument lines (an accepted harness identity changes the instrument; the contract allows it only before the first data session). */
 export function amendments(data) {
   const a = data.amendments;
-  const rows = [...a.ownerGo.map(l => [l.date, 'owner-go', JSON.stringify(l.scope), l.words]), ...a.caps.map(l => [l.date, 'caps', `wall ${l.wallMs} ms, stall ${l.stallMs} ms`, l.reason]),
-    ...a.pilotGo.map(l => [l.date, 'pilot GO', `verdicts:${l.verdicts12}`, l.who]), ...a.readback.map(l => [l.date, 'read-back', l.rid, l.verdict])];
-  return `The amendments file hashes to ${a.sha256}.\n\n${table(['Date', 'Kind', 'Scope or subject', 'Words'], rows)}${a.malformed.length > 0 ? `\n\nLines not counted: ${a.malformed.join('; ')}` : ''}`;
-}
-
-/** The registered prediction, as written before the series, beside what the series observed (the overall CPC ratio of both readings). */
-export function prediction(data) {
-  const obs = reading => { const s = data.figures[reading].all.overall.cpc; return summaryCells(s); };
-  const rows = [['primary', ...obs('primary')], ['revised', ...obs('revised')]];
-  return `${lines(data.prediction.lines)}\n\nObserved, the CPC ratio C# over TS over the six tasks:\n\n${table(['Reading', 'Defined', 'Median', 'Geometric mean', 'C# higher'], rows)}`;
-}
-
-/** The memory causes per task, stack and arm, and the two flags (counts over the completed passes; a cell with no completed pass shows a dash, never a zero). */
-export function memory(data) {
-  const cell = c => (c.counts === null ? COUNT_KEYS.map(() => '—') : COUNT_KEYS.map(key => c.counts[key]));
-  const rows = Object.entries(data.memory).flatMap(([task, stacks]) => Object.entries(stacks).flatMap(([stack, arms]) => Object.entries(arms).map(([arm, c]) => [task, STACK_LABEL[stack], arm, c.sessions - c.withoutPasses, ...cell(c)])));
-  return table(['Task', 'Stack', 'Arm', 'Sessions counted', 'Kernel kills', '.NET aborts', 'V8 aborts', 'Unattributed', 'abortBelowEvidence', 'childAbortLine'], rows);
+  const none = a.instrument.length + a.inputs.length === 0 ? '\n\nNo instrument line is registered: the harness identity is the pre-registration\'s.' : '';
+  return `The amendments file hashes to ${a.sha256}.\n\n${table(['Date', 'Kind', 'Scope or subject', 'Words'], amendmentRows(a))}${none}${a.malformed.length > 0 ? `\n\nLines not counted: ${a.malformed.join('; ')}` : ''}`;
 }
 
 /** The culture and `run.sh` block: per stack the sessions that held, with every exception by rid. */
@@ -54,31 +44,21 @@ export function culture(data) {
   return table(['Fact', 'Stack', 'Held', 'Exceptions'], [...rows, ...sh]);
 }
 
+/** The flags of a session, each once: the record's flags and the run's flags overlap (a run flag is also on the record). */
+const flagsOf = s => [...new Set([...s.flags, ...s.runFlags])];
+const flagsText = s => (flagsOf(s).length === 0 ? DASH : flagsOf(s).join('; '));
+
 /** Every attempt of the data kind, voids and re-runs included. */
 export function attempts(data) {
-  const rows = data.sessions.map(s => [s.rid, s.slot, s.round, s.task, STACK_LABEL[s.stack], s.attempt, s.label, s.class, dash(s.verdict), s.data ? (s.revised?.verdict ?? '—') : '—', usd(s.metrics['cost.headlineUsd']?.value?.usd ?? null, 2), s.flags.length]);
+  const rows = data.sessions.map(s => [s.rid, s.slot, s.round, s.task, STACK_LABEL[s.stack], s.attempt, s.label, s.class, dash(s.verdict), s.data ? (s.revised?.verdict ?? '—') : '—', usd(s.metrics['cost.headlineUsd']?.value?.usd ?? null, 2), flagsText(s)]);
   return table(['Session', 'Slot', 'Round', 'Task', 'Stack', 'Attempt', 'Label', 'Class', 'Verdict', 'Revised verdict', 'Cost', 'Flags'], rows);
 }
 
 /** The quiet flags: each pair's, and each session's own flags and run flags. */
 export function quiet(data) {
   const pairs = data.pairs.map(p => [`pair ${p.slot}`, p.task, p.flags.length === 0 ? 'none' : p.flags.join('; '), p.unpaired ? 'unpaired' : 'paired']);
-  const own = data.sessions.filter(s => s.flags.length + s.runFlags.length > 0).map(s => [s.rid, s.task, [...s.flags, ...s.runFlags].join('; '), '']);
+  const own = data.sessions.filter(s => flagsOf(s).length > 0).map(s => [s.rid, s.task, flagsText(s), '']);
   return `${table(['Pair', 'Task', 'Flags', 'State'], pairs)}\n\n${own.length === 0 ? 'No session carries a flag of its own.' : table(['Session', 'Task', 'Flags', ''], own)}`;
-}
-
-/** The five spend lines and what the ledger holds. */
-export function spend(data) {
-  const rows = Object.entries(data.spend.lines).map(([name, usdValue]) => [name, usd(usdValue, 4)]);
-  return table(['Line', 'Spend'], [...rows, ['other', usd(data.spend.other, 4)], ['ledger total', usd(data.spend.ledgerTotal, 4)]]);
-}
-
-/** The voids replayed with the current scan, and the sessions with a high hit that the run-map did not record as a void. */
-export function replay(data) {
-  const r = data.replay;
-  const rows = r.voids.map(v => [v.rid, STACK_LABEL[v.stack], v.recordedClass, v.high, v.low]);
-  const found = r.foundByTheScan.length === 0 ? 'The scan finds no other session with a high hit.' : `The scan alone finds a high hit in: ${r.foundByTheScan.map(f => f.rid).join(', ')}.`;
-  return `${r.sessionsReplayed} sessions replayed, ${r.sessionsWithoutStream} without a stream. The scan is identified by ${Object.entries(r.scan).map(([f, h]) => `${f} ${h}`).join(', ')}.\n\n${table(['Session', 'Stack', 'Recorded class', 'High hits now', 'Low hits now'], rows)}\n\n${found}`;
 }
 
 /** The adjudication's counts and the files it names by their sha256 (the evidence stays in the private folder). */

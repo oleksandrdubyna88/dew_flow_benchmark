@@ -86,11 +86,16 @@ test('The_claim_its_limit_and_what_is_outside_it_are_the_operative_parts_text_by
 test('Known_and_original_tasks_are_separate_listings_with_no_summary_line', async () => {
   const { text } = await world();
   const section = sectionOf(text, 8);
-  const [known, original] = section.split('**Original tasks**');
-  assert.ok(known.includes('**Known tasks') && /\| 05 \|/.test(known) && /\| 06 \|/.test(known), 'the known tasks, listed');
-  assert.equal(/\| (04|07|08|10) \|/.test(known), false, 'and only they');
-  assert.ok(['04', '07', '08', '10'].every(t => new RegExp(`\\| ${t} \\|`).test(original)), 'the original tasks, listed');
-  assert.equal(/\| (05|06) \|/.test(original), false);
+  const chunks = section.split('**Known tasks').slice(1);
+  assert.equal(chunks.length, 2, 'the listings stand once for all pairs and once without the flagged pairs');
+  for (const chunk of chunks) {
+    const [known, rest] = chunk.split('**Original tasks**');
+    const original = rest.split('*Without')[0];
+    assert.ok(/\| 05 \|/.test(known) && /\| 06 \|/.test(known), 'the known tasks, listed');
+    assert.equal(/\| (04|07|08|10) \|/.test(known), false, 'and only they');
+    assert.ok(['04', '07', '08', '10'].every(t => new RegExp(`\\| ${t} \\|`).test(original)), 'the original tasks, listed');
+    assert.equal(/\| (05|06) \|/.test(original), false);
+  }
   assert.equal(/\bmedian\b|geometric mean/i.test(section), false, 'neither group has a summary line');
 });
 

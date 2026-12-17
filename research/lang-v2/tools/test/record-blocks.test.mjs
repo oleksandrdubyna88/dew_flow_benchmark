@@ -76,9 +76,9 @@ test('Every_line_is_given_with_and_without_the_pairs_that_hold_an_unpaired_or_a_
     assert.equal(all.overall.cpc.k, 6, `${reading}: all pairs`);
     assert.equal(without.overall.cpc.k, 3, `${reading}: without the flagged pairs, the slots left out are not in any figure`);
     assert.equal(without.tasks['05'].outcomes.cpc.case, 'not-run');
-    for (const m of MEASURES) assert.ok(without.overall[m.id].n === 6 && all.overall[m.id].n === 6, `${m.label} has both lines over the six tasks`);
+    for (const id of Object.keys(all.overall)) assert.ok(without.overall[id].n === 6 && all.overall[id].n === 6, `${id} has both lines over the six tasks`);
   }
-  const rows = text.split('\n').filter(l => /^\| (CPC|CPC_all|success rate|tokens|wall|model_api|active − model_api) \|/.test(l));
+  const rows = text.split('\n').filter(l => /^\| (CPC|CPC_all|success rate|tokens \([^)]*\)|wall|model_api|active − model_api) \|/.test(l));
   assert.equal(rows.filter(l => l.includes('| without the flagged pairs |')).length, rows.filter(l => l.includes('| all pairs |')).length, 'every line is there with and without');
-  assert.equal(rows.length, MEASURES.length * 2 * 2 * 3, 'seven measures, two readings, two sets, three summaries (six tasks and two kinds)');
+  assert.equal(rows.length, (MEASURES.length + 4) * 2 * 2 * 3, 'ten measures (the tokens of one model in four kinds), two readings, two sets, three summaries (six tasks and two kinds)');
 });

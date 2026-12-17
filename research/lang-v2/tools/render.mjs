@@ -9,6 +9,7 @@ import { fail, ok } from '../../../spikes/minigit-bench/lib/result.mjs';
 import { resolverOf } from './render-blocks.mjs';
 import { fillTemplate } from './render-template.mjs';
 import { SCHEMA } from './extract-schema.mjs';
+import { schemaProblem } from './render-schema.mjs';
 import { isMainModule, parseFlags, refusalOf } from './tool-common.mjs';
 
 export const TOOL = 'render';
@@ -21,7 +22,9 @@ export const reportName = date => `RESULTS_lang_v2_stage1_${date}.md`;
 function readData(file) {
   try {
     const data = JSON.parse(readFileSync(file, 'utf8'));
-    return data.schema === SCHEMA ? ok(data) : fail(`${file} is not a record data file (its schema is ${JSON.stringify(data.schema)}, not ${SCHEMA})`);
+    if (data.schema !== SCHEMA) return fail(`${file} is not a record data file (its schema is ${JSON.stringify(data.schema)}, not ${SCHEMA})`);
+    const bad = schemaProblem(data);
+    return bad === null ? ok(data) : fail(`${file}: ${bad}`);
   } catch (e) { return fail(`${file} cannot be read as the data file: ${e.code ?? e.message}`); }
 }
 
