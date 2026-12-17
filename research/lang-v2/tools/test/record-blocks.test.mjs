@@ -63,7 +63,7 @@ test('Every_attempt_is_listed_voids_and_re_runs_included_and_the_five_spend_line
   assert.ok(Math.abs(sum - data.spend.ledgerTotal) < 1e-9, 'the five lines (and what no line holds, nothing here) add up to the ledger');
   assert.equal(data.spend.lines['re-run'], 1, 'the charge of the second attempt is the re-run line');
   assert.equal(data.spend.lines.void, 4, 'and the void\'s charge is on the void line');
-  assert.equal(text.split('\n').filter(l => /^\| (pilot|A\/A|data|void|re-run|other|ledger total) \|/.test(l)).length, 7, 'the report shows the five lines, the rest and the total');
+  assert.equal(text.split('\n').filter(l => /^\| (pilot|A\/A|data|void|re-run|other|ledger total) \|/.test(l)).length, 6, 'the report shows the five lines and the total, and no other line: no session is on it');
 });
 
 test('Every_line_is_given_with_and_without_the_pairs_that_hold_an_unpaired_or_a_loaded_session', async () => {
