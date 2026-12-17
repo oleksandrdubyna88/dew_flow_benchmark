@@ -33,9 +33,9 @@ const tableOf = ({ table, hex12, twinSpread }) => ({ verdictsSha12: hex12, compu
 const NO_RATIOS = 'row G-9 of the GO table does not hold its ratios as a JSON object after "{": the twin spread cannot be read';
 const isPlainObject = x => x !== null && typeof x === 'object' && !Array.isArray(x);
 
-/** The ratios as a JSON object: `ok(object)` | `fail` (not JSON, or JSON that is not an object: null, a list, a number). */
+/** The ratios as a JSON object: `ok(object)` | `fail` (not JSON). The text starts at a "{", so what it parses to is an object. */
 function parseRatios(json) {
-  try { const ratios = JSON.parse(json); return isPlainObject(ratios) ? ok(ratios) : fail(NO_RATIOS); } catch { return fail(NO_RATIOS); }
+  try { return ok(JSON.parse(json)); } catch { return fail(NO_RATIOS); }
 }
 
 /** The ratios of row G-9 as the table's row holds them: `<twin> against <twin>: {json}` (or the object itself): `ok({ pair, ratios })` | `fail`; a text with no "{" is a refusal. */
