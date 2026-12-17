@@ -30,11 +30,22 @@ export const goProblem = text => pilotGoProblem({ lines: parseStageAmendments(te
 /** What the report keeps of the GO table: its verdict, the rules' rows, the figures and the twin spread. */
 const tableOf = ({ table, hex12, twinSpread }) => ({ verdictsSha12: hex12, computedAt: table.computedAt, verdict: table.verdict, stops: table.stops ?? [], failing: table.failing ?? [], rows: table.rows ?? [], figures: table.figures ?? null, twinSpread });
 
-/** The ratios of row G-9 as the table's row holds them: `<twin> against <twin>: {json}` (or the object itself): `ok({ pair, ratios })` | `fail`. */
+const NO_RATIOS = 'row G-9 of the GO table does not hold its ratios as a JSON object after "{": the twin spread cannot be read';
+const isPlainObject = x => x !== null && typeof x === 'object' && !Array.isArray(x);
+
+/** The ratios as a JSON object: `ok(object)` | `fail` (not JSON, or JSON that is not an object: null, a list, a number). */
+function parseRatios(json) {
+  try { const ratios = JSON.parse(json); return isPlainObject(ratios) ? ok(ratios) : fail(NO_RATIOS); } catch { return fail(NO_RATIOS); }
+}
+
+/** The ratios of row G-9 as the table's row holds them: `<twin> against <twin>: {json}` (or the object itself): `ok({ pair, ratios })` | `fail`; a text with no "{" is a refusal. */
 function g9Of(observed) {
-  if (observed !== null && typeof observed === 'object') return ok({ pair: '', ratios: observed });
+  if (isPlainObject(observed)) return ok({ pair: '', ratios: observed });
   const text = String(observed);
-  try { return ok({ pair: text.slice(0, text.indexOf('{')).replace(/:\s*$/, '').trim(), ratios: JSON.parse(text.slice(text.indexOf('{'))) }); } catch { return fail('row G-9 of the GO table does not hold its ratios as JSON: the twin spread cannot be read'); }
+  const at = text.indexOf('{');
+  if (at < 0) return fail(NO_RATIOS);
+  const ratios = parseRatios(text.slice(at));
+  return ratios.ok ? ok({ pair: text.slice(0, at).replace(/:\s*$/, '').trim(), ratios: ratios.value }) : ratios;
 }
 
 /** The twin spread the GO table records (contract G-9, shown beside every ratio as a reference; G-19 for the other stack's twins when it was run): `ok({ g9, g19 })` | `fail` naming the row that is missing. */

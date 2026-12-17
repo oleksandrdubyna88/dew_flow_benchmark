@@ -91,11 +91,12 @@ function assemble({ found, head, series }) {
   const { loaded, sessions, adjudication, pilot, registered, quotes, pairs, entries, date, text, blocks } = found;
   const rows = withRevised({ blocks, adjudication, sessions });
   const flagged = flaggedSlots({ pairs, sessions: rows });
+  const models = tokenModelsOf(sessions);
   return {
     schema: SCHEMA, v1Paths: V1_PATHS, head: head(readsOf({ series, entries, pilot })),
-    series: seriesOf({ loaded, date, sessions, entries }), sessions: rows, pairs, flaggedSlots: flagged, spend: spendOf({ ...loaded, flagged }), pilot, amendments: amendmentsOf(text), tokenModels: tokenModelsOf(sessions),
+    series: seriesOf({ loaded, date, sessions, entries }), sessions: rows, pairs, flaggedSlots: flagged, spend: spendOf({ ...loaded, flagged }), pilot, amendments: amendmentsOf(text), tokenModels: models,
     culture: blocks.culture, runSh: blocks.runSh, ...memoryOf({ rows, flagged, registered }), adjudication: { counts: adjudication.counts, revisedSha256: adjudication.revisedSha256, summarySha256: adjudication.summarySha256 },
-    figures: figuresOfReadings({ sessions: sessions.map(s => ({ ...s, row: rows.find(r => r.rid === s.row.rid) })), adjudication, flagged }), identities: registered.identities, prediction: registered.prediction, controls: registered.controls, quotes,
+    figures: figuresOfReadings({ sessions: sessions.map(s => ({ ...s, row: rows.find(r => r.rid === s.row.rid) })), adjudication, flagged, models }), identities: registered.identities, prediction: registered.prediction, controls: registered.controls, quotes,
   };
 }
 

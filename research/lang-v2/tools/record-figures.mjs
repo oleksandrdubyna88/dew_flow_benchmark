@@ -1,7 +1,7 @@
 // The figures of the whole record for one reading (F3.S3, PR 13; the parent's section 9 and the pre-registration's per-task and overall lines): the cell of every task in both stacks, the ratio of every task for every measure, and the summaries over the six
 // tasks and again per kind, each over the defined ratios only with its denominator. The reading is the caller's: `acceptedOf` is the primary one (`explore.accepted`) or the revised one (`revisedAccepted`), the same functions over the same sessions
-// and the same costs. `keep(row)` drops the sessions of the pairs a caller leaves out (the lines "without flagged pairs"); `models` are the models of the data attempts (one token measure for each model and kind). Pure.
-import { cellFigures } from './cell-figures.mjs';
+// and the same costs. `keep(row)` drops the sessions of the pairs a caller leaves out (the lines "without flagged pairs"); `models` are the models of the data attempts (one token measure for each model and kind); when omitted they are derived from `rows`, never silently none. Pure.
+import { cellFigures, tokenModelsOf } from './cell-figures.mjs';
 import { STACK_IDS, measureIdsOf } from './record-constants.mjs';
 import { ratioOutcome, summarise } from './summary.mjs';
 
@@ -18,7 +18,7 @@ const summariesOf = ({ list, perTask, measures }) => Object.fromEntries(measures
  * `{ tasks, overall, perKind }`: `tasks[id]` is `{ cells, outcomes }`, `overall[measure]` the summary over `tasks`, `perKind[kind][measure]` the summary over the tasks of that kind that the run holds. `rows` are `[{ entry, record, verdict }]` of the
  * `data` kind (every attempt, voids and re-runs included).
  */
-export function figuresOf({ rows, tasks, kinds, acceptedOf, keep = () => true, models = [] }) {
+export function figuresOf({ rows, tasks, kinds, acceptedOf, keep = () => true, models = tokenModelsOf(rows) }) {
   const [kept, measures] = [rows.filter(keep), measureIdsOf(models)];
   const perTask = Object.fromEntries(tasks.map(task => [task, taskFigures({ rows: kept.filter(r => r.entry.task === task), acceptedOf, measures, models })]));
   const perKind = Object.fromEntries(Object.entries(kinds).map(([kind, list]) => [kind, summariesOf({ list: list.filter(task => perTask[task] !== undefined), perTask, measures })]));

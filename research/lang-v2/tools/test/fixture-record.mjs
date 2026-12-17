@@ -130,7 +130,7 @@ export async function recordFixture({ specs = defaultSpecs(), adjudication = tru
   const series = path.join(home, 'rsd', 'lang-v2', 'explore', SERIES_ID);
   mkdirSync(series, { recursive: true });
   writeSeriesFiles({ series, specs, pair: registered, hashes, extra });
-  for (const spec of specs) writeSession({ series, spec, stream: streamOf({ spec, home }) });
+  for (const spec of specs) writeSession({ series, spec, stream: spec.noStream === true ? null : streamOf({ spec, home }) });
   for (const rid of ['pl0001', ...extra.map(x => x.rid)]) mkdirSync(path.join(series, 's', rid), { recursive: true });
   writePairs({ series, specs });
   const pilot = writePilot({ series, tamper, rules });
