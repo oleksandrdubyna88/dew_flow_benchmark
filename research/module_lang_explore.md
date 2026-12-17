@@ -1,6 +1,14 @@
-# Module — lang-explore: the exploratory pilot of the language-comparison olympiad tasks
+# Module — lang-explore: the one engine of the language comparison v2 (the exploratory pilot, the quick run and Stage 1's series)
 
-> Status: **task 1 built and run, 2026-11-01; the olympiad harness part built, 2026-11-01 (no olympiad session has run).**
+> Status: **2026-12-17: Stage 1's pre-registered series `x-20261205-3ced` is finished and recorded.** It ran on this engine at
+> the tagged harness (six tasks, 30 pairs, ten scoring passes per session, 2026-12-05 to 12-16); the blind adjudication
+> is complete; the data file is [lang-v2/data/x-20261205-3ced.json](lang-v2/data/x-20261205-3ced.json) and the report,
+> generated from it, is [lang-v2/RESULTS_lang_v2_stage1_2026-12-16.md](lang-v2/RESULTS_lang_v2_stage1_2026-12-16.md).
+> Sections *The Stage 1 series* to *The blind adjudication tool* below describe the series and the tools outside the
+> harness. *The paragraphs that follow are the module's earlier status, kept as history: the pilot and the quick run were
+> exploratory, not evidence, and are never pooled with the series.*
+>
+> Earlier status: **task 1 built and run, 2026-11-01; the olympiad harness part built, 2026-11-01 (no olympiad session has run).**
 > `spikes/lang-explore/` exists with its suite; series `x-20261101-13cc` ran three paid pairs of task 1 (6 of 6 sessions
 > accepted, $1.04). The harness now takes `--task NN` (tasks 01, 02, 03, 09) as the olympiad plan
 > ([PLAN_lang_explore_olympiad.md](PLAN_lang_explore_olympiad.md), D-O2 to D-O8) decides; the private
@@ -8,7 +16,7 @@
 > [PLAN_lang_explore_task1.md](PLAN_lang_explore_task1.md); the results are
 > [lang-v2/EXPLORE_task1_2026-11-01.md](lang-v2/EXPLORE_task1_2026-11-01.md) (generated) and
 > [lang-v2/EXPLORE_task1_2026-11-01_analysis.md](lang-v2/EXPLORE_task1_2026-11-01_analysis.md) (the reading).
-> **Exploratory, not evidence**: nothing here is part of v2's pre-registered series (`todo/PLAN_lang_comparison_v2.md`).
+> **Exploratory, not evidence** (the pilot and the quick run): none of their sessions is part of v2's pre-registered series (`todo/PLAN_lang_comparison_v2.md`).
 > This file describes what is built; a sentence here about something that does not run is a bug in the file.
 
 ## Purpose
@@ -645,6 +653,8 @@ $LOW node --test --test-concurrency=1 research/lang-v2/tools/test/
 The decisions the code settled are in the plan, `todo/PLAN_lang_comparison_v2_E9_F3.md`, "What the code settled (PR 7 built ...)".
 
 ## The record tools (F3.S3, bench PR 13; `research/lang-v2/tools/`)
+
+**Stage 1's record (2026-12-17, PR 14).** `extract` read the finished series (62 sessions: 60 data sessions and the two void sessions of slot 21; 30 pairs), `render` wrote the report and `render --check` exits 0, and `record-manifest` hashed the whole tree (403450 entries; the 82 sockets and 93 FIFOs of the C# sessions skipped and counted, as v1's `manifest.mjs` does). **The manifest's list (`raw-manifest.tsv`) is not committed:** it names every path of the series, a blind id and the private folder's files among them (D41), and it is 65 MB. It is kept in the private notes and on the backup; the committed `raw-manifest.json` holds its sha256 (`publicSha256`) and the hash of each top folder, so the list can be checked against git. The first real run found that both tools read `record.json`'s `explore.passes` and `explore.kind` in a shape the harness never writes (fixed by bench #297 before any file was written; *The pass files* below).
 
 Stories document section 6, PR 13, and the parent plan's section 9. After the last session and the adjudication, three tools turn the finished series into the record. They sit outside the harness identity and keep PR 7's boundary (the imports are declared and checked; no harness file changes; nothing is written but one file or one folder beside it). Nothing here launches a session, calls a model or pays.
 
