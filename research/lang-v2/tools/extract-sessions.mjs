@@ -74,9 +74,9 @@ function checkedRow({ entry, record, explore, facts, memory, attempts, home }) {
   return leak === null ? ok(row) : fail(leak);
 }
 
-/** Whether the session's build passed, from `score/build.json` (a session whose build failed ran no pass, so its pass files are not compared with the harness's); a file that cannot be read counts as passed and the comparison then decides. */
-function readBuildOk(dir) {
-  try { return JSON.parse(readFileSync(path.join(dir, 'score', 'build.json'), 'utf8')).ok !== false; } catch { return true; }
+/** Whether the session's build passed, from `score/build.json` (a session whose build failed ran no pass, so its pass files are not compared with the harness's): `ok(boolean)` | `fail` naming the file. */
+function buildOkOf({ dir, rid }) {
+  try { return ok(JSON.parse(readFileSync(path.join(dir, 'score', 'build.json'), 'utf8')).ok !== false); } catch { return fail(`${rid}: score/build.json cannot be read as JSON`); }
 }
 
 /** The facts, the memory counts and the attempts of a session, from its passes read once: `ok({ facts, memory, attempts })` | the first `fail`. */
@@ -84,8 +84,9 @@ function readFacts({ series, entry, explore }) {
   const dir = path.join(series, 's', entry.rid);
   const passes = sessionPassesOf({ dir, rid: entry.rid });
   if (!passes.ok) return passes;
-  const builtOk = readBuildOk(dir);
-  const against = entry.data === true && builtOk ? attemptsProblem({ dir, rid: entry.rid, attempts: passes.value.attempts, recorded: known(explore.passes) }) : null;
+  const built = entry.data === true ? buildOkOf({ dir, rid: entry.rid }) : ok(false);
+  if (!built.ok) return built;
+  const against = built.value ? attemptsProblem({ dir, rid: entry.rid, attempts: passes.value.attempts, recorded: known(explore.passes) }) : null;
   if (against !== null) return fail(against);
   const facts = factsOf({ series, entry, explore, passes: passes.value.completed });
   if (!facts.ok) return facts;

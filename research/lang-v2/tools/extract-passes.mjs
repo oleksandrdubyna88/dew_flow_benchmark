@@ -56,18 +56,34 @@ export function completedPassesOf({ dir, rid }) {
   return read.ok ? ok(read.value.completed) : read;
 }
 
-const flat = passes => JSON.stringify(passes.map(p => [p.n, p.attempts.map(a => [a.attempt, a.kind])]));
+/** One pass as compared: its number, its profile when it has an attempt, and its attempts' numbers and kinds. */
+const keyOf = p => JSON.stringify([p.n, p.attempts.length > 0 ? p.profile : null, p.attempts.map(a => [a.attempt, a.kind])]);
+const isAttempt = a => a !== null && typeof a === 'object' && Number.isInteger(a.attempt) && typeof a.kind === 'string';
+const isPass = p => p !== null && typeof p === 'object' && Number.isInteger(p.n) && Array.isArray(p.attempts) && p.attempts.every(isAttempt);
+
+/** The harness's snapshot of the attempts, from `score/verdict.json`: `ok([pass])` | `fail` naming the file. */
+function snapshotOf({ dir, rid }) {
+  let read;
+  try { read = JSON.parse(readFileSync(path.join(dir, 'score', 'verdict.json'), 'utf8')); } catch { return fail(`${rid}: score/verdict.json cannot be read as JSON: the harness's own attempts cannot be compared`); }
+  const passes = read?.passes;
+  if (!Array.isArray(passes) || !passes.every(isPass)) return fail(`${rid}: score/verdict.json holds no list of passes with their attempts: the harness's own attempts cannot be compared`);
+  return ok(passes);
+}
 
 /**
- * The sentence refusing a session whose attempts, read from its pass files, are not the harness's own (the plan gate of the fix, findings 0 and 2), or null: the number of passes with a completed
- * attempt must be `record.json`'s `explore.passes` (`recorded`, the count the harness stored), and the attempts (number, attempt, kind) must be the ones of `score/verdict.json`, the snapshot the harness
- * wrote when it scored, from the same files judged against the expected cases. The snapshot is compared, never read as a source.
+ * The sentence refusing a session whose attempts, read from its pass files, are not the harness's own (the fix's plan gate, findings 0 and 2), or null: the number of passes with a completed
+ * attempt file must be `record.json`'s `explore.passes` (`recorded`, the count the harness stored), and every pass (number, profile, attempts' numbers and kinds) must be the one of `score/verdict.json`,
+ * the snapshot the harness wrote when it scored by judging the same files against the expected cases. The snapshot is compared, never read as a source.
  */
 export function attemptsProblem({ dir, rid, attempts, recorded }) {
+  if (!Number.isInteger(recorded)) return `${rid}: record.json holds no known count of completed passes (explore.passes): the pass files cannot be checked against it`;
   const done = attempts.filter(p => p.attempts.some(a => a.kind === COMPLETED)).length;
   if (done !== recorded) return `${rid}: ${done} pass(es) have a completed attempt file, and record.json says ${recorded} completed: a pass file is missing or was added`;
-  let snapshot;
-  try { snapshot = JSON.parse(readFileSync(path.join(dir, 'score', 'verdict.json'), 'utf8')).passes; } catch { return `${rid}: score/verdict.json cannot be read as JSON: the harness's own attempts cannot be compared`; }
-  if (!Array.isArray(snapshot)) return `${rid}: score/verdict.json holds no passes: the harness's own attempts cannot be compared`;
-  return flat(attempts) === flat(snapshot) ? null : `${rid}: the attempts read from the pass files are not the ones the harness stored in score/verdict.json when it scored`;
+  const snapshot = snapshotOf({ dir, rid });
+  if (!snapshot.ok) return snapshot.reason;
+  const theirs = new Map(snapshot.value.map(p => [p.n, keyOf(p)]));
+  const differs = attempts.find(p => keyOf(p) !== (theirs.get(p.n) ?? keyOf({ n: p.n, attempts: [] })));
+  const extra = snapshot.value.find(p => p.n < 1 || p.n > PASS_COUNT);
+  const pass = differs?.n ?? extra?.n;
+  return pass === undefined ? null : `${rid}: pass ${pass}: the attempts read from the pass files (${differs ? keyOf(differs) : 'none'}) are not the ones the harness stored in score/verdict.json when it scored (${theirs.get(pass) ?? 'none'})`;
 }

@@ -96,7 +96,7 @@ function passCases({ spec, memory }) {
   return [...plain, ...memory.map((m, i) => runnerCase({ id: `hxm${spec.rid}${i}`, status: 'FAIL', over: { reason: 'memory limit', ...m } }))];
 }
 
-const passName = ({ n, attempt }) => `p${String(n).padStart(2, '0')}-2cpu-a${attempt}.json`;
+const passName = ({ n, attempt }) => `p${String(n).padStart(2, '0')}-${n % 2 === 1 ? '2cpu' : '8cpu'}-a${attempt}.json`;
 const completedPass = ({ spec, memory }) => ({ kind: 'completed', box: { known: true, LANG: spec.culture.scoring, LC_ALL: spec.culture.scoring, envKeys: [], heap: {} }, observedCpus: '6-7', record: { cases: passCases({ spec, memory }) } });
 
 /**
@@ -114,7 +114,7 @@ function writePasses({ dir, spec }) {
     at(1, 3, completedPass({ spec, memory: [{ oomKill: 7 }, { runtimeAbort: 'v8' }] }));
   }
   // The harness's own snapshot of the attempts, as `score-files.mjs` writes `score/verdict.json` from the same files.
-  const passes = Array.from({ length: 10 }, (_, i) => ({ n: i + 1, attempts: written.filter(w => w.n === i + 1).toSorted((a, b) => a.attempt - b.attempt).map(w => ({ attempt: w.attempt, kind: w.kind })) }));
+  const passes = Array.from({ length: 10 }, (_, i) => ({ n: i + 1, profile: i % 2 === 0 ? '2cpu' : '8cpu', attempts: written.filter(w => w.n === i + 1).toSorted((a, b) => a.attempt - b.attempt).map(w => ({ attempt: w.attempt, kind: w.kind })) }));
   put(path.join(dir, 'score', 'verdict.json'), { verdict: spec.verdict, passes });
 }
 

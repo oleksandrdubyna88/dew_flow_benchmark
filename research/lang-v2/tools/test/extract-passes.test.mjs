@@ -1,25 +1,24 @@
 // The passes of a session as the record tools read them (the fix of 2026-12-17, its plan gate findings 1 to 3): every attempt of the ten passes comes from the pass files, in numeric order, a pass
 // with no file having none; the attempts are compared with the record's count and with the harness's own snapshot `score/verdict.json`; and files the harness's own writer makes are read right.
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { writeAttempt } from '../../../../spikes/lang-explore/lib/score-files.mjs';
+import { tmpDir } from '../../../../spikes/minigit-bench/test/helpers.mjs';
 import { attemptsProblem, sessionPassesOf } from '../extract-passes.mjs';
 
-const folder = t => {
-  const dir = mkdtempSync(path.join(tmpdir(), 'testsToDelete-lv2-passes-'));
-  t.after(() => rmSync(dir, { recursive: true, force: true }));
+const folder = () => {
+  const dir = tmpDir('lv2-passes');
   mkdirSync(path.join(dir, 'score', 'passes'), { recursive: true });
   return dir;
 };
 const put = (dir, name, body) => writeFileSync(path.join(dir, 'score', 'passes', name), JSON.stringify(body));
 const flat = attempts => attempts.map(p => [p.n, p.profile, p.attempts.map(a => [a.attempt, a.kind])]);
-const snapshotOf = attempts => ({ passes: attempts.map(p => ({ n: p.n, attempts: p.attempts })) });
+const snapshotOf = attempts => ({ passes: attempts.map(p => ({ n: p.n, profile: p.profile ?? (p.n % 2 === 1 ? '2cpu' : '8cpu'), attempts: p.attempts })) });
 
-test('Every_attempt_of_the_ten_passes_comes_from_the_pass_files_in_numeric_order_and_a_pass_with_no_file_has_none', t => {
-  const dir = folder(t);
+test('Every_attempt_of_the_ten_passes_comes_from_the_pass_files_in_numeric_order_and_a_pass_with_no_file_has_none', () => {
+  const dir = folder();
   put(dir, 'p01-2cpu-a10.json', { kind: 'completed', record: { cases: [] } });
   put(dir, 'p01-2cpu-a2.json', { kind: 'completed', record: { cases: [] } });
   put(dir, 'p01-2cpu-a1.json', { kind: 'environment', reason: 'the box was not ready' });
@@ -39,8 +38,8 @@ test('Every_attempt_of_the_ten_passes_comes_from_the_pass_files_in_numeric_order
   assert.match(sessionPassesOf({ dir, rid: 'r3' }).reason, /^r3: the pass file p04-8cpu-a1\.json is not JSON/, 'a pass file that is not JSON is a refusal naming it');
 });
 
-test('The_attempts_are_compared_with_the_records_count_and_with_the_harnesss_own_snapshot_and_a_difference_is_a_refusal', t => {
-  const dir = folder(t);
+test('The_attempts_are_compared_with_the_records_count_and_with_the_harnesss_own_snapshot_and_a_difference_is_a_refusal', () => {
+  const dir = folder();
   put(dir, 'p01-2cpu-a1.json', { kind: 'environment', reason: 'x' });
   put(dir, 'p01-2cpu-a2.json', { kind: 'completed', record: { cases: [] } });
   put(dir, 'p02-8cpu-a1.json', { kind: 'completed', record: { cases: [] } });
@@ -50,16 +49,22 @@ test('The_attempts_are_compared_with_the_records_count_and_with_the_harnesss_own
   snapshot(snapshotOf(attempts));
   assert.equal(attemptsProblem({ dir, rid: 'r1', attempts, recorded: 2 }), null, 'the same attempts and the same count');
   assert.match(attemptsProblem({ dir, rid: 'r1', attempts, recorded: 3 }), /^r1: 2 pass\(es\) have a completed attempt file, and record\.json says 3 completed/, 'a pass file missing for the count');
-  assert.match(attemptsProblem({ dir, rid: 'r1', attempts, recorded: null }), /record\.json says null completed/, 'no count in the record');
+  assert.match(attemptsProblem({ dir, rid: 'r1', attempts, recorded: null }), /^r1: record\.json holds no known count of completed passes/, 'no count in the record: its own sentence');
   const other = attempts.map(p => (p.n === 1 ? { ...p, attempts: p.attempts.map(a => ({ ...a, kind: 'completed' })) } : p));
   snapshot(snapshotOf(other));
-  assert.match(attemptsProblem({ dir, rid: 'r1', attempts, recorded: 2 }), /^r1: the attempts read from the pass files are not the ones the harness stored in score\/verdict\.json/, 'the harness judged an attempt otherwise');
+  assert.match(attemptsProblem({ dir, rid: 'r1', attempts, recorded: 2 }), /^r1: pass 1: the attempts read from the pass files .* are not the ones the harness stored in score\/verdict\.json/, 'the harness judged an attempt otherwise: the pass is named');
+  snapshot(snapshotOf(attempts.map(p => (p.n === 2 ? { ...p, profile: '2cpu' } : p))));
+  assert.match(attemptsProblem({ dir, rid: 'r1', attempts, recorded: 2 }), /^r1: pass 2: /, 'a pass file renamed to the other profile');
+  snapshot({ passes: [null] });
+  assert.match(attemptsProblem({ dir, rid: 'r1', attempts, recorded: 2 }), /score\/verdict\.json holds no list of passes with their attempts/, 'a damaged snapshot is a refusal, never a crash');
+  snapshot({ passes: [{ n: 1, attempts: [null] }] });
+  assert.match(attemptsProblem({ dir, rid: 'r1', attempts, recorded: 2 }), /score\/verdict\.json holds no list of passes/);
   snapshot({ verdict: 'accepted' });
-  assert.match(attemptsProblem({ dir, rid: 'r1', attempts, recorded: 2 }), /score\/verdict\.json holds no passes/);
+  assert.match(attemptsProblem({ dir, rid: 'r1', attempts, recorded: 2 }), /score\/verdict\.json holds no list of passes/);
 });
 
-test('Pass_files_the_harnesss_own_writer_makes_are_read_with_their_number_profile_attempt_and_kind', t => {
-  const dir = folder(t);
+test('Pass_files_the_harnesss_own_writer_makes_are_read_with_their_number_profile_attempt_and_kind', () => {
+  const dir = folder();
   const work = path.join(dir, 'score');
   writeAttempt({ work, n: 1, profile: '2cpu', attempt: 1, body: { kind: 'environment', reason: 'the box was not ready' } });
   writeAttempt({ work, n: 1, profile: '2cpu', attempt: 2, body: { kind: 'completed', record: { cases: [] } } });
