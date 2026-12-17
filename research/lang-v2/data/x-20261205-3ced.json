@@ -50,23 +50,24 @@
     "research/lang-v2/tools/extract-culture.mjs": "3021c2c33960f99b7c5c7eb4877cca74075f423a",
     "research/lang-v2/tools/extract-facts.mjs": "ca08894bdf10d6d7f59c05feab1d95a89478f8cc",
     "research/lang-v2/tools/extract-figures.mjs": "5bfafe32147a8e075e55605fb3443d9cdf6af806",
+    "research/lang-v2/tools/extract-g19.mjs": "c68b0b5eb86563b59174f291a94ee3a47a3bcf7f",
     "research/lang-v2/tools/extract-memory.mjs": "322a0e25a8d2487bca5a312a0c651150cbc9a38c",
     "research/lang-v2/tools/extract-metrics.mjs": "e5755130d7e7be506e3fe03fe86391dce5d921f4",
     "research/lang-v2/tools/extract-out.mjs": "2c6e6f54349ff0fddb797dc380a46cf8f26bfa50",
     "research/lang-v2/tools/extract-passes.mjs": "853ff576d7d4b3b32871e2437fbd0cc73d41f3c6",
-    "research/lang-v2/tools/extract-pilot.mjs": "ec78e553640476cc14ef6a18670df796558945df",
+    "research/lang-v2/tools/extract-pilot.mjs": "163dc01804ff540015cdb601a485c96e9a556796",
     "research/lang-v2/tools/extract-quotes.mjs": "00be12a5795360751429b74aba225a5f7b0a21ae",
     "research/lang-v2/tools/extract-registered.mjs": "e8ef4531f0f94a665cb109fa38506292ba0119f2",
     "research/lang-v2/tools/extract-replay.mjs": "804ad97e6dfa21b9ad20ef2977a20dc95b37a0d3",
     "research/lang-v2/tools/extract-schema.mjs": "52a11a9129d1b4b6c8ac40a700b0d4e3600f9347",
     "research/lang-v2/tools/extract-series.mjs": "51978fc65dabb49dbf91d386377abaf9787630fa",
     "research/lang-v2/tools/extract-sessions.mjs": "03dde5e1ec3249add5347e81c16a6cb922f271ef",
-    "research/lang-v2/tools/extract-spend.mjs": "651e54323d2db4da4827fff41c8d326a5ac1cd4f",
+    "research/lang-v2/tools/extract-spend.mjs": "bd056061959c9a5fc13bc3d56ac0d2709626ea44",
     "research/lang-v2/tools/extract.mjs": "169c5a59d66ca3b804ed731429252b53c805c7fe",
-    "research/lang-v2/tools/harness-imports.mjs": "288ab9a20cdd78350d4d5f92d18fa68e24fd108b",
+    "research/lang-v2/tools/harness-imports.mjs": "ff425713e5ebb442dce8eac76a1cd38f4fda9566",
     "research/lang-v2/tools/in-force.mjs": "017d25ab753f88dd6cfaedf13db736e680521f2b",
     "research/lang-v2/tools/reads.mjs": "32f7a5cb140aeb46dd2c3dce336906001df8d4b1",
-    "research/lang-v2/tools/record-constants.mjs": "128ecca4663b285eb636a268fee03ade6958bd6e",
+    "research/lang-v2/tools/record-constants.mjs": "7396997d6f6c68c7472a16e48a2f6bf03b9482d5",
     "research/lang-v2/tools/record-figures.mjs": "8549d3d2eafae87e109d73897be110fa43758d7e",
     "research/lang-v2/tools/summary.mjs": "bb3c898b747a589ed76027ff23030377e36dbce6",
     "research/lang-v2/tools/tag-inputs.mjs": "af7ea799e39bb0b077e1a8bb63e0ff12cc26dfd0",
@@ -100301,12 +100302,12 @@
  "spend": {
   "lines": {
    "pilot": 4.949809600000001,
-   "A/A": 6.090349600000001,
+   "A/A": 2.7551288000000005,
    "data": 75.87976020000004,
    "void": 2.0476153999999998,
    "re-run": 2.2410508
   },
-  "other": 0,
+  "other": 3.3352208,
   "ledgerTotal": 91.2085856,
   "sessions": {
    "pilot": [
@@ -100317,8 +100318,6 @@
    ],
    "A/A": [
     "14c363",
-    "200deb",
-    "989d1b",
     "ac304d"
    ],
    "data": [
@@ -100389,17 +100388,24 @@
     "076b46",
     "64c096"
    ],
-   "other": []
+   "other": [
+    "200deb",
+    "989d1b"
+   ]
   },
+  "recordedTwins": [
+   "200deb",
+   "989d1b"
+  ],
   "withoutFlagged": {
    "lines": {
     "pilot": 4.949809600000001,
-    "A/A": 6.090349600000001,
+    "A/A": 2.7551288000000005,
     "data": 63.43289160000002,
     "void": 0,
     "re-run": 0
    },
-   "other": 0,
+   "other": 3.3352208,
    "ledgerTotal": 74.47305080000002
   }
  },
@@ -100652,7 +100658,19 @@
      }
     }
    },
-   "g19": "node: a ac304d: wall 7.1 min, $1.3708, output 31644 tokens, unattributed 7.3 %; b 14c363: wall 7.8 min, $1.3844, output 34070 tokens, unattributed 3.1 %; spread wall 1.10x, cost 1.01x, output 1.08x, unattributed 2.39x | csharp: a 200deb: wall 6.8 min, $1.5039, output 34992 tokens, unattributed 0.2 %; b 989d1b: wall 9.0 min, $1.8313, output 44106 tokens, unattributed 0.2 %; spread wall 1.32x, cost 1.22x, output 1.26x, unattributed 1.32x"
+   "g19": {
+    "perStack": {
+     "csharp": {
+      "wall": 1.32,
+      "cost": 1.22
+     },
+     "node": {
+      "wall": 1.1,
+      "cost": 1.01
+     }
+    },
+    "text": "node: a ac304d: wall 7.1 min, $1.3708, output 31644 tokens, unattributed 7.3 %; b 14c363: wall 7.8 min, $1.3844, output 34070 tokens, unattributed 3.1 %; spread wall 1.10x, cost 1.01x, output 1.08x, unattributed 2.39x | csharp: a 200deb: wall 6.8 min, $1.5039, output 34992 tokens, unattributed 0.2 %; b 989d1b: wall 9.0 min, $1.8313, output 44106 tokens, unattributed 0.2 %; spread wall 1.32x, cost 1.22x, output 1.26x, unattributed 1.32x"
+   }
   }
  },
  "amendments": {
