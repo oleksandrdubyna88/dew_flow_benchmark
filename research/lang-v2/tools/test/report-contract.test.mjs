@@ -12,7 +12,7 @@ import { thresholdOf } from '../extract-registered.mjs';
 import { render } from '../render.mjs';
 import { amendments } from '../render-records.mjs';
 import { REQUIRED_KEYS } from '../render-schema.mjs';
-import { defaultSpecs, recordFixture } from './fixture-record.mjs';
+import { G19_OBSERVED, defaultSpecs, recordFixture } from './fixture-record.mjs';
 import { LOADED, rowsOf, sectionOf, spendFixture, world } from './report-world.mjs';
 
 test('The_spend_lines_hold_exactly_the_sessions_the_contract_names', async () => {
@@ -60,7 +60,7 @@ test('The_G_9_twin_spread_stands_beside_every_ratio_as_a_reference_and_beside_no
   assert.match(perTask, /G-9 model_api ratio 1\.50 /);
   assert.match(perTask, /G-9 active − model_api ratio 2\.00 /);
   assert.match(perTask, /G-9 held-out difference 0 percent, 0 defects/, 'the success rate: the held-out difference');
-  assert.match(perTask, /G-9 holds no ratio of the tokens; G-19: node: a ac304d: wall 7\.1 min; spread wall 1\.10x\./, 'the tokens: no ratio, and the other stack\'s spread of G-19');
+  assert.ok(perTask.includes(`G-9 holds no ratio of the tokens; G-19: ${G19_OBSERVED}.`), 'the tokens: no ratio, and the row G-19 as it stands');
   for (const n of [7, 8]) assert.ok(sectionOf(text, n).includes(reference), `section ${n} holds the reference beside its ratios`);
   assert.equal(text.includes('The table holds no twin spread.'), false);
 });

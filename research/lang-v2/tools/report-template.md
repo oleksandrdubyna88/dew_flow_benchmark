@@ -104,7 +104,7 @@ The spend lines add up to what the ledger holds:
 
 {{block:spend}}
 
-The pilot line holds the sessions of the two pilot pairs. The A/A line holds the two twins of the A/A. The data and void lines hold the charges of the first attempts, and the re-run line holds every session of a later attempt, whatever its class. Where an other line is shown, it holds the sessions that no registered line names, as the words above the table say.
+The pilot line holds the sessions of the two pilot pairs. The A/A line holds the two twins of the A/A. The data and void lines hold the charges of the first attempts, and the re-run line holds every session of a later attempt, whatever its class.
 
 ## 12. The voids replayed with the current scan
 

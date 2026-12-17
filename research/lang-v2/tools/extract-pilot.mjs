@@ -6,6 +6,7 @@ import path from 'node:path';
 import { fail, ok } from '../../../spikes/minigit-bench/lib/result.mjs';
 import { parseStageAmendments, pilotGoProblem } from '../../../spikes/lang-explore/lib/stage-amendments.mjs';
 import { sha256Of } from './boundary.mjs';
+import { g19Of } from './extract-g19.mjs';
 
 /** The by-hand verdict lines (`G-<n> | holds|refuted|explained | rid`), the instrument lines (an accepted harness identity, an amended input) as the report shows them: the evidence path is not kept (it names a private folder). */
 function handLinesOf(v1) {
@@ -48,12 +49,20 @@ function g9Of(observed) {
   return ratios.ok ? ok({ pair: text.slice(0, at).replace(/:\s*$/, '').trim(), ratios: ratios.value }) : ratios;
 }
 
+/** The row G-19 as values: `ok(null)` when the table holds no such row (the recorded A/A was not run), `ok({ perStack, text })`, or a refusal naming the row when it is present and cannot be read. */
+function g19RowOf(rows) {
+  const row = rows.find(r => r.id === 'G-19');
+  return row === undefined ? ok(null) : g19Of(row.observed);
+}
+
 /** The twin spread the GO table records (contract G-9, shown beside every ratio as a reference; G-19 for the other stack's twins when it was run): `ok({ g9, g19 })` | `fail` naming the row that is missing. */
 function twinSpreadOf(rows) {
   const g9 = rows.find(r => r.id === 'G-9');
   if (g9 === undefined) return fail('the GO table holds no row G-9: the twin spread, which the report shows beside every ratio, has no source');
   const parsed = g9Of(g9.observed);
-  return parsed.ok ? ok({ g9: parsed.value, g19: rows.find(r => r.id === 'G-19')?.observed ?? null }) : parsed;
+  const g19 = g19RowOf(rows);
+  if (!parsed.ok) return parsed;
+  return g19.ok ? ok({ g9: parsed.value, g19: g19.value }) : g19;
 }
 
 /** The bytes of the immutable copy a GO line names: `ok(bytes)` | `fail` (no copy; a copy whose bytes do not hash to the 12 hex of the line). */

@@ -1,7 +1,7 @@
 // What the render needs of a data file, checked at its boundary (F3.S3, fix/lang-v2-report-figures-contract, plan finding G1): every key the blocks read, each with the type the blocks use it as, is checked before any block runs, so a data file of an older or damaged shape is a
 // refusal that names the key, never a TypeError inside a block and never a fallback text. The checks: the top-level keys, the entries of the lists the blocks walk, the figures of both readings and both sets that the prediction reads, and the nested fields of the twin spread
 // (every ratio the reference lines print). A key may hold an empty list or object; it may not be absent, null or of another type. The registered prediction is bound to the rules that judge it (`predictionProblem`). Pure.
-import { KINDS } from './record-constants.mjs';
+import { KINDS, STACK_IDS } from './record-constants.mjs';
 import { SETS } from './render-format.mjs';
 import { predictionProblem } from './render-prediction.mjs';
 
@@ -16,7 +16,7 @@ const TOP = Object.freeze([
   ['spend.lines', 'object'], ['spend.sessions', 'object'], ['spend.sessions.other', 'array'], ['spend.recordedTwins', 'array'], ['spend.other', 'number'], ['spend.ledgerTotal', 'number'], ['spend.withoutFlagged', 'object'], ['spend.withoutFlagged.lines', 'object'], ['replay', 'object'], ['replay.voids', 'array'],
   ['replay.foundByTheScan', 'array'], ['replay.scan', 'object'],
 ]);
-const TWIN = Object.freeze([['pilot.twinSpread', 'object'], ['pilot.twinSpread.g9', 'object'], ['pilot.twinSpread.g9.pair', 'string'], ['pilot.twinSpread.g9.ratios', 'object'], ['pilot.twinSpread.g19', 'stringOrNull'], ...RATIO_KEYS.map(k => [`pilot.twinSpread.g9.ratios.${k}`, 'number'])]);
+const TWIN = Object.freeze([['pilot.twinSpread', 'object'], ['pilot.twinSpread.g9', 'object'], ['pilot.twinSpread.g9.pair', 'string'], ['pilot.twinSpread.g9.ratios', 'object'], ['pilot.twinSpread.g19', 'objectOrNull'], ...RATIO_KEYS.map(k => [`pilot.twinSpread.g9.ratios.${k}`, 'number'])]);
 
 /** The figures the prediction reads, for each reading and set: the tasks' cpc and wall outcomes, and the summaries of the lines. */
 const figuresPaths = () => READINGS.flatMap(reading => SETS.flatMap(([set]) => {
@@ -32,13 +32,17 @@ export const REQUIRED_KEYS = Object.freeze(REQUIRED.map(([key]) => key));
 const valueAt = (data, dotted) => dotted.split('.').reduce((x, k) => (x === undefined || x === null ? undefined : x[k]), data);
 const isObject = x => x !== null && typeof x === 'object' && !Array.isArray(x);
 const TYPES = Object.freeze({
-  array: Array.isArray, object: isObject, string: x => typeof x === 'string', number: x => typeof x === 'number' && Number.isFinite(x), stringOrNull: x => x === null || typeof x === 'string',
+  array: Array.isArray, object: isObject, objectOrNull: x => x === null || isObject(x), numberOrNull: x => x === null || (typeof x === 'number' && Number.isFinite(x)), string: x => typeof x === 'string', number: x => typeof x === 'number' && Number.isFinite(x),
 });
-const absent = (x, type) => x === undefined || (x === null && type !== 'stringOrNull');
+const absent = (x, type) => x === undefined || (x === null && !type.endsWith('OrNull'));
 
-/** The sentence for the first required path that is absent or of another type, or null. */
-function pathProblem(data) {
-  const bad = REQUIRED.find(([key, type]) => !TYPES[type](valueAt(data, key)));
+/** The fields of a row G-19 that was read (it is checked only when the row is there): its text and, for each stack, the wall and cost spread (a number, or null for a twin the row records as missing). */
+const G19 = 'pilot.twinSpread.g19';
+const G19_PATHS = Object.freeze([[`${G19}.text`, 'string'], [`${G19}.perStack`, 'object'], ...STACK_IDS.flatMap(stack => [[`${G19}.perStack.${stack}`, 'object'], ...['wall', 'cost'].map(word => [`${G19}.perStack.${stack}.${word}`, 'numberOrNull'])])]);
+
+/** The sentence for the first path of the list that is absent or of another type, or null. */
+function pathProblem({ data, paths }) {
+  const bad = paths.find(([key, type]) => !TYPES[type](valueAt(data, key)));
   if (bad === undefined) return null;
   const [key, type] = bad;
   return absent(valueAt(data, key), type) ? `the data file lacks ${key}: extract it again with this version of the extract tool` : `the data file holds ${key} as the wrong type (expected: ${type}): extract it again with this version of the extract tool`;
@@ -55,5 +59,6 @@ function entryProblem(data) {
 /** The sentence refusing a data file, or null: the first key the blocks read that is absent or mistyped (a refusal naming it), an entry of a list that lacks a field, a registered prediction the rules do not match. */
 export function schemaProblem(data) {
   if (!isObject(data)) return 'the data file is not an object';
-  return pathProblem(data) ?? entryProblem(data) ?? predictionProblem(data.prediction);
+  const g19 = data.pilot?.twinSpread?.g19;
+  return pathProblem({ data, paths: REQUIRED }) ?? pathProblem({ data, paths: isObject(g19) ? G19_PATHS : [] }) ?? entryProblem(data) ?? predictionProblem(data.prediction);
 }

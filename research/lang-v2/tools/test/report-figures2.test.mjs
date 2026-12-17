@@ -2,8 +2,13 @@
 // spread (G-19) beside the first, the direction words of a ratio that rounds to one, and the five presentation faults. Every expected value is worked out by hand in its test. The pure blocks are called with hand-built data; the report is the render of the fixture series of
 // `report-world.mjs`. A module that a branch lacks is loaded inside the test, so its absence is a failing test and not a failing file.
 import assert from 'node:assert/strict';
+import { readFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
 import { test } from 'node:test';
-import { defaultSpecs } from './fixture-record.mjs';
+import { tmpDir } from '../../../../spikes/minigit-bench/test/helpers.mjs';
+import { extract } from '../extract.mjs';
+import { render } from '../render.mjs';
+import { G19_OBSERVED, G9_OBSERVED, defaultSpecs, recordFixture } from './fixture-record.mjs';
 import { rowsOf, sectionOf, spendFixture, world } from './report-world.mjs';
 
 const lineOf = (text, start) => text.split('\n').find(l => l.startsWith(start));
@@ -44,6 +49,14 @@ test('The_spend_block_names_the_five_registered_lines_and_an_other_line_only_whe
   assert.match(sectionOf(none, 11), /The spend is shown on 5 lines: pilot, A\/A, data, void, re-run\.\n/);
 });
 
+test('A_report_with_no_session_on_the_other_line_does_not_mention_an_other_line_anywhere', async () => {
+  const { text, data } = await world();
+  assert.deepEqual(data.spend.sessions.other, [], 'the default series has no session on the other line');
+  assert.equal(/\bother\b/i.test(sectionOf(text, 11)), false, 'neither the block nor the template prose of the spend names an other line');
+  assert.equal(/an other line/.test(text), false, 'and no other section does');
+  assert.match((await spendFixture()).text, /and an `other` line for the recorded A\/A of the other stack/, 'with a session on it the block names it');
+});
+
 const ZERO = { pilot: 0, 'A/A': 0, data: 0, void: 0, 're-run': 0 };
 const spendData = ({ other, recordedTwins }) => ({ spend: { lines: ZERO, sessions: { pilot: [], 'A/A': [], data: [], void: [], 're-run': [], other }, other: 2.5, ledgerTotal: 2.5, recordedTwins, withoutFlagged: { lines: ZERO, other: 1.5, ledgerTotal: 1.5 } } });
 
@@ -60,39 +73,87 @@ test('The_other_line_is_described_from_its_sessions_the_recorded_A_A_when_all_ar
 
 // ---- item 3: the second twin spread
 
-const G19 = 'node: a ac304d: wall 7.1 min, $1.3708, output 31644 tokens, unattributed 7.3 %; b 14c363: wall 7.8 min, $1.3844, output 34070 tokens, unattributed 3.1 %; spread wall 1.10x, cost 1.01x, output 1.08x, unattributed 2.39x'
-  + ' | csharp: a 200deb: wall 6.8 min, $1.5039, output 34992 tokens, unattributed 0.2 %; b 989d1b: wall 9.0 min, $1.8313, output 44106 tokens, unattributed 0.2 %; spread wall 1.32x, cost 1.22x, output 1.26x, unattributed 1.32x';
 const RATIOS = { costRatio: 1.25, wallRatio: 1.1, modelApiRatio: 1.5, activeMinusModelApiRatio: 2, heldoutPercentDiff: 0, heldoutDefectsDiff: 0 };
 const twinData = g19 => ({ pilot: { twinSpread: { g9: { pair: 'a against b', ratios: RATIOS }, g19 } } });
 const SECOND = 'Second twin spread, a reference (n = 1, never a threshold; G-9 is the registered one)';
+/** The spread of G-19's row as the extraction reads it (hand-written from `G19_OBSERVED`: C# wall 1.32x and cost 1.22x, TS wall 1.10x and cost 1.01x). */
+const spreadOf = perStack => ({ perStack, text: G19_OBSERVED });
+const BOTH = spreadOf({ csharp: { wall: 1.32, cost: 1.22 }, node: { wall: 1.1, cost: 1.01 } });
+const NOT_RUN = { wall: null, cost: null };
 
 test('The_G_19_spread_of_each_stack_stands_beside_the_G_9_ratios_of_cost_and_wall_both_labelled_as_references', async () => {
   const { twinReference } = await import('../render-twin.mjs');
-  const cost = twinReference(twinData(G19), 'cpc');
+  const cost = twinReference(twinData(BOTH), 'cpc');
   assert.equal(cost, `Twin spread, a reference (n = 1, never a threshold): G-9 cost ratio 1.25 (a against b). ${SECOND}: G-19 cost spread of the A/A twins, C# 1.22x, TS 1.01x.`);
-  assert.equal(twinReference(twinData(G19), 'cpcAll').endsWith('G-19 cost spread of the A/A twins, C# 1.22x, TS 1.01x.'), true, 'CPC_all: the same cost spread');
-  assert.equal(twinReference(twinData(G19), 'wallMs').endsWith(`${SECOND}: G-19 wall spread of the A/A twins, C# 1.32x, TS 1.10x.`), true, 'wall: the wall spread of each stack');
-  assert.equal(twinReference(twinData(G19), 'modelApiMs').includes('G-19'), false, 'G-19 holds no model_api spread');
+  assert.equal(twinReference(twinData(BOTH), 'cpcAll').endsWith('G-19 cost spread of the A/A twins, C# 1.22x, TS 1.01x.'), true, 'CPC_all: the same cost spread');
+  assert.equal(twinReference(twinData(BOTH), 'wallMs').endsWith(`${SECOND}: G-19 wall spread of the A/A twins, C# 1.32x, TS 1.10x.`), true, 'wall: the wall spread of each stack');
+  assert.equal(twinReference(twinData(BOTH), 'modelApiMs').includes('G-19'), false, 'G-19 holds no model_api spread');
 });
 
-test('A_G_19_that_is_absent_or_incomplete_is_shown_as_not_recorded_with_no_NaN_and_no_throw', async () => {
+test('A_G_19_that_was_not_run_or_has_a_twin_recorded_as_missing_is_shown_as_not_recorded_with_no_NaN_and_no_throw', async () => {
   const { twinReference, twinSummary } = await import('../render-twin.mjs');
   const absent = twinReference(twinData(null), 'cpc');
   assert.ok(absent.endsWith(`${SECOND}: G-19: not recorded.`), absent);
-  const missing = twinReference(twinData(`recorded as missing: the recorded A/A (csharp) has no session; ${G19.split(' | ')[0]}`), 'cpc');
+  const missing = twinReference(twinData(spreadOf({ csharp: NOT_RUN, node: { wall: 1.1, cost: 1.01 } })), 'cpc');
   assert.ok(missing.endsWith('G-19 cost spread of the A/A twins, C# not recorded, TS 1.01x.'), missing);
-  const dash = twinReference(twinData('node: a x: wall —; b y: wall —; spread wall —, cost —, output —, unattributed — | csharp: a no session; recorded as missing: twin a'), 'wallMs');
+  const dash = twinReference(twinData(spreadOf({ csharp: NOT_RUN, node: { wall: null, cost: 1.01 } })), 'wallMs');
   assert.ok(dash.endsWith('G-19: not recorded.'), dash);
   for (const text of [absent, missing, dash, twinSummary(twinData(null)), twinReference(twinData(null), 'tokens:M:output')]) assert.equal(/NaN|undefined|null/.test(text), false, text);
   assert.ok(twinReference(twinData(null), 'tokens:M:output').endsWith('G-9 holds no ratio of the tokens; G-19: not recorded.'));
-  assert.ok(twinSummary(twinData(G19)).includes('G-19 cost spread of the A/A twins, C# 1.22x, TS 1.01x; G-19 wall spread of the A/A twins, C# 1.32x, TS 1.10x.'));
+  assert.ok(twinReference(twinData(BOTH), 'tokens:M:output').endsWith(`G-9 holds no ratio of the tokens; G-19: ${G19_OBSERVED}.`), 'the tokens line prints the row as it stands');
+  assert.ok(twinSummary(twinData(BOTH)).includes('G-19 cost spread of the A/A twins, C# 1.22x, TS 1.01x; G-19 wall spread of the A/A twins, C# 1.32x, TS 1.10x.'));
 });
 
 test('Section_4_and_section_5_hold_the_G_19_sentence_beside_the_prediction_and_the_ratios', async () => {
   const { text } = await spendFixture();
-  assert.match(sectionOf(text, 4), /G-19 wall spread of the A\/A twins, C# not recorded, TS 1\.10x\./, 'the fixture row G-19 holds a node wall spread alone');
-  assert.match(sectionOf(text, 4), /G-19: not recorded\./, 'and no cost spread: said, never left out');
+  assert.match(sectionOf(text, 4), /G-19 wall spread of the A\/A twins, C# 1\.32x, TS 1\.10x\./);
+  assert.match(sectionOf(text, 4), /G-19 cost spread of the A\/A twins, C# 1\.22x, TS 1\.01x\./);
   assert.match(sectionOf(text, 5), /Second twin spread, a reference \(n = 1, never a threshold; G-9 is the registered one\)/);
+});
+
+const GO = observed => [{ id: 'G-1', verdict: 'holds' }, { id: 'G-9', verdict: 'recorded', observed: G9_OBSERVED }, ...(observed === undefined ? [] : [{ id: 'G-19', verdict: 'recorded', observed }])];
+const twinSpreadOfRow = async observed => JSON.parse(readFileSync((await world({ rules: GO(observed) })).dataFile, 'utf8')).pilot.twinSpread.g19;
+const NODE = G19_OBSERVED.split(' | ')[0];
+
+test('The_extraction_reads_the_wall_and_cost_spread_of_each_stack_of_row_G_19_into_numbers', async () => {
+  assert.deepEqual(await twinSpreadOfRow(G19_OBSERVED), BOTH, 'the row as written: the numbers worked out by hand, and the text as it stands');
+  const noSession = await twinSpreadOfRow(`recorded as missing: the recorded A/A (csharp) has no session; ${NODE}`);
+  assert.deepEqual(noSession.perStack, { csharp: NOT_RUN, node: { wall: 1.1, cost: 1.01 } }, 'the row says the recorded A/A has no session: not recorded, not zero');
+  const twinGone = await twinSpreadOfRow(`${NODE} | csharp: a 200deb: wall 6.8 min; b no session; recorded as missing: twin b`);
+  assert.deepEqual(twinGone.perStack.csharp, NOT_RUN, 'a twin recorded as missing');
+  const dash = await twinSpreadOfRow(NODE.replace('wall 1.10x', 'wall —') + ' | csharp: a x: wall —; recorded as missing: twin a');
+  assert.deepEqual(dash.perStack, { csharp: NOT_RUN, node: { wall: null, cost: 1.01 } }, 'a spread the row shows as a dash is null');
+});
+
+test('A_row_G_19_that_is_present_and_does_not_read_is_a_refusal_naming_the_row_and_an_absent_row_is_not_recorded', async () => {
+  for (const observed of ['garbage', NODE, `${NODE} | csharp: a x: wall 6.8 min`, G19_OBSERVED.replace('spread wall 1.10x, cost 1.01x', 'spread wall 1.10x, price 1.01x'), 5, null]) {
+    const f = await recordFixture({ rules: GO(observed) });
+    const r = await extract(f.options);
+    assert.equal(r.exit, 4, `${JSON.stringify(observed)}: ${r.lines.join(' | ')}`);
+    assert.match(r.lines.join('\n'), /row G-19 of the GO table is present and cannot be read/);
+  }
+  assert.equal(await twinSpreadOfRow(undefined), null, 'no row G-19: the recorded A/A was not run');
+  const { text } = await world({ rules: GO(undefined) });
+  assert.match(sectionOf(text, 4), /Second twin spread, a reference \(n = 1, never a threshold; G-9 is the registered one\): G-19: not recorded\./);
+});
+
+const refused = async (change, word) => {
+  const { data } = await spendFixture();
+  const copy = JSON.parse(JSON.stringify(data));
+  change(copy.pilot.twinSpread);
+  const file = path.join(tmpDir('lv2-figures2-schema'), 'data.json');
+  writeFileSync(file, JSON.stringify(copy));
+  const r = render({ data: file, out: tmpDir('lv2-figures2-schema-out') });
+  assert.equal(r.exit, 4, r.lines.join(' | '));
+  assert.match(r.lines.join('\n'), word);
+};
+
+test('The_render_refuses_a_G_19_of_the_wrong_shape_naming_the_field', async () => {
+  await refused(t => { t.g19 = 'node: a x'; }, /pilot\.twinSpread\.g19 as the wrong type/);
+  await refused(t => { delete t.g19.perStack.csharp; }, /lacks pilot\.twinSpread\.g19\.perStack\.csharp/);
+  await refused(t => { t.g19.perStack.node.wall = '1.1'; }, /pilot\.twinSpread\.g19\.perStack\.node\.wall as the wrong type/);
+  await refused(t => { delete t.g19.perStack.node.cost; }, /lacks pilot\.twinSpread\.g19\.perStack\.node\.cost/);
+  await refused(t => { delete t.g19.text; }, /lacks pilot\.twinSpread\.g19\.text/);
 });
 
 // ---- item 4: a ratio that rounds to one
