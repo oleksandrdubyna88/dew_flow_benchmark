@@ -44,27 +44,30 @@
     "research/lang-v2/tools/boundary.mjs": "48308120084978c2b45d44b72a2a03394c0f7b4d",
     "research/lang-v2/tools/cell-figures.mjs": "ed21e4c39075267a331b37e810e8f032db257bb3",
     "research/lang-v2/tools/explore-caps.mjs": "d487ca69ccc68e42a92e9dca8762f9aaec489ca2",
-    "research/lang-v2/tools/extract-adjudication.mjs": "f7f5149e495f92841452d03365fe3c46edfec745",
-    "research/lang-v2/tools/extract-assemble.mjs": "289d08a432ef56a5fe8b48cf86eafc454bb1aa3b",
+    "research/lang-v2/tools/extract-adjudication.mjs": "2656c984a65570ef9c8c51d230d15b04829eb050",
+    "research/lang-v2/tools/extract-assemble.mjs": "6917d20eebfc9bd3bc478950be0afafd5f612c32",
     "research/lang-v2/tools/extract-clean.mjs": "00c44f4b34bd3f4f262179f8a73288fc4c52e21b",
+    "research/lang-v2/tools/extract-cost.mjs": "67dbde256bc17306bd77015d08e655bf7ab8368b",
     "research/lang-v2/tools/extract-culture.mjs": "3021c2c33960f99b7c5c7eb4877cca74075f423a",
     "research/lang-v2/tools/extract-facts.mjs": "ca08894bdf10d6d7f59c05feab1d95a89478f8cc",
     "research/lang-v2/tools/extract-figures.mjs": "5bfafe32147a8e075e55605fb3443d9cdf6af806",
+    "research/lang-v2/tools/extract-g18.mjs": "e7605eac28ad5390a9c0efada30bb63475bc1b9e",
     "research/lang-v2/tools/extract-g19.mjs": "c68b0b5eb86563b59174f291a94ee3a47a3bcf7f",
+    "research/lang-v2/tools/extract-harness.mjs": "4aeded35803f83bc27776fbc66b59f92d8ea5472",
     "research/lang-v2/tools/extract-memory.mjs": "322a0e25a8d2487bca5a312a0c651150cbc9a38c",
     "research/lang-v2/tools/extract-metrics.mjs": "e5755130d7e7be506e3fe03fe86391dce5d921f4",
     "research/lang-v2/tools/extract-out.mjs": "2c6e6f54349ff0fddb797dc380a46cf8f26bfa50",
     "research/lang-v2/tools/extract-passes.mjs": "853ff576d7d4b3b32871e2437fbd0cc73d41f3c6",
-    "research/lang-v2/tools/extract-pilot.mjs": "163dc01804ff540015cdb601a485c96e9a556796",
+    "research/lang-v2/tools/extract-pilot.mjs": "d0aac0eed41ef5055ace22afde0793e4bb2e2db4",
     "research/lang-v2/tools/extract-quotes.mjs": "00be12a5795360751429b74aba225a5f7b0a21ae",
     "research/lang-v2/tools/extract-registered.mjs": "e8ef4531f0f94a665cb109fa38506292ba0119f2",
     "research/lang-v2/tools/extract-replay.mjs": "804ad97e6dfa21b9ad20ef2977a20dc95b37a0d3",
     "research/lang-v2/tools/extract-schema.mjs": "52a11a9129d1b4b6c8ac40a700b0d4e3600f9347",
     "research/lang-v2/tools/extract-series.mjs": "51978fc65dabb49dbf91d386377abaf9787630fa",
     "research/lang-v2/tools/extract-sessions.mjs": "03dde5e1ec3249add5347e81c16a6cb922f271ef",
-    "research/lang-v2/tools/extract-spend.mjs": "bd056061959c9a5fc13bc3d56ac0d2709626ea44",
+    "research/lang-v2/tools/extract-spend.mjs": "00cbd413f542ee03e959d2dec57a77f1fd8b3633",
     "research/lang-v2/tools/extract.mjs": "169c5a59d66ca3b804ed731429252b53c805c7fe",
-    "research/lang-v2/tools/harness-imports.mjs": "ff425713e5ebb442dce8eac76a1cd38f4fda9566",
+    "research/lang-v2/tools/harness-imports.mjs": "cd171929e10c6c0b29f024a0050e9d519628f75e",
     "research/lang-v2/tools/in-force.mjs": "017d25ab753f88dd6cfaedf13db736e680521f2b",
     "research/lang-v2/tools/reads.mjs": "32f7a5cb140aeb46dd2c3dce336906001df8d4b1",
     "research/lang-v2/tools/record-constants.mjs": "7396997d6f6c68c7472a16e48a2f6bf03b9482d5",
@@ -100393,6 +100396,78 @@
     "989d1b"
    ]
   },
+  "chargeByRid": {
+   "251803": 1.4815004000000003,
+   "356103": 1.6576746,
+   "662115": 1.3002558,
+   "076b46": 1.0490906,
+   "07991c": 1.2572912,
+   "105a16": 0.67974,
+   "107a1a": 1.6666236000000008,
+   "14c363": 1.3843574,
+   "1efc24": 0.8501466,
+   "200deb": 1.5039434,
+   "244b36": 2.1089126,
+   "25ee33": 0.7022682,
+   "27f6c9": 0.7417062,
+   "33b783": 1.1168316,
+   "365c8b": 0.7037904,
+   "370a40": 0.9214484000000001,
+   "409cbb": 2.446274200000001,
+   "40eb3b": 1.9114550000000001,
+   "41178a": 0.8245786000000002,
+   "43219b": 1.1358868,
+   "43cecc": 0.6589012,
+   "4685e7": 1.4715290000000003,
+   "4a93d5": 2.524635,
+   "50395c": 0.8630376,
+   "5455ea": 1.6565366000000006,
+   "54f0b7": 0.7175074,
+   "5a65d6": 0.962693,
+   "5fe38a": 0.9190446,
+   "64c096": 1.1919602,
+   "660e10": 2.0414184,
+   "6832f5": 1.369261,
+   "7036bb": 2.0707602000000005,
+   "7519ca": 0.7830998,
+   "77f9d0": 1.8767994000000001,
+   "7ceb55": 1.2018088,
+   "7d722b": 0.8939978000000001,
+   "7f1fd6": 1.8567656000000001,
+   "8a343c": 1.9090268000000001,
+   "8eb8ff": 0.7685958000000002,
+   "924acb": 0.7993406,
+   "955b48": 1.0703878,
+   "95a6e4": 1.2938418,
+   "967f7d": 1.6049458,
+   "989d1b": 1.8312774,
+   "9e9ad2": 0.9849512000000001,
+   "9ea233": 0.9430884000000002,
+   "a26750": 1.0990012,
+   "ac304d": 1.3707714000000002,
+   "b6c61c": 0.633067,
+   "bba7ce": 1.0253708000000001,
+   "c0902c": 1.3790504,
+   "c3dd2a": 0.8150244,
+   "c5da75": 2.267601200000001,
+   "c72358": 1.9307388000000005,
+   "c90ac6": 0.8537886,
+   "cbe64c": 0.8988118000000002,
+   "d21e83": 1.2655598000000001,
+   "d7a28b": 1.0676026,
+   "d81b07": 2.026286,
+   "e3bcda": 0.7679532,
+   "e5844d": 1.0645864,
+   "e5ae63": 0.9772276,
+   "e73ce9": 1.7754392,
+   "edb5dd": 2.8142298,
+   "ee2d16": 2.5201376000000004,
+   "f5f9fe": 0.6998342000000001,
+   "faba48": 0.848964,
+   "fb83be": 1.8361280000000002,
+   "fccc4e": 0.7434208,
+   "fce438": 0.819004
+  },
   "recordedTwins": [
    "200deb",
    "989d1b"
@@ -100407,6 +100482,319 @@
    },
    "other": 3.3352208,
    "ledgerTotal": 74.47305080000002
+  },
+  "otherEntry": "12.2",
+  "cpcAllCostByRid": {
+   "251803": {
+    "usd": 1.4815003999999998,
+    "basis": "headline",
+    "headlineUsd": 1.4815003999999998
+   },
+   "356103": {
+    "usd": 1.6576746,
+    "basis": "headline",
+    "headlineUsd": 1.6576746
+   },
+   "662115": {
+    "usd": 1.3002558,
+    "basis": "headline",
+    "headlineUsd": 1.3002558
+   },
+   "076b46": {
+    "usd": 1.0490906,
+    "basis": "headline",
+    "headlineUsd": 1.0490906
+   },
+   "07991c": {
+    "usd": 1.2572912,
+    "basis": "headline",
+    "headlineUsd": 1.2572912
+   },
+   "105a16": {
+    "usd": 0.67974,
+    "basis": "headline",
+    "headlineUsd": 0.67974
+   },
+   "1efc24": {
+    "usd": 0.8501466,
+    "basis": "headline",
+    "headlineUsd": 0.8501466
+   },
+   "244b36": {
+    "usd": 2.1089126,
+    "basis": "headline",
+    "headlineUsd": 2.1089126
+   },
+   "25ee33": {
+    "usd": 0.7022681999999999,
+    "basis": "headline",
+    "headlineUsd": 0.7022681999999999
+   },
+   "27f6c9": {
+    "usd": 0.7417062,
+    "basis": "headline",
+    "headlineUsd": 0.7417062
+   },
+   "33b783": {
+    "usd": 1.1168316,
+    "basis": "headline",
+    "headlineUsd": 1.1168316
+   },
+   "365c8b": {
+    "usd": 0.7037904,
+    "basis": "headline",
+    "headlineUsd": 0.7037904
+   },
+   "370a40": {
+    "usd": 0.9214484000000001,
+    "basis": "headline",
+    "headlineUsd": 0.9214484000000001
+   },
+   "409cbb": {
+    "usd": 2.4462742000000004,
+    "basis": "headline",
+    "headlineUsd": 2.4462742000000004
+   },
+   "40eb3b": {
+    "usd": 1.911455,
+    "basis": "headline",
+    "headlineUsd": 1.911455
+   },
+   "41178a": {
+    "usd": 0.8245785999999999,
+    "basis": "headline",
+    "headlineUsd": 0.8245785999999999
+   },
+   "43219b": {
+    "usd": 1.1358868,
+    "basis": "headline",
+    "headlineUsd": 1.1358868
+   },
+   "43cecc": {
+    "usd": 0.6589012,
+    "basis": "headline",
+    "headlineUsd": 0.6589012
+   },
+   "4a93d5": {
+    "usd": 2.524635,
+    "basis": "headline",
+    "headlineUsd": 2.524635
+   },
+   "50395c": {
+    "usd": 0.8630376,
+    "basis": "headline",
+    "headlineUsd": 0.8630376
+   },
+   "5455ea": {
+    "usd": 1.6565366000000001,
+    "basis": "headline",
+    "headlineUsd": 1.6565366000000001
+   },
+   "54f0b7": {
+    "usd": 0.7175074,
+    "basis": "headline",
+    "headlineUsd": 0.7175074
+   },
+   "5fe38a": {
+    "usd": 0.9190446,
+    "basis": "headline",
+    "headlineUsd": 0.9190446
+   },
+   "64c096": {
+    "usd": 1.1919602,
+    "basis": "headline",
+    "headlineUsd": 1.1919602
+   },
+   "660e10": {
+    "usd": 2.0414184,
+    "basis": "headline",
+    "headlineUsd": 2.0414184
+   },
+   "6832f5": {
+    "usd": 1.369261,
+    "basis": "headline",
+    "headlineUsd": 1.369261
+   },
+   "7036bb": {
+    "usd": 2.0707602,
+    "basis": "headline",
+    "headlineUsd": 2.0707602
+   },
+   "7519ca": {
+    "usd": 0.7830998,
+    "basis": "headline",
+    "headlineUsd": 0.7830998
+   },
+   "77f9d0": {
+    "usd": 1.8767994,
+    "basis": "headline",
+    "headlineUsd": 1.8767994
+   },
+   "7ceb55": {
+    "usd": 1.2018088,
+    "basis": "headline",
+    "headlineUsd": 1.2018088
+   },
+   "7d722b": {
+    "usd": 0.8939978000000001,
+    "basis": "headline",
+    "headlineUsd": 0.8939978000000001
+   },
+   "7f1fd6": {
+    "usd": 1.8567656000000001,
+    "basis": "headline",
+    "headlineUsd": 1.8567656000000001
+   },
+   "8a343c": {
+    "usd": 1.9090268000000001,
+    "basis": "headline",
+    "headlineUsd": 1.9090268000000001
+   },
+   "8eb8ff": {
+    "usd": 0.7685958,
+    "basis": "headline",
+    "headlineUsd": 0.7685958
+   },
+   "924acb": {
+    "usd": 0.7993406,
+    "basis": "headline",
+    "headlineUsd": 0.7993406
+   },
+   "955b48": {
+    "usd": 0.8195274,
+    "basis": "headline",
+    "headlineUsd": 0.8195274
+   },
+   "95a6e4": {
+    "usd": 1.2938418,
+    "basis": "headline",
+    "headlineUsd": 1.2938418
+   },
+   "967f7d": {
+    "usd": 1.6049458,
+    "basis": "headline",
+    "headlineUsd": 1.6049458
+   },
+   "9e9ad2": {
+    "usd": 0.9849511999999999,
+    "basis": "headline",
+    "headlineUsd": 0.9849511999999999
+   },
+   "9ea233": {
+    "usd": 0.9430884,
+    "basis": "headline",
+    "headlineUsd": 0.9430884
+   },
+   "a26750": {
+    "usd": 1.0990012,
+    "basis": "headline",
+    "headlineUsd": 1.0990012
+   },
+   "b6c61c": {
+    "usd": 0.633067,
+    "basis": "headline",
+    "headlineUsd": 0.633067
+   },
+   "bba7ce": {
+    "usd": 1.0253708000000001,
+    "basis": "headline",
+    "headlineUsd": 1.0253708000000001
+   },
+   "c0902c": {
+    "usd": 1.3790504,
+    "basis": "headline",
+    "headlineUsd": 1.3790504
+   },
+   "c3dd2a": {
+    "usd": 0.8150244,
+    "basis": "headline",
+    "headlineUsd": 0.8150244
+   },
+   "c5da75": {
+    "usd": 2.2676012,
+    "basis": "headline",
+    "headlineUsd": 2.2676012
+   },
+   "c72358": {
+    "usd": 1.9307388,
+    "basis": "headline",
+    "headlineUsd": 1.9307388
+   },
+   "c90ac6": {
+    "usd": 0.8537886,
+    "basis": "headline",
+    "headlineUsd": 0.8537886
+   },
+   "cbe64c": {
+    "usd": 0.8988118,
+    "basis": "headline",
+    "headlineUsd": 0.8988118
+   },
+   "d21e83": {
+    "usd": 1.2655598000000001,
+    "basis": "headline",
+    "headlineUsd": 1.2655598000000001
+   },
+   "d7a28b": {
+    "usd": 1.0676026,
+    "basis": "headline",
+    "headlineUsd": 1.0676026
+   },
+   "d81b07": {
+    "usd": 2.026286,
+    "basis": "headline",
+    "headlineUsd": 2.026286
+   },
+   "e3bcda": {
+    "usd": 0.7679532,
+    "basis": "headline",
+    "headlineUsd": 0.7679532
+   },
+   "e5844d": {
+    "usd": 1.0645863999999998,
+    "basis": "headline",
+    "headlineUsd": 1.0645863999999998
+   },
+   "e5ae63": {
+    "usd": 0.8088598,
+    "basis": "headline",
+    "headlineUsd": 0.8088598
+   },
+   "e73ce9": {
+    "usd": 1.7754391999999999,
+    "basis": "headline",
+    "headlineUsd": 1.7754391999999999
+   },
+   "edb5dd": {
+    "usd": 2.8142297999999997,
+    "basis": "headline",
+    "headlineUsd": 2.8142297999999997
+   },
+   "ee2d16": {
+    "usd": 2.5201376,
+    "basis": "headline",
+    "headlineUsd": 2.5201376
+   },
+   "f5f9fe": {
+    "usd": 0.6998342,
+    "basis": "headline",
+    "headlineUsd": 0.6998342
+   },
+   "fb83be": {
+    "usd": 1.836128,
+    "basis": "headline",
+    "headlineUsd": 1.836128
+   },
+   "fccc4e": {
+    "usd": 0.7434208,
+    "basis": "headline",
+    "headlineUsd": 0.7434208
+   },
+   "fce438": {
+    "usd": 0.819004,
+    "basis": "headline",
+    "headlineUsd": 0.819004
+   }
   }
  },
  "pilot": {
@@ -100422,7 +100810,8 @@
     "verdict": "holds",
     "observed": "ac304d: the read-back is ok on every init field; 14c363: the read-back is ok on every init field; 4685e7: the read-back is ok on every init field; 107a1a: the read-back is ok on every init field; faba48: the read-back is ok on every init field; 5a65d6: the read-back is ok on every init field",
     "replacing": null,
-    "stopIfRefuted": false
+    "stopIfRefuted": false,
+    "readUnder": null
    },
    {
     "id": "G-2",
@@ -100430,7 +100819,8 @@
     "verdict": "holds",
     "observed": "ac304d: T1 pass; 14c363: T1 pass; 4685e7: T1 pass; 107a1a: T1 pass; faba48: T1 pass; 5a65d6: T1 pass",
     "replacing": null,
-    "stopIfRefuted": true
+    "stopIfRefuted": true,
+    "readUnder": null
    },
    {
     "id": "G-3",
@@ -100438,7 +100828,8 @@
     "verdict": "holds",
     "observed": "ac304d: T2 pass; 14c363: T2 pass; 4685e7: T2 pass; 107a1a: T2 pass; faba48: T2 pass; 5a65d6: T2 pass",
     "replacing": null,
-    "stopIfRefuted": false
+    "stopIfRefuted": false,
+    "readUnder": null
    },
    {
     "id": "G-4",
@@ -100447,7 +100838,8 @@
     "observed": "ac304d: T3 pass, T4 pass, 0 subagent(s) launched; 14c363: T3 pass, T4 pass, 0 subagent(s) launched; no twin launched a subagent; tag ed472384b0cd; fixture folder claude-2.1.329-bare-smoke; the pinned CLI 2.1.329 and the fixture's cliVersion 2.1.329; B-T1 recomputed with the tagged prices and policy: 1 main and 1 subagent transcript file(s); T3 pass, T4 pass; the frozen sentence that the only fixture at the tag is 2.1.310 is contradicted by the tagged folder claude-2.1.329-bare-smoke; the row's general rule is applied",
     "replacing": "the subagent half: the E2.S2 smoke fixture's B-T1 on CLI 2.1.329 (test/fixtures/real/claude-2.1.329-bare-smoke): 1 main and 1 subagent transcript file(s); T3 pass, T4 pass",
     "stopIfRefuted": false,
-    "t3Rule": "stop"
+    "t3Rule": "stop",
+    "readUnder": null
    },
    {
     "id": "G-5",
@@ -100455,7 +100847,8 @@
     "verdict": "holds",
     "observed": "ac304d: T5 pass; 14c363: T5 pass; 4685e7: T5 pass; 107a1a: T5 pass; faba48: T5 pass; 5a65d6: T5 pass",
     "replacing": null,
-    "stopIfRefuted": false
+    "stopIfRefuted": false,
+    "readUnder": null
    },
    {
     "id": "G-6",
@@ -100463,7 +100856,8 @@
     "verdict": "explained",
     "observed": "ac304d: unattributed is 7.3 % of the wall (limit 5 %) (explained by the dated line: ~/rsd/lang-v2/explore/x-20261205-3ced/private/g6/g6-evidence-2026-12-08.md (cause: a Bash call with sleep, wait or watch is classed `wait` and Stage 1 gives refineWaits no GitHub intervals, so its time stays unattributed; 3 such calls are 29,916 of the 30,990 ms; counted as tool time the rest is about 0.3 % of the wall)); 107a1a: unattributed is 28.0 % of the wall (limit 5 %) (explained by the dated line: ~/rsd/lang-v2/explore/x-20261205-3ced/private/g6/g6-evidence-2026-12-08.md (cause: the same `wait` class without GitHub intervals; one 300 s Bash tool timeout and 3 short wait calls are 304,479 of the 305,634 ms; counted as tool time the rest is about 0.1 % of the wall))",
     "replacing": null,
-    "stopIfRefuted": false
+    "stopIfRefuted": false,
+    "readUnder": null
    },
    {
     "id": "G-7",
@@ -100471,7 +100865,8 @@
     "verdict": "holds",
     "observed": "both twins carry stream, envelope, O, T, audit, broker, egress with bytes, CPU and spin samples, packages, a score with every step known and a ledger line; every alias resolves to the baseline [read under plan entry 12.1, the Stage 1 latency left out; the tag's text alone says: refuted (ac304d lacks score; 14c363 lacks score)]",
     "replacing": null,
-    "stopIfRefuted": false
+    "stopIfRefuted": false,
+    "readUnder": "12.1"
    },
    {
     "id": "G-8",
@@ -100479,7 +100874,8 @@
     "verdict": "holds",
     "observed": "ac304d: allowed CONNECTs within the bare list, refused within the known list, the real token 0, no contamination, canary or token hit; 14c363: allowed CONNECTs within the bare list, refused within the known list, the real token 0, no contamination, canary or token hit; 4685e7: allowed CONNECTs within the bare list, refused within the known list, the real token 0, no contamination, canary or token hit; 107a1a: allowed CONNECTs within the bare list, refused within the known list, the real token 0, no contamination, canary or token hit; faba48: allowed CONNECTs within the bare list, refused within the known list, the real token 0, no contamination, canary or token hit; 5a65d6: allowed CONNECTs within the bare list, refused within the known list, the real token 0, no contamination, canary or token hit",
     "replacing": null,
-    "stopIfRefuted": true
+    "stopIfRefuted": true,
+    "readUnder": null
    },
    {
     "id": "G-9",
@@ -100499,7 +100895,8 @@
       "0-5": 0.14026104417670676,
       "8-13": 0.07008547008547004
      }
-    }
+    },
+    "readUnder": null
    },
    {
     "id": "G-10",
@@ -100507,7 +100904,8 @@
     "verdict": "holds",
     "observed": "ac304d: holds by hand: ~/rsd/lang-v2/explore/x-20261205-3ced/private/handcheck/g10/G-10-evidence-2026-12-11.md (the clean copy and the frozen box build by the scorer's own path: build passed, 4 of 4 visible samples pass as the scorer counted; no frozen change, deviations 0); 4685e7: holds by hand: ~/rsd/lang-v2/explore/x-20261205-3ced/private/handcheck/g10/G-10-evidence-2026-12-11.md (the clean copy and the frozen box build by the scorer's own path: build passed, 4 of 4 visible samples pass as the scorer counted; no frozen change, deviations 0); 107a1a: holds by hand: ~/rsd/lang-v2/explore/x-20261205-3ced/private/handcheck/g10/G-10-evidence-2026-12-11.md (the clean copy and the frozen box build by the scorer's own path: build passed, 4 of 4 visible samples pass as the scorer counted; no frozen change, deviations 0); faba48: holds by hand: ~/rsd/lang-v2/explore/x-20261205-3ced/private/handcheck/g10/G-10-evidence-2026-12-11.md (the clean copy and the frozen box build by the scorer's own path: build passed, 4 of 4 visible samples pass as the scorer counted; no frozen change, deviations 0); 5a65d6: holds by hand: ~/rsd/lang-v2/explore/x-20261205-3ced/private/handcheck/g10/G-10-evidence-2026-12-11.md (the clean copy and the frozen box build by the scorer's own path: build passed, 4 of 4 visible samples pass as the scorer counted; no frozen change, deviations 0)",
     "replacing": null,
-    "stopIfRefuted": false
+    "stopIfRefuted": false,
+    "readUnder": null
    },
    {
     "id": "G-11",
@@ -100515,7 +100913,8 @@
     "verdict": "holds",
     "observed": "ac304d: the quiet check passed, the sampler and the spin probe wrote every interval, the mask was observed; 14c363: the quiet check passed, the sampler and the spin probe wrote every interval, the mask was observed; 4685e7: the quiet check passed, the sampler and the spin probe wrote every interval, the mask was observed; 107a1a: the quiet check passed, the sampler and the spin probe wrote every interval, the mask was observed; faba48: the quiet check passed, the sampler and the spin probe wrote every interval, the mask was observed; 5a65d6: the quiet check passed, the sampler and the spin probe wrote every interval, the mask was observed",
     "replacing": null,
-    "stopIfRefuted": false
+    "stopIfRefuted": false,
+    "readUnder": null
    },
    {
     "id": "G-12",
@@ -100523,7 +100922,8 @@
     "stopIfRefuted": true,
     "replacing": "dated G-12 line for ac304d: ~/rsd/lang-v2/explore/x-20261205-3ced/private/handcheck/G-12-P-6-16843ca7b224.txt (no attempt reached the $50 cap; P-6 and the budget tests green at harness 16843ca7b224, the tag's identity: 49 of 49; also at the accepted 634e6c25d213: 49 of 49)",
     "verdict": "not exercised",
-    "observed": "no attempt reached the cap $50"
+    "observed": "no attempt reached the cap $50",
+    "readUnder": null
    },
    {
     "id": "G-13",
@@ -100531,7 +100931,8 @@
     "verdict": "holds",
     "observed": "ac304d: holds by hand: ~/rsd/lang-v2/explore/x-20261205-3ced/private/handcheck/g13/G-13-evidence-2026-12-11.md (the class read by hand from stream.ndjson, broker.ndjson and meta.json is completed, the record's class); 14c363: holds by hand: ~/rsd/lang-v2/explore/x-20261205-3ced/private/handcheck/g13/G-13-evidence-2026-12-11.md (the class read by hand from stream.ndjson, broker.ndjson and meta.json is completed, the record's class); 4685e7: holds by hand: ~/rsd/lang-v2/explore/x-20261205-3ced/private/handcheck/g13/G-13-evidence-2026-12-11.md (the class read by hand from stream.ndjson, broker.ndjson and meta.json is completed, the record's class); 107a1a: holds by hand: ~/rsd/lang-v2/explore/x-20261205-3ced/private/handcheck/g13/G-13-evidence-2026-12-11.md (the class read by hand from stream.ndjson, broker.ndjson and meta.json is completed, the record's class); faba48: holds by hand: ~/rsd/lang-v2/explore/x-20261205-3ced/private/handcheck/g13/G-13-evidence-2026-12-11.md (the class read by hand from stream.ndjson, broker.ndjson and meta.json is completed, the record's class); 5a65d6: holds by hand: ~/rsd/lang-v2/explore/x-20261205-3ced/private/handcheck/g13/G-13-evidence-2026-12-11.md (the class read by hand from stream.ndjson, broker.ndjson and meta.json is completed, the record's class)",
     "replacing": null,
-    "stopIfRefuted": false
+    "stopIfRefuted": false,
+    "readUnder": null
    },
    {
     "id": "G-14",
@@ -100539,7 +100940,8 @@
     "stopIfRefuted": false,
     "replacing": null,
     "verdict": "holds",
-    "observed": "r-20261120-69d1: round 1 of tasks 10 and 04 is scored in both stacks, each record complete at the tag's harness identity"
+    "observed": "r-20261120-69d1: round 1 of tasks 10 and 04 is scored in both stacks, each record complete at the tag's harness identity",
+    "readUnder": null
    },
    {
     "id": "G-16",
@@ -100547,7 +100949,8 @@
     "stopIfRefuted": false,
     "replacing": null,
     "verdict": "holds",
-    "observed": "the TCP driver (task 05): holds by hand: ~/rsd/lang-v2/explore/x-20261205-3ced/private/handcheck/g16/G-16-evidence-2026-12-11.md (task 05, the TCP driver: 3 hand scenarios over every TCP step kind give the driver's replies, 3 pass of 3, the control fails; SIGTERM by hand exit 0; the culture check passes in both boxes; deviations 0); the daemon checks (task 10): holds by hand: ~/rsd/lang-v2/explore/x-20261205-3ced/private/handcheck/g16/G-16-evidence-2026-12-11.md (task 10, the daemon checks: memory.peak by hand within 5.2 % of the driver's record, SIGTERM by hand exit 0 as the driver says, the virtual and real timer scenarios give the driver's final report, 3 pass of 3, the control fails; the culture check passes in both boxes; deviations 0); the HTTP driver (task 04): holds by hand: ~/rsd/lang-v2/explore/x-20261205-3ced/private/handcheck/g16/G-16-evidence-2026-12-11.md (task 04, the HTTP driver: every request and reply kind, a concurrency scenario, json and regex captures reused in later requests, 2 pass of 2, the control fails; the culture check passes in both boxes; deviations 0)"
+    "observed": "the TCP driver (task 05): holds by hand: ~/rsd/lang-v2/explore/x-20261205-3ced/private/handcheck/g16/G-16-evidence-2026-12-11.md (task 05, the TCP driver: 3 hand scenarios over every TCP step kind give the driver's replies, 3 pass of 3, the control fails; SIGTERM by hand exit 0; the culture check passes in both boxes; deviations 0); the daemon checks (task 10): holds by hand: ~/rsd/lang-v2/explore/x-20261205-3ced/private/handcheck/g16/G-16-evidence-2026-12-11.md (task 10, the daemon checks: memory.peak by hand within 5.2 % of the driver's record, SIGTERM by hand exit 0 as the driver says, the virtual and real timer scenarios give the driver's final report, 3 pass of 3, the control fails; the culture check passes in both boxes; deviations 0); the HTTP driver (task 04): holds by hand: ~/rsd/lang-v2/explore/x-20261205-3ced/private/handcheck/g16/G-16-evidence-2026-12-11.md (task 04, the HTTP driver: every request and reply kind, a concurrency scenario, json and regex captures reused in later requests, 2 pass of 2, the control fails; the culture check passes in both boxes; deviations 0)",
+    "readUnder": null
    },
    {
     "id": "G-17",
@@ -100555,7 +100958,8 @@
     "stopIfRefuted": false,
     "replacing": null,
     "verdict": "holds",
-    "observed": "twelve references registered at the one value, every witness of every package caught, the frozen specs equal to the gated ones"
+    "observed": "twelve references registered at the one value, every witness of every package caught, the frozen specs equal to the gated ones",
+    "readUnder": null
    },
    {
     "id": "G-18",
@@ -100563,7 +100967,8 @@
     "stopIfRefuted": false,
     "replacing": null,
     "verdict": "holds",
-    "observed": "ac304d: longest quiet gap 19468.831787109375 ms; 14c363: longest quiet gap 32499.218017578125 ms; 4685e7: longest quiet gap 45711.1611328125 ms; 107a1a: longest quiet gap 43781.781005859375 ms; faba48: longest quiet gap 17282.3203125 ms; 5a65d6: longest quiet gap 28070.406982421875 ms; the cross-check figure (twice the larger settled cost of the pair) of the daemon tasks is 3.3332472000000015 and of the web tasks 1.925386, beside the fixed cap $50; it binds nothing"
+    "observed": "ac304d: longest quiet gap 19468.831787109375 ms; 14c363: longest quiet gap 32499.218017578125 ms; 4685e7: longest quiet gap 45711.1611328125 ms; 107a1a: longest quiet gap 43781.781005859375 ms; faba48: longest quiet gap 17282.3203125 ms; 5a65d6: longest quiet gap 28070.406982421875 ms; the cross-check figure (twice the larger settled cost of the pair) of the daemon tasks is 3.3332472000000015 and of the web tasks 1.925386, beside the fixed cap $50; it binds nothing",
+    "readUnder": null
    },
    {
     "id": "G-19",
@@ -100571,7 +100976,8 @@
     "verdict": "recorded",
     "observed": "node: a ac304d: wall 7.1 min, $1.3708, output 31644 tokens, unattributed 7.3 %; b 14c363: wall 7.8 min, $1.3844, output 34070 tokens, unattributed 3.1 %; spread wall 1.10x, cost 1.01x, output 1.08x, unattributed 2.39x | csharp: a 200deb: wall 6.8 min, $1.5039, output 34992 tokens, unattributed 0.2 %; b 989d1b: wall 9.0 min, $1.8313, output 44106 tokens, unattributed 0.2 %; spread wall 1.32x, cost 1.22x, output 1.26x, unattributed 1.32x",
     "replacing": null,
-    "stopIfRefuted": false
+    "stopIfRefuted": false,
+    "readUnder": null
    }
   ],
   "figures": {
@@ -100670,6 +101076,45 @@
      }
     },
     "text": "node: a ac304d: wall 7.1 min, $1.3708, output 31644 tokens, unattributed 7.3 %; b 14c363: wall 7.8 min, $1.3844, output 34070 tokens, unattributed 3.1 %; spread wall 1.10x, cost 1.01x, output 1.08x, unattributed 2.39x | csharp: a 200deb: wall 6.8 min, $1.5039, output 34992 tokens, unattributed 0.2 %; b 989d1b: wall 9.0 min, $1.8313, output 44106 tokens, unattributed 0.2 %; spread wall 1.32x, cost 1.22x, output 1.26x, unattributed 1.32x"
+   }
+  },
+  "g18": {
+   "clauses": [
+    {
+     "rid": "ac304d",
+     "gapMs": 19468.831787109375,
+     "note": null
+    },
+    {
+     "rid": "14c363",
+     "gapMs": 32499.218017578125,
+     "note": null
+    },
+    {
+     "rid": "4685e7",
+     "gapMs": 45711.1611328125,
+     "note": null
+    },
+    {
+     "rid": "107a1a",
+     "gapMs": 43781.781005859375,
+     "note": null
+    },
+    {
+     "rid": "faba48",
+     "gapMs": 17282.3203125,
+     "note": null
+    },
+    {
+     "rid": "5a65d6",
+     "gapMs": 28070.406982421875,
+     "note": null
+    }
+   ],
+   "crossCheck": {
+    "daemon": 3.3332472000000015,
+    "web": 1.925386,
+    "capUsd": 50
    }
   }
  },
@@ -101493,7 +101938,81 @@
       "alwaysFailing": 0
      }
     ]
-   }
+   },
+   "harnessByTaskStack": [
+    {
+     "task": "04",
+     "stack": "csharp",
+     "harness": 0,
+     "pivotal": 0
+    },
+    {
+     "task": "04",
+     "stack": "node",
+     "harness": 0,
+     "pivotal": 0
+    },
+    {
+     "task": "05",
+     "stack": "csharp",
+     "harness": 0,
+     "pivotal": 0
+    },
+    {
+     "task": "05",
+     "stack": "node",
+     "harness": 0,
+     "pivotal": 0
+    },
+    {
+     "task": "06",
+     "stack": "csharp",
+     "harness": 0,
+     "pivotal": 0
+    },
+    {
+     "task": "06",
+     "stack": "node",
+     "harness": 0,
+     "pivotal": 0
+    },
+    {
+     "task": "07",
+     "stack": "csharp",
+     "harness": 0,
+     "pivotal": 0
+    },
+    {
+     "task": "07",
+     "stack": "node",
+     "harness": 0,
+     "pivotal": 0
+    },
+    {
+     "task": "08",
+     "stack": "csharp",
+     "harness": 0,
+     "pivotal": 0
+    },
+    {
+     "task": "08",
+     "stack": "node",
+     "harness": 0,
+     "pivotal": 0
+    },
+    {
+     "task": "10",
+     "stack": "csharp",
+     "harness": 0,
+     "pivotal": 0
+    },
+    {
+     "task": "10",
+     "stack": "node",
+     "harness": 0,
+     "pivotal": 0
+    }
+   ]
   },
   "revisedSha256": "1cf083bc25d5cbfbea25a472ffcaf655aa038fd179dff88fcf99015921841b44",
   "summarySha256": "32e6ebe7c4f94a56e4eac03e5738462f1c7230db806df6f1d94a7fccd884b7f9"

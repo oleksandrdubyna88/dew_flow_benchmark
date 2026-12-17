@@ -79,27 +79,30 @@ The limit of the claim stands beside every ratio below. It is the sentence of th
 | tool file research/lang-v2/tools/boundary.mjs | 48308120084978c2b45d44b72a2a03394c0f7b4d |
 | tool file research/lang-v2/tools/cell-figures.mjs | ed21e4c39075267a331b37e810e8f032db257bb3 |
 | tool file research/lang-v2/tools/explore-caps.mjs | d487ca69ccc68e42a92e9dca8762f9aaec489ca2 |
-| tool file research/lang-v2/tools/extract-adjudication.mjs | f7f5149e495f92841452d03365fe3c46edfec745 |
-| tool file research/lang-v2/tools/extract-assemble.mjs | 289d08a432ef56a5fe8b48cf86eafc454bb1aa3b |
+| tool file research/lang-v2/tools/extract-adjudication.mjs | 2656c984a65570ef9c8c51d230d15b04829eb050 |
+| tool file research/lang-v2/tools/extract-assemble.mjs | 6917d20eebfc9bd3bc478950be0afafd5f612c32 |
 | tool file research/lang-v2/tools/extract-clean.mjs | 00c44f4b34bd3f4f262179f8a73288fc4c52e21b |
+| tool file research/lang-v2/tools/extract-cost.mjs | 67dbde256bc17306bd77015d08e655bf7ab8368b |
 | tool file research/lang-v2/tools/extract-culture.mjs | 3021c2c33960f99b7c5c7eb4877cca74075f423a |
 | tool file research/lang-v2/tools/extract-facts.mjs | ca08894bdf10d6d7f59c05feab1d95a89478f8cc |
 | tool file research/lang-v2/tools/extract-figures.mjs | 5bfafe32147a8e075e55605fb3443d9cdf6af806 |
+| tool file research/lang-v2/tools/extract-g18.mjs | e7605eac28ad5390a9c0efada30bb63475bc1b9e |
 | tool file research/lang-v2/tools/extract-g19.mjs | c68b0b5eb86563b59174f291a94ee3a47a3bcf7f |
+| tool file research/lang-v2/tools/extract-harness.mjs | 4aeded35803f83bc27776fbc66b59f92d8ea5472 |
 | tool file research/lang-v2/tools/extract-memory.mjs | 322a0e25a8d2487bca5a312a0c651150cbc9a38c |
 | tool file research/lang-v2/tools/extract-metrics.mjs | e5755130d7e7be506e3fe03fe86391dce5d921f4 |
 | tool file research/lang-v2/tools/extract-out.mjs | 2c6e6f54349ff0fddb797dc380a46cf8f26bfa50 |
 | tool file research/lang-v2/tools/extract-passes.mjs | 853ff576d7d4b3b32871e2437fbd0cc73d41f3c6 |
-| tool file research/lang-v2/tools/extract-pilot.mjs | 163dc01804ff540015cdb601a485c96e9a556796 |
+| tool file research/lang-v2/tools/extract-pilot.mjs | d0aac0eed41ef5055ace22afde0793e4bb2e2db4 |
 | tool file research/lang-v2/tools/extract-quotes.mjs | 00be12a5795360751429b74aba225a5f7b0a21ae |
 | tool file research/lang-v2/tools/extract-registered.mjs | e8ef4531f0f94a665cb109fa38506292ba0119f2 |
 | tool file research/lang-v2/tools/extract-replay.mjs | 804ad97e6dfa21b9ad20ef2977a20dc95b37a0d3 |
 | tool file research/lang-v2/tools/extract-schema.mjs | 52a11a9129d1b4b6c8ac40a700b0d4e3600f9347 |
 | tool file research/lang-v2/tools/extract-series.mjs | 51978fc65dabb49dbf91d386377abaf9787630fa |
 | tool file research/lang-v2/tools/extract-sessions.mjs | 03dde5e1ec3249add5347e81c16a6cb922f271ef |
-| tool file research/lang-v2/tools/extract-spend.mjs | bd056061959c9a5fc13bc3d56ac0d2709626ea44 |
+| tool file research/lang-v2/tools/extract-spend.mjs | 00cbd413f542ee03e959d2dec57a77f1fd8b3633 |
 | tool file research/lang-v2/tools/extract.mjs | 169c5a59d66ca3b804ed731429252b53c805c7fe |
-| tool file research/lang-v2/tools/harness-imports.mjs | ff425713e5ebb442dce8eac76a1cd38f4fda9566 |
+| tool file research/lang-v2/tools/harness-imports.mjs | cd171929e10c6c0b29f024a0050e9d519628f75e |
 | tool file research/lang-v2/tools/in-force.mjs | 017d25ab753f88dd6cfaedf13db736e680521f2b |
 | tool file research/lang-v2/tools/reads.mjs | 32f7a5cb140aeb46dd2c3dce336906001df8d4b1 |
 | tool file research/lang-v2/tools/record-constants.mjs | 7396997d6f6c68c7472a16e48a2f6bf03b9482d5 |
@@ -114,9 +117,9 @@ The limit of the claim stands beside every ratio below. It is the sentence of th
 
 ## 3. The pilot and the dated lines
 
-The pilot's table is the immutable copy that the GO line names.
+The pilot's table is the immutable copy that the GO line names. When the verdict of a row rests on a dated plan entry, a later reading than the registered text's, the GO line lists the row with its entry, and the row's own words say what the registered text alone says.
 
-The GO table is the immutable copy named `verdicts:ece1b4a7733d` (computed 2026-12-11T12:29:52.512Z, verdict GO).
+The GO table is the immutable copy named `verdicts:ece1b4a7733d` (computed 2026-12-11T12:29:52.512Z, verdict GO; rows read under a dated entry: G-7 (12.1)).
 
 | Rule | Title | Verdict | Observed |
 |---|---|---|---|
@@ -136,7 +139,7 @@ The GO table is the immutable copy named `verdicts:ece1b4a7733d` (computed 2026-
 | G-14 | the free rehearsal series of step T, for both stacks | holds | r-20261120-69d1: round 1 of tasks 10 and 04 is scored in both stacks, each record complete at the tag's harness identity |
 | G-16 | the three drivers by hand: the TCP driver, the daemon checks, the HTTP driver | holds | the TCP driver (task 05): holds by hand: ~/rsd/lang-v2/explore/x-20261205-3ced/private/handcheck/g16/G-16-evidence-2026-12-11.md (task 05, the TCP driver: 3 hand scenarios over every TCP step kind give the driver's replies, 3 pass of 3, the control fails; SIGTERM by hand exit 0; the culture check passes in both boxes; deviations 0); the daemon checks (task 10): holds by hand: ~/rsd/lang-v2/explore/x-20261205-3ced/private/handcheck/g16/G-16-evidence-2026-12-11.md (task 10, the daemon checks: memory.peak by hand within 5.2 % of the driver's record, SIGTERM by hand exit 0 as the driver says, the virtual and real timer scenarios give the driver's final report, 3 pass of 3, the control fails; the culture check passes in both boxes; deviations 0); the HTTP driver (task 04): holds by hand: ~/rsd/lang-v2/explore/x-20261205-3ced/private/handcheck/g16/G-16-evidence-2026-12-11.md (task 04, the HTTP driver: every request and reply kind, a concurrency scenario, json and regex captures reused in later requests, 2 pass of 2, the control fails; the culture check passes in both boxes; deviations 0) |
 | G-17 | the twelve references, every witness caught, the frozen specs | holds | twelve references registered at the one value, every witness of every package caught, the frozen specs equal to the gated ones |
-| G-18 | the cross-check figure beside the cap, the stall above every quiet gap, the cap kills | holds | ac304d: longest quiet gap 19468.831787109375 ms; 14c363: longest quiet gap 32499.218017578125 ms; 4685e7: longest quiet gap 45711.1611328125 ms; 107a1a: longest quiet gap 43781.781005859375 ms; faba48: longest quiet gap 17282.3203125 ms; 5a65d6: longest quiet gap 28070.406982421875 ms; the cross-check figure (twice the larger settled cost of the pair) of the daemon tasks is 3.3332472000000015 and of the web tasks 1.925386, beside the fixed cap $50; it binds nothing |
+| G-18 | the cross-check figure beside the cap, the stall above every quiet gap, the cap kills | holds | ac304d: longest quiet gap 19469 ms; 14c363: longest quiet gap 32499 ms; 4685e7: longest quiet gap 45711 ms; 107a1a: longest quiet gap 43782 ms; faba48: longest quiet gap 17282 ms; 5a65d6: longest quiet gap 28070 ms; the cross-check figure (twice the larger settled cost of the pair) of the daemon tasks is $3.33 and of the web tasks $1.93, beside the fixed cap $50; it binds nothing |
 | G-19 | the recorded A/A of the other stack: each stack's twin spread (entry 12.2; recorded, never gating) | recorded | node: a ac304d: wall 7.1 min, $1.3708, output 31644 tokens, unattributed 7.3 %; b 14c363: wall 7.8 min, $1.3844, output 34070 tokens, unattributed 3.1 %; spread wall 1.10x, cost 1.01x, output 1.08x, unattributed 2.39x \| csharp: a 200deb: wall 6.8 min, $1.5039, output 34992 tokens, unattributed 0.2 %; b 989d1b: wall 9.0 min, $1.8313, output 44106 tokens, unattributed 0.2 %; spread wall 1.32x, cost 1.22x, output 1.26x, unattributed 1.32x |
 
 Twin spread, a reference (n = 1, never a threshold): G-9, cost ratio 1.01, wall ratio 1.10, model_api ratio 1.03, active − model_api ratio 1.53; G-9 held-out difference 0 percent, 0 defects (ac304d against 14c363). Second twin spread, a reference (n = 1, never a threshold; G-9 is the registered one): G-19 cost spread of the A/A twins, C# 1.22x, TS 1.01x; G-19 wall spread of the A/A twins, C# 1.32x, TS 1.10x.
@@ -147,9 +150,9 @@ The amendments file hashes to 03d96d54f548e9a3e95b92c08927efeb6baa69e50315a14919
 
 | Date | Kind | Scope or subject | Words |
 |---|---|---|---|
-| 2026-12-03 | owner-go | "pilot" | «разрешаю запускать любые платные тесты, все что нужно что б закончить и получить результаты» (in English: "I allow running any paid tests, everything needed to finish and get the results"), the owner, in the team lead's session |
-| 2026-12-06 | owner-go | "aa-csharp" | «C# A/A», and of the two ways offered the owner chose "Recorded, not gating" (the owner, 2026-12-06, in the team lead's session; plan entry 12.2: two C# sessions of the A/A's task after the pilot pairs, G-19 recorded and never gating) |
-| 2026-12-14 | owner-go | {"from":1,"to":5} | the owner chose "All 5 rounds (Recommended)" when asked, with the GO table (aaf46041, verdicts:ece1b4a7733d), the pilot's spend ($11.04 for 8 sessions), the round-1 dry run and the bound (60 data sessions and one re-run of each void, at most $50 each); every slot launches only on a quiet machine (no --accept-noisy), the consultants' advice of 2026-12-14 (consult 25586b18) |
+| 2026-12-03 | owner-go | pilot | «разрешаю запускать любые платные тесты, все что нужно что б закончить и получить результаты» (in English: "I allow running any paid tests, everything needed to finish and get the results"), the owner, in the team lead's session |
+| 2026-12-06 | owner-go | recorded A/A, C# | «C# A/A», and of the two ways offered the owner chose "Recorded, not gating" (the owner, 2026-12-06, in the team lead's session; plan entry 12.2: two C# sessions of the A/A's task after the pilot pairs, G-19 recorded and never gating) |
+| 2026-12-14 | owner-go | rounds 1 to 5 | the owner chose "All 5 rounds (Recommended)" when asked, with the GO table (aaf46041, verdicts:ece1b4a7733d), the pilot's spend ($11.04 for 8 sessions), the round-1 dry run and the bound (60 data sessions and one re-run of each void, at most $50 each); every slot launches only on a quiet machine (no --accept-noisy), the consultants' advice of 2026-12-14 (consult 25586b18) |
 | 2026-12-11 | caps | wall 4500000 ms, stall 2700000 ms | G-18: keeps the wall and the stall in force for both stacks; the pilot's longest quiet gap is 45,711 ms (4685e7) and its longest wall 1,090,283 ms (107a1a), both far below them, so the stall stays above every quiet gap |
 | 2026-12-11 | pilot GO | verdicts:ece1b4a7733d | team lead (Claude) |
 | 2026-12-11 | G-6 explained | ac304d | team lead (Opus 5.5), by hand |
@@ -258,8 +261,8 @@ Each line beside its observation, over all pairs and without the flagged pairs:
 | 3 | **Cost per correct solution, the web tasks (04, 06, 08).** Mixed: no stack is cheaper on all three. C# higher on 04 and 06, cheaper on 08, as the quick run's medians were. | revised | CPC ratios C#/TS 04 0.99, 06 0.94, 08 0.98; C# cheaper in 3 of 3 defined | contradicted |
 | 4 | **Overall.** The median of the six per-task C# over TypeScript CPC ratios is below 1, and C# is higher in 2 of 6 tasks. The direction rests on the daemon tasks; the size is not predicted, and the claim's limit holds (a 20 % difference is not distinguished). | primary | median of the ratios 0.96 over 6 of 6 tasks; C# higher in 0 of 6 | contradicted |
 | 4 | **Overall.** The median of the six per-task C# over TypeScript CPC ratios is below 1, and C# is higher in 2 of 6 tasks. The direction rests on the daemon tasks; the size is not predicted, and the claim's limit holds (a 20 % difference is not distinguished). | revised | median of the ratios 0.96 over 6 of 6 tasks; C# higher in 0 of 6 | contradicted |
-| 5 | **Time.** The wall follows the cost, read on the per-task median wall of each stack's data attempts (the contract's reading of the secondary measures): C# shorter on each of the three daemon tasks (05, 07, 10); on the web tasks (04, 06, 08) mixed, meaning at least one web task where C# is shorter and at least one where it is longer. The line is contradicted if C# is not shorter on any one daemon task, or if one stack is shorter on all three web tasks. | primary | median wall ratios C#/TS, daemon 05 0.79, 07 0.19, 10 0.77; web 04 0.97, 06 1.08, 08 0.84 | not contradicted |
-| 5 | **Time.** The wall follows the cost, read on the per-task median wall of each stack's data attempts (the contract's reading of the secondary measures): C# shorter on each of the three daemon tasks (05, 07, 10); on the web tasks (04, 06, 08) mixed, meaning at least one web task where C# is shorter and at least one where it is longer. The line is contradicted if C# is not shorter on any one daemon task, or if one stack is shorter on all three web tasks. | revised | median wall ratios C#/TS, daemon 05 0.79, 07 0.19, 10 0.77; web 04 0.97, 06 1.08, 08 0.84 | not contradicted |
+| 5 | **Time.** The wall follows the cost, read on the per-task median wall of each stack's data attempts (the contract's reading of the secondary measures): C# shorter on each of the three daemon tasks (05, 07, 10); on the web tasks (04, 06, 08) mixed, meaning at least one web task where C# is shorter and at least one where it is longer. The line is contradicted if C# is not shorter on any one daemon task, or if one stack is shorter on all three web tasks. | primary | median wall ratios C#/TS, daemon 05 0.79 (missing C# 0, TS 0), 07 0.19 (missing C# 0, TS 0), 10 0.77 (missing C# 0, TS 0); web 04 0.97 (missing C# 0, TS 0), 06 1.08 (missing C# 0, TS 0), 08 0.84 (missing C# 0, TS 0) | not contradicted |
+| 5 | **Time.** The wall follows the cost, read on the per-task median wall of each stack's data attempts (the contract's reading of the secondary measures): C# shorter on each of the three daemon tasks (05, 07, 10); on the web tasks (04, 06, 08) mixed, meaning at least one web task where C# is shorter and at least one where it is longer. The line is contradicted if C# is not shorter on any one daemon task, or if one stack is shorter on all three web tasks. | revised | median wall ratios C#/TS, daemon 05 0.79 (missing C# 0, TS 0), 07 0.19 (missing C# 0, TS 0), 10 0.77 (missing C# 0, TS 0); web 04 0.97 (missing C# 0, TS 0), 06 1.08 (missing C# 0, TS 0), 08 0.84 (missing C# 0, TS 0) | not contradicted |
 
 *Without the flagged pairs (slots 7, 13, 14, 21)*
 
@@ -273,20 +276,20 @@ Each line beside its observation, over all pairs and without the flagged pairs:
 | 3 | **Cost per correct solution, the web tasks (04, 06, 08).** Mixed: no stack is cheaper on all three. C# higher on 04 and 06, cheaper on 08, as the quick run's medians were. | revised | CPC ratios C#/TS 04 0.99, 06 1.19, 08 0.98; C# cheaper in 2 of 3 defined | contradicted |
 | 4 | **Overall.** The median of the six per-task C# over TypeScript CPC ratios is below 1, and C# is higher in 2 of 6 tasks. The direction rests on the daemon tasks; the size is not predicted, and the claim's limit holds (a 20 % difference is not distinguished). | primary | median of the ratios 0.99 over 6 of 6 tasks; C# higher in 2 of 6 | not contradicted |
 | 4 | **Overall.** The median of the six per-task C# over TypeScript CPC ratios is below 1, and C# is higher in 2 of 6 tasks. The direction rests on the daemon tasks; the size is not predicted, and the claim's limit holds (a 20 % difference is not distinguished). | revised | median of the ratios 0.99 over 6 of 6 tasks; C# higher in 2 of 6 | not contradicted |
-| 5 | **Time.** The wall follows the cost, read on the per-task median wall of each stack's data attempts (the contract's reading of the secondary measures): C# shorter on each of the three daemon tasks (05, 07, 10); on the web tasks (04, 06, 08) mixed, meaning at least one web task where C# is shorter and at least one where it is longer. The line is contradicted if C# is not shorter on any one daemon task, or if one stack is shorter on all three web tasks. | primary | median wall ratios C#/TS, daemon 05 1.00 (C# longer), 07 0.19, 10 0.78; web 04 0.97, 06 0.99, 08 0.84 | contradicted |
-| 5 | **Time.** The wall follows the cost, read on the per-task median wall of each stack's data attempts (the contract's reading of the secondary measures): C# shorter on each of the three daemon tasks (05, 07, 10); on the web tasks (04, 06, 08) mixed, meaning at least one web task where C# is shorter and at least one where it is longer. The line is contradicted if C# is not shorter on any one daemon task, or if one stack is shorter on all three web tasks. | revised | median wall ratios C#/TS, daemon 05 1.00 (C# longer), 07 0.19, 10 0.78; web 04 0.97, 06 0.99, 08 0.84 | contradicted |
+| 5 | **Time.** The wall follows the cost, read on the per-task median wall of each stack's data attempts (the contract's reading of the secondary measures): C# shorter on each of the three daemon tasks (05, 07, 10); on the web tasks (04, 06, 08) mixed, meaning at least one web task where C# is shorter and at least one where it is longer. The line is contradicted if C# is not shorter on any one daemon task, or if one stack is shorter on all three web tasks. | primary | median wall ratios C#/TS, daemon 05 1.00 (C# longer; missing C# 0, TS 0), 07 0.19 (missing C# 0, TS 0), 10 0.78 (missing C# 0, TS 0); web 04 0.97 (missing C# 0, TS 0), 06 0.99 (missing C# 0, TS 0), 08 0.84 (missing C# 0, TS 0) | contradicted |
+| 5 | **Time.** The wall follows the cost, read on the per-task median wall of each stack's data attempts (the contract's reading of the secondary measures): C# shorter on each of the three daemon tasks (05, 07, 10); on the web tasks (04, 06, 08) mixed, meaning at least one web task where C# is shorter and at least one where it is longer. The line is contradicted if C# is not shorter on any one daemon task, or if one stack is shorter on all three web tasks. | revised | median wall ratios C#/TS, daemon 05 1.00 (C# longer; missing C# 0, TS 0), 07 0.19 (missing C# 0, TS 0), 10 0.78 (missing C# 0, TS 0); web 04 0.97 (missing C# 0, TS 0), 06 0.99 (missing C# 0, TS 0), 08 0.84 (missing C# 0, TS 0) | contradicted |
 
 ## 5. The figures per task
 
-The limit of the claim, the sentence of threat T3, stands here beside the ratios:
+The limit of the claim, the sentence of threat T3, stands beside the ratios of every measure below, as the twin spread does.
 
-> Five pairs per task separate per-task cost medians only at about 1.5 times; over 30 pairs the pooled direction is read; a 20 % difference is not distinguished.
-
-Cost per correct solution is the summed cost of all data attempts of a stack over its accepted attempts. The success rate is the accepted attempts over the data attempts. Wall, model_api, active − model_api and each token measure are the median of the measure over the stack's data attempts of the task; the tokens are taken for each model and kind as the record holds them, each one a measure of its own, and no sum over models or kinds is a measure. An attempt whose value of a measure is not known is left out of it and counted: the count is printed beside the value as missing, and an unknown is never read as a zero. A void attempt enters only CPC_all. Both readings stand side by side: the primary reading takes `accepted` from the ten passes, the revised reading from the adjudication. For CPC and CPC_all, a task where one stack has no correct solution reads as undefined, with the attempts and the spend, and never as a bound. For every other measure the ratio is undefined when either stack has no known value of it, or when the TS value is zero. Every table is shown twice: over all the pairs and without the pairs that hold an unpaired session or a session that ran under foreign load.
+Cost per correct solution is the summed cost of all data attempts of a stack over its accepted attempts. The success rate is the accepted attempts over the data attempts. Wall, model_api, active − model_api and each token measure are the median of the measure over the stack's data attempts of the task; the tokens are taken for each model and kind as the record holds them, each one a measure of its own, and no sum over models or kinds is a measure. An attempt whose value of a measure is not known is left out of it and counted: the count is printed beside every value of wall, model_api, active − model_api and each token measure as missing, a count of none included, and the wall ratios of the prediction carry the count of each stack; an unknown is never read as a zero. The cost per correct solution and the success rate have no unknown under the registered rules, because a cost and a verdict are known for every scored attempt, so they print a count only if one is not. A void attempt enters only CPC_all. Both readings stand side by side: the primary reading takes `accepted` from the ten passes, the revised reading from the adjudication. For CPC and CPC_all, a task where one stack has no correct solution reads as undefined, with the attempts and the spend, and never as a bound. For every other measure the ratio is undefined when either stack has no known value of it, or when the TS value is zero. Every table is shown twice: over all the pairs and without the pairs that hold an unpaired session or a session that ran under foreign load. A ratio that prints as one and is not exactly one carries the words of its direction beside it in every ratio table, as higher or cheaper for the costs, longer or shorter for the times, more or fewer for the tokens, from the unrounded values of the two stacks; a ratio of exactly one carries none.
 
 **CPC** (the cost of the data attempts per accepted attempt; the voids are not in it; the ratio is C# over TS)
 
 Twin spread, a reference (n = 1, never a threshold): G-9 cost ratio 1.01 (ac304d against 14c363). Second twin spread, a reference (n = 1, never a threshold; G-9 is the registered one): G-19 cost spread of the A/A twins, C# 1.22x, TS 1.01x.
+
+> Five pairs per task separate per-task cost medians only at about 1.5 times; over 30 pairs the pooled direction is read; a 20 % difference is not distinguished.
 
 *All pairs*
 
@@ -314,6 +317,10 @@ Twin spread, a reference (n = 1, never a threshold): G-9 cost ratio 1.01 (ac304d
 
 Twin spread, a reference (n = 1, never a threshold): G-9 cost ratio 1.01 (ac304d against 14c363). Second twin spread, a reference (n = 1, never a threshold; G-9 is the registered one): G-19 cost spread of the A/A twins, C# 1.22x, TS 1.01x.
 
+> Five pairs per task separate per-task cost medians only at about 1.5 times; over 30 pairs the pooled direction is read; a 20 % difference is not distinguished.
+
+CPC_all adds the cost of each void as the figure of the record that the cost per correct solution takes (the headline recompute when it is known and the session was not killed, else the stop-rule figure), and the spend lines add the charge the ledger holds for each session; for the voids they are: 955b48 ledger charge $1.0704, headline recompute $0.8195, difference $0.2509, CPC_all adds $0.8195 (the headline recompute); e5ae63 ledger charge $0.9772, headline recompute $0.8089, difference $0.1684, CPC_all adds $0.8089 (the headline recompute).
+
 *All pairs*
 
 | Task | Kind | C# (primary) | TS (primary) | C#/TS (primary) | C# (revised) | TS (revised) | C#/TS (revised) |
@@ -339,6 +346,8 @@ Twin spread, a reference (n = 1, never a threshold): G-9 cost ratio 1.01 (ac304d
 **success rate** (accepted attempts over data attempts; the ratio is C# over TS)
 
 Twin spread, a reference (n = 1, never a threshold): G-9 held-out difference 0 percent, 0 defects (ac304d against 14c363).
+
+> Five pairs per task separate per-task cost medians only at about 1.5 times; over 30 pairs the pooled direction is read; a 20 % difference is not distinguished.
 
 *All pairs*
 
@@ -366,183 +375,197 @@ Twin spread, a reference (n = 1, never a threshold): G-9 held-out difference 0 p
 
 Twin spread, a reference (n = 1, never a threshold): G-9 wall ratio 1.10 (ac304d against 14c363). Second twin spread, a reference (n = 1, never a threshold; G-9 is the registered one): G-19 wall spread of the A/A twins, C# 1.32x, TS 1.10x.
 
+> Five pairs per task separate per-task cost medians only at about 1.5 times; over 30 pairs the pooled direction is read; a 20 % difference is not distinguished.
+
 *All pairs*
 
 | Task | Kind | C# (primary) | TS (primary) | C#/TS (primary) | C# (revised) | TS (revised) | C#/TS (revised) |
 |---|---|---|---|---|---|---|---|
-| 04 | web | 182.9 | 188.6 | 0.97 | 182.9 | 188.6 | 0.97 |
-| 05 | daemon | 860.9 | 1088.3 | 0.79 | 860.9 | 1088.3 | 0.79 |
-| 06 | web | 248.7 | 231.1 | 1.08 | 248.7 | 231.1 | 1.08 |
-| 07 | daemon | 214.7 | 1114.2 | 0.19 | 214.7 | 1114.2 | 0.19 |
-| 08 | web | 145.5 | 173.0 | 0.84 | 145.5 | 173.0 | 0.84 |
-| 10 | daemon | 581.0 | 754.7 | 0.77 | 581.0 | 754.7 | 0.77 |
+| 04 | web | 182.9 (missing 0) | 188.6 (missing 0) | 0.97 | 182.9 (missing 0) | 188.6 (missing 0) | 0.97 |
+| 05 | daemon | 860.9 (missing 0) | 1088.3 (missing 0) | 0.79 | 860.9 (missing 0) | 1088.3 (missing 0) | 0.79 |
+| 06 | web | 248.7 (missing 0) | 231.1 (missing 0) | 1.08 | 248.7 (missing 0) | 231.1 (missing 0) | 1.08 |
+| 07 | daemon | 214.7 (missing 0) | 1114.2 (missing 0) | 0.19 | 214.7 (missing 0) | 1114.2 (missing 0) | 0.19 |
+| 08 | web | 145.5 (missing 0) | 173.0 (missing 0) | 0.84 | 145.5 (missing 0) | 173.0 (missing 0) | 0.84 |
+| 10 | daemon | 581.0 (missing 0) | 754.7 (missing 0) | 0.77 | 581.0 (missing 0) | 754.7 (missing 0) | 0.77 |
 
 *Without the flagged pairs (slots 7, 13, 14, 21)*
 
 | Task | Kind | C# (primary) | TS (primary) | C#/TS (primary) | C# (revised) | TS (revised) | C#/TS (revised) |
 |---|---|---|---|---|---|---|---|
-| 04 | web | 182.9 | 188.6 | 0.97 | 182.9 | 188.6 | 0.97 |
-| 05 | daemon | 419.7 | 419.3 | 1.00 | 419.7 | 419.3 | 1.00 |
-| 06 | web | 245.4 | 247.0 | 0.99 | 245.4 | 247.0 | 0.99 |
-| 07 | daemon | 214.7 | 1114.2 | 0.19 | 214.7 | 1114.2 | 0.19 |
-| 08 | web | 145.5 | 173.0 | 0.84 | 145.5 | 173.0 | 0.84 |
-| 10 | daemon | 568.0 | 724.4 | 0.78 | 568.0 | 724.4 | 0.78 |
+| 04 | web | 182.9 (missing 0) | 188.6 (missing 0) | 0.97 | 182.9 (missing 0) | 188.6 (missing 0) | 0.97 |
+| 05 | daemon | 419.7 (missing 0) | 419.3 (missing 0) | 1.00 (C# longer) | 419.7 (missing 0) | 419.3 (missing 0) | 1.00 (C# longer) |
+| 06 | web | 245.4 (missing 0) | 247.0 (missing 0) | 0.99 | 245.4 (missing 0) | 247.0 (missing 0) | 0.99 |
+| 07 | daemon | 214.7 (missing 0) | 1114.2 (missing 0) | 0.19 | 214.7 (missing 0) | 1114.2 (missing 0) | 0.19 |
+| 08 | web | 145.5 (missing 0) | 173.0 (missing 0) | 0.84 | 145.5 (missing 0) | 173.0 (missing 0) | 0.84 |
+| 10 | daemon | 568.0 (missing 0) | 724.4 (missing 0) | 0.78 | 568.0 (missing 0) | 724.4 (missing 0) | 0.78 |
 
 **model_api** (the median over the data attempts of the model API time, in seconds; the ratio is C# over TS)
 
 Twin spread, a reference (n = 1, never a threshold): G-9 model_api ratio 1.03 (ac304d against 14c363).
 
+> Five pairs per task separate per-task cost medians only at about 1.5 times; over 30 pairs the pooled direction is read; a 20 % difference is not distinguished.
+
 *All pairs*
 
 | Task | Kind | C# (primary) | TS (primary) | C#/TS (primary) | C# (revised) | TS (revised) | C#/TS (revised) |
 |---|---|---|---|---|---|---|---|
-| 04 | web | 163.0 | 154.4 | 1.06 | 163.0 | 154.4 | 1.06 |
-| 05 | daemon | 298.7 | 389.4 | 0.77 | 298.7 | 389.4 | 0.77 |
-| 06 | web | 232.7 | 189.7 | 1.23 | 232.7 | 189.7 | 1.23 |
-| 07 | daemon | 163.5 | 345.0 | 0.47 | 163.5 | 345.0 | 0.47 |
-| 08 | web | 126.7 | 127.3 | 1.00 | 126.7 | 127.3 | 1.00 |
-| 10 | daemon | 342.0 | 399.2 | 0.86 | 342.0 | 399.2 | 0.86 |
+| 04 | web | 163.0 (missing 0) | 154.4 (missing 0) | 1.06 | 163.0 (missing 0) | 154.4 (missing 0) | 1.06 |
+| 05 | daemon | 298.7 (missing 0) | 389.4 (missing 0) | 0.77 | 298.7 (missing 0) | 389.4 (missing 0) | 0.77 |
+| 06 | web | 232.7 (missing 0) | 189.7 (missing 0) | 1.23 | 232.7 (missing 0) | 189.7 (missing 0) | 1.23 |
+| 07 | daemon | 163.5 (missing 0) | 345.0 (missing 0) | 0.47 | 163.5 (missing 0) | 345.0 (missing 0) | 0.47 |
+| 08 | web | 126.7 (missing 0) | 127.3 (missing 0) | 1.00 (C# shorter) | 126.7 (missing 0) | 127.3 (missing 0) | 1.00 (C# shorter) |
+| 10 | daemon | 342.0 (missing 0) | 399.2 (missing 0) | 0.86 | 342.0 (missing 0) | 399.2 (missing 0) | 0.86 |
 
 *Without the flagged pairs (slots 7, 13, 14, 21)*
 
 | Task | Kind | C# (primary) | TS (primary) | C#/TS (primary) | C# (revised) | TS (revised) | C#/TS (revised) |
 |---|---|---|---|---|---|---|---|
-| 04 | web | 163.0 | 154.4 | 1.06 | 163.0 | 154.4 | 1.06 |
-| 05 | daemon | 289.4 | 240.9 | 1.20 | 289.4 | 240.9 | 1.20 |
-| 06 | web | 229.6 | 199.4 | 1.15 | 229.6 | 199.4 | 1.15 |
-| 07 | daemon | 163.5 | 345.0 | 0.47 | 163.5 | 345.0 | 0.47 |
-| 08 | web | 126.7 | 127.3 | 1.00 | 126.7 | 127.3 | 1.00 |
-| 10 | daemon | 319.7 | 382.1 | 0.84 | 319.7 | 382.1 | 0.84 |
+| 04 | web | 163.0 (missing 0) | 154.4 (missing 0) | 1.06 | 163.0 (missing 0) | 154.4 (missing 0) | 1.06 |
+| 05 | daemon | 289.4 (missing 0) | 240.9 (missing 0) | 1.20 | 289.4 (missing 0) | 240.9 (missing 0) | 1.20 |
+| 06 | web | 229.6 (missing 0) | 199.4 (missing 0) | 1.15 | 229.6 (missing 0) | 199.4 (missing 0) | 1.15 |
+| 07 | daemon | 163.5 (missing 0) | 345.0 (missing 0) | 0.47 | 163.5 (missing 0) | 345.0 (missing 0) | 0.47 |
+| 08 | web | 126.7 (missing 0) | 127.3 (missing 0) | 1.00 (C# shorter) | 126.7 (missing 0) | 127.3 (missing 0) | 1.00 (C# shorter) |
+| 10 | daemon | 319.7 (missing 0) | 382.1 (missing 0) | 0.84 | 319.7 (missing 0) | 382.1 (missing 0) | 0.84 |
 
 **active − model_api** (the median over the data attempts of the active time less the model API time, in seconds; the ratio is C# over TS)
 
 Twin spread, a reference (n = 1, never a threshold): G-9 active − model_api ratio 1.53 (ac304d against 14c363).
 
+> Five pairs per task separate per-task cost medians only at about 1.5 times; over 30 pairs the pooled direction is read; a 20 % difference is not distinguished.
+
 *All pairs*
 
 | Task | Kind | C# (primary) | TS (primary) | C#/TS (primary) | C# (revised) | TS (revised) | C#/TS (revised) |
 |---|---|---|---|---|---|---|---|
-| 04 | web | 14.4 | 33.5 | 0.43 | 14.4 | 33.5 | 0.43 |
-| 05 | daemon | 543.8 | 357.5 | 1.52 | 543.8 | 357.5 | 1.52 |
-| 06 | web | 13.0 | 38.7 | 0.34 | 13.0 | 38.7 | 0.34 |
-| 07 | daemon | 54.5 | 607.1 | 0.09 | 54.5 | 607.1 | 0.09 |
-| 08 | web | 10.4 | 39.9 | 0.26 | 10.4 | 39.9 | 0.26 |
-| 10 | daemon | 219.3 | 289.3 | 0.76 | 219.3 | 289.3 | 0.76 |
+| 04 | web | 14.4 (missing 0) | 33.5 (missing 0) | 0.43 | 14.4 (missing 0) | 33.5 (missing 0) | 0.43 |
+| 05 | daemon | 543.8 (missing 0) | 357.5 (missing 0) | 1.52 | 543.8 (missing 0) | 357.5 (missing 0) | 1.52 |
+| 06 | web | 13.0 (missing 0) | 38.7 (missing 0) | 0.34 | 13.0 (missing 0) | 38.7 (missing 0) | 0.34 |
+| 07 | daemon | 54.5 (missing 0) | 607.1 (missing 0) | 0.09 | 54.5 (missing 0) | 607.1 (missing 0) | 0.09 |
+| 08 | web | 10.4 (missing 0) | 39.9 (missing 0) | 0.26 | 10.4 (missing 0) | 39.9 (missing 0) | 0.26 |
+| 10 | daemon | 219.3 (missing 0) | 289.3 (missing 0) | 0.76 | 219.3 (missing 0) | 289.3 (missing 0) | 0.76 |
 
 *Without the flagged pairs (slots 7, 13, 14, 21)*
 
 | Task | Kind | C# (primary) | TS (primary) | C#/TS (primary) | C# (revised) | TS (revised) | C#/TS (revised) |
 |---|---|---|---|---|---|---|---|
-| 04 | web | 14.4 | 33.5 | 0.43 | 14.4 | 33.5 | 0.43 |
-| 05 | daemon | 132.5 | 55.3 | 2.40 | 132.5 | 55.3 | 2.40 |
-| 06 | web | 11.6 | 37.8 | 0.31 | 11.6 | 37.8 | 0.31 |
-| 07 | daemon | 54.5 | 607.1 | 0.09 | 54.5 | 607.1 | 0.09 |
-| 08 | web | 10.4 | 39.9 | 0.26 | 10.4 | 39.9 | 0.26 |
-| 10 | daemon | 200.4 | 285.8 | 0.70 | 200.4 | 285.8 | 0.70 |
+| 04 | web | 14.4 (missing 0) | 33.5 (missing 0) | 0.43 | 14.4 (missing 0) | 33.5 (missing 0) | 0.43 |
+| 05 | daemon | 132.5 (missing 0) | 55.3 (missing 0) | 2.40 | 132.5 (missing 0) | 55.3 (missing 0) | 2.40 |
+| 06 | web | 11.6 (missing 0) | 37.8 (missing 0) | 0.31 | 11.6 (missing 0) | 37.8 (missing 0) | 0.31 |
+| 07 | daemon | 54.5 (missing 0) | 607.1 (missing 0) | 0.09 | 54.5 (missing 0) | 607.1 (missing 0) | 0.09 |
+| 08 | web | 10.4 (missing 0) | 39.9 (missing 0) | 0.26 | 10.4 (missing 0) | 39.9 (missing 0) | 0.26 |
+| 10 | daemon | 200.4 (missing 0) | 285.8 (missing 0) | 0.70 | 200.4 (missing 0) | 285.8 (missing 0) | 0.70 |
 
 **tokens (claude-opus-5-5, input)** (the median over the data attempts of the input tokens of claude-opus-5-5; the ratio is C# over TS)
 
 Twin spread, a reference (n = 1, never a threshold): G-9 holds no ratio of the tokens; G-19: node: a ac304d: wall 7.1 min, $1.3708, output 31644 tokens, unattributed 7.3 %; b 14c363: wall 7.8 min, $1.3844, output 34070 tokens, unattributed 3.1 %; spread wall 1.10x, cost 1.01x, output 1.08x, unattributed 2.39x | csharp: a 200deb: wall 6.8 min, $1.5039, output 34992 tokens, unattributed 0.2 %; b 989d1b: wall 9.0 min, $1.8313, output 44106 tokens, unattributed 0.2 %; spread wall 1.32x, cost 1.22x, output 1.26x, unattributed 1.32x.
 
+> Five pairs per task separate per-task cost medians only at about 1.5 times; over 30 pairs the pooled direction is read; a 20 % difference is not distinguished.
+
 *All pairs*
 
 | Task | Kind | C# (primary) | TS (primary) | C#/TS (primary) | C# (revised) | TS (revised) | C#/TS (revised) |
 |---|---|---|---|---|---|---|---|
-| 04 | web | 24 | 28 | 0.86 | 24 | 28 | 0.86 |
-| 05 | daemon | 50 | 56 | 0.89 | 50 | 56 | 0.89 |
-| 06 | web | 24 | 30 | 0.80 | 24 | 30 | 0.80 |
-| 07 | daemon | 36 | 72 | 0.50 | 36 | 72 | 0.50 |
-| 08 | web | 20 | 26 | 0.77 | 20 | 26 | 0.77 |
-| 10 | daemon | 54 | 64 | 0.84 | 54 | 64 | 0.84 |
+| 04 | web | 24 (missing 0) | 28 (missing 0) | 0.86 | 24 (missing 0) | 28 (missing 0) | 0.86 |
+| 05 | daemon | 50 (missing 0) | 56 (missing 0) | 0.89 | 50 (missing 0) | 56 (missing 0) | 0.89 |
+| 06 | web | 24 (missing 0) | 30 (missing 0) | 0.80 | 24 (missing 0) | 30 (missing 0) | 0.80 |
+| 07 | daemon | 36 (missing 0) | 72 (missing 0) | 0.50 | 36 (missing 0) | 72 (missing 0) | 0.50 |
+| 08 | web | 20 (missing 0) | 26 (missing 0) | 0.77 | 20 (missing 0) | 26 (missing 0) | 0.77 |
+| 10 | daemon | 54 (missing 0) | 64 (missing 0) | 0.84 | 54 (missing 0) | 64 (missing 0) | 0.84 |
 
 *Without the flagged pairs (slots 7, 13, 14, 21)*
 
 | Task | Kind | C# (primary) | TS (primary) | C#/TS (primary) | C# (revised) | TS (revised) | C#/TS (revised) |
 |---|---|---|---|---|---|---|---|
-| 04 | web | 24 | 28 | 0.86 | 24 | 28 | 0.86 |
-| 05 | daemon | 38 | 28 | 1.36 | 38 | 28 | 1.36 |
-| 06 | web | 24 | 30 | 0.80 | 24 | 30 | 0.80 |
-| 07 | daemon | 36 | 72 | 0.50 | 36 | 72 | 0.50 |
-| 08 | web | 20 | 26 | 0.77 | 20 | 26 | 0.77 |
-| 10 | daemon | 52 | 60 | 0.87 | 52 | 60 | 0.87 |
+| 04 | web | 24 (missing 0) | 28 (missing 0) | 0.86 | 24 (missing 0) | 28 (missing 0) | 0.86 |
+| 05 | daemon | 38 (missing 0) | 28 (missing 0) | 1.36 | 38 (missing 0) | 28 (missing 0) | 1.36 |
+| 06 | web | 24 (missing 0) | 30 (missing 0) | 0.80 | 24 (missing 0) | 30 (missing 0) | 0.80 |
+| 07 | daemon | 36 (missing 0) | 72 (missing 0) | 0.50 | 36 (missing 0) | 72 (missing 0) | 0.50 |
+| 08 | web | 20 (missing 0) | 26 (missing 0) | 0.77 | 20 (missing 0) | 26 (missing 0) | 0.77 |
+| 10 | daemon | 52 (missing 0) | 60 (missing 0) | 0.87 | 52 (missing 0) | 60 (missing 0) | 0.87 |
 
 **tokens (claude-opus-5-5, output)** (the median over the data attempts of the output tokens of claude-opus-5-5; the ratio is C# over TS)
 
 Twin spread, a reference (n = 1, never a threshold): G-9 holds no ratio of the tokens; G-19: node: a ac304d: wall 7.1 min, $1.3708, output 31644 tokens, unattributed 7.3 %; b 14c363: wall 7.8 min, $1.3844, output 34070 tokens, unattributed 3.1 %; spread wall 1.10x, cost 1.01x, output 1.08x, unattributed 2.39x | csharp: a 200deb: wall 6.8 min, $1.5039, output 34992 tokens, unattributed 0.2 %; b 989d1b: wall 9.0 min, $1.8313, output 44106 tokens, unattributed 0.2 %; spread wall 1.32x, cost 1.22x, output 1.26x, unattributed 1.32x.
 
+> Five pairs per task separate per-task cost medians only at about 1.5 times; over 30 pairs the pooled direction is read; a 20 % difference is not distinguished.
+
 *All pairs*
 
 | Task | Kind | C# (primary) | TS (primary) | C#/TS (primary) | C# (revised) | TS (revised) | C#/TS (revised) |
 |---|---|---|---|---|---|---|---|
-| 04 | web | 20473 | 19176 | 1.07 | 20473 | 19176 | 1.07 |
-| 05 | daemon | 34168 | 43787 | 0.78 | 34168 | 43787 | 0.78 |
-| 06 | web | 29628 | 22906 | 1.29 | 29628 | 22906 | 1.29 |
-| 07 | daemon | 18823 | 38407 | 0.49 | 18823 | 38407 | 0.49 |
-| 08 | web | 15578 | 15001 | 1.04 | 15578 | 15001 | 1.04 |
-| 10 | daemon | 41017 | 45541 | 0.90 | 41017 | 45541 | 0.90 |
+| 04 | web | 20473 (missing 0) | 19176 (missing 0) | 1.07 | 20473 (missing 0) | 19176 (missing 0) | 1.07 |
+| 05 | daemon | 34168 (missing 0) | 43787 (missing 0) | 0.78 | 34168 (missing 0) | 43787 (missing 0) | 0.78 |
+| 06 | web | 29628 (missing 0) | 22906 (missing 0) | 1.29 | 29628 (missing 0) | 22906 (missing 0) | 1.29 |
+| 07 | daemon | 18823 (missing 0) | 38407 (missing 0) | 0.49 | 18823 (missing 0) | 38407 (missing 0) | 0.49 |
+| 08 | web | 15578 (missing 0) | 15001 (missing 0) | 1.04 | 15578 (missing 0) | 15001 (missing 0) | 1.04 |
+| 10 | daemon | 41017 (missing 0) | 45541 (missing 0) | 0.90 | 41017 (missing 0) | 45541 (missing 0) | 0.90 |
 
 *Without the flagged pairs (slots 7, 13, 14, 21)*
 
 | Task | Kind | C# (primary) | TS (primary) | C#/TS (primary) | C# (revised) | TS (revised) | C#/TS (revised) |
 |---|---|---|---|---|---|---|---|
-| 04 | web | 20473 | 19176 | 1.07 | 20473 | 19176 | 1.07 |
-| 05 | daemon | 33748 | 26951 | 1.25 | 33748 | 26951 | 1.25 |
-| 06 | web | 29088 | 24448 | 1.19 | 29088 | 24448 | 1.19 |
-| 07 | daemon | 18823 | 38407 | 0.49 | 18823 | 38407 | 0.49 |
-| 08 | web | 15578 | 15001 | 1.04 | 15578 | 15001 | 1.04 |
-| 10 | daemon | 38392 | 44385 | 0.86 | 38392 | 44385 | 0.86 |
+| 04 | web | 20473 (missing 0) | 19176 (missing 0) | 1.07 | 20473 (missing 0) | 19176 (missing 0) | 1.07 |
+| 05 | daemon | 33748 (missing 0) | 26951 (missing 0) | 1.25 | 33748 (missing 0) | 26951 (missing 0) | 1.25 |
+| 06 | web | 29088 (missing 0) | 24448 (missing 0) | 1.19 | 29088 (missing 0) | 24448 (missing 0) | 1.19 |
+| 07 | daemon | 18823 (missing 0) | 38407 (missing 0) | 0.49 | 18823 (missing 0) | 38407 (missing 0) | 0.49 |
+| 08 | web | 15578 (missing 0) | 15001 (missing 0) | 1.04 | 15578 (missing 0) | 15001 (missing 0) | 1.04 |
+| 10 | daemon | 38392 (missing 0) | 44385 (missing 0) | 0.86 | 38392 (missing 0) | 44385 (missing 0) | 0.86 |
 
 **tokens (claude-opus-5-5, cache read)** (the median over the data attempts of the cache read tokens of claude-opus-5-5; the ratio is C# over TS)
 
 Twin spread, a reference (n = 1, never a threshold): G-9 holds no ratio of the tokens; G-19: node: a ac304d: wall 7.1 min, $1.3708, output 31644 tokens, unattributed 7.3 %; b 14c363: wall 7.8 min, $1.3844, output 34070 tokens, unattributed 3.1 %; spread wall 1.10x, cost 1.01x, output 1.08x, unattributed 2.39x | csharp: a 200deb: wall 6.8 min, $1.5039, output 34992 tokens, unattributed 0.2 %; b 989d1b: wall 9.0 min, $1.8313, output 44106 tokens, unattributed 0.2 %; spread wall 1.32x, cost 1.22x, output 1.26x, unattributed 1.32x.
 
+> Five pairs per task separate per-task cost medians only at about 1.5 times; over 30 pairs the pooled direction is read; a 20 % difference is not distinguished.
+
 *All pairs*
 
 | Task | Kind | C# (primary) | TS (primary) | C#/TS (primary) | C# (revised) | TS (revised) | C#/TS (revised) |
 |---|---|---|---|---|---|---|---|
-| 04 | web | 387508 | 485109 | 0.80 | 387508 | 485109 | 0.80 |
-| 05 | daemon | 1125172 | 1535454 | 0.73 | 1125172 | 1535454 | 0.73 |
-| 06 | web | 449361 | 612614 | 0.73 | 449361 | 612614 | 0.73 |
-| 07 | daemon | 631462 | 2029456 | 0.31 | 631462 | 2029456 | 0.31 |
-| 08 | web | 311140 | 389831 | 0.80 | 311140 | 389831 | 0.80 |
-| 10 | daemon | 1539215 | 2079581 | 0.74 | 1539215 | 2079581 | 0.74 |
+| 04 | web | 387508 (missing 0) | 485109 (missing 0) | 0.80 | 387508 (missing 0) | 485109 (missing 0) | 0.80 |
+| 05 | daemon | 1125172 (missing 0) | 1535454 (missing 0) | 0.73 | 1125172 (missing 0) | 1535454 (missing 0) | 0.73 |
+| 06 | web | 449361 (missing 0) | 612614 (missing 0) | 0.73 | 449361 (missing 0) | 612614 (missing 0) | 0.73 |
+| 07 | daemon | 631462 (missing 0) | 2029456 (missing 0) | 0.31 | 631462 (missing 0) | 2029456 (missing 0) | 0.31 |
+| 08 | web | 311140 (missing 0) | 389831 (missing 0) | 0.80 | 311140 (missing 0) | 389831 (missing 0) | 0.80 |
+| 10 | daemon | 1539215 (missing 0) | 2079581 (missing 0) | 0.74 | 1539215 (missing 0) | 2079581 (missing 0) | 0.74 |
 
 *Without the flagged pairs (slots 7, 13, 14, 21)*
 
 | Task | Kind | C# (primary) | TS (primary) | C#/TS (primary) | C# (revised) | TS (revised) | C#/TS (revised) |
 |---|---|---|---|---|---|---|---|
-| 04 | web | 387508 | 485109 | 0.80 | 387508 | 485109 | 0.80 |
-| 05 | daemon | 895725 | 539873 | 1.66 | 895725 | 539873 | 1.66 |
-| 06 | web | 440361 | 621580 | 0.71 | 440361 | 621580 | 0.71 |
-| 07 | daemon | 631462 | 2029456 | 0.31 | 631462 | 2029456 | 0.31 |
-| 08 | web | 311140 | 389831 | 0.80 | 311140 | 389831 | 0.80 |
-| 10 | daemon | 1488849 | 1809985 | 0.82 | 1488849 | 1809985 | 0.82 |
+| 04 | web | 387508 (missing 0) | 485109 (missing 0) | 0.80 | 387508 (missing 0) | 485109 (missing 0) | 0.80 |
+| 05 | daemon | 895725 (missing 0) | 539873 (missing 0) | 1.66 | 895725 (missing 0) | 539873 (missing 0) | 1.66 |
+| 06 | web | 440361 (missing 0) | 621580 (missing 0) | 0.71 | 440361 (missing 0) | 621580 (missing 0) | 0.71 |
+| 07 | daemon | 631462 (missing 0) | 2029456 (missing 0) | 0.31 | 631462 (missing 0) | 2029456 (missing 0) | 0.31 |
+| 08 | web | 311140 (missing 0) | 389831 (missing 0) | 0.80 | 311140 (missing 0) | 389831 (missing 0) | 0.80 |
+| 10 | daemon | 1488849 (missing 0) | 1809985 (missing 0) | 0.82 | 1488849 (missing 0) | 1809985 (missing 0) | 0.82 |
 
 **tokens (claude-opus-5-5, cache write)** (the median over the data attempts of the cache write tokens of claude-opus-5-5; the ratio is C# over TS)
 
 Twin spread, a reference (n = 1, never a threshold): G-9 holds no ratio of the tokens; G-19: node: a ac304d: wall 7.1 min, $1.3708, output 31644 tokens, unattributed 7.3 %; b 14c363: wall 7.8 min, $1.3844, output 34070 tokens, unattributed 3.1 %; spread wall 1.10x, cost 1.01x, output 1.08x, unattributed 2.39x | csharp: a 200deb: wall 6.8 min, $1.5039, output 34992 tokens, unattributed 0.2 %; b 989d1b: wall 9.0 min, $1.8313, output 44106 tokens, unattributed 0.2 %; spread wall 1.32x, cost 1.22x, output 1.26x, unattributed 1.32x.
 
+> Five pairs per task separate per-task cost medians only at about 1.5 times; over 30 pairs the pooled direction is read; a 20 % difference is not distinguished.
+
 *All pairs*
 
 | Task | Kind | C# (primary) | TS (primary) | C#/TS (primary) | C# (revised) | TS (revised) | C#/TS (revised) |
 |---|---|---|---|---|---|---|---|
-| 04 | web | 44558 | 45256 | 0.98 | 44558 | 45256 | 0.98 |
-| 05 | daemon | 65633 | 77210 | 0.85 | 65633 | 77210 | 0.85 |
-| 06 | web | 60074 | 61997 | 0.97 | 60074 | 61997 | 0.97 |
-| 07 | daemon | 53509 | 75137 | 0.71 | 53509 | 75137 | 0.71 |
-| 08 | web | 46615 | 45192 | 1.03 | 46615 | 45192 | 1.03 |
-| 10 | daemon | 88898 | 92971 | 0.96 | 88898 | 92971 | 0.96 |
+| 04 | web | 44558 (missing 0) | 45256 (missing 0) | 0.98 | 44558 (missing 0) | 45256 (missing 0) | 0.98 |
+| 05 | daemon | 65633 (missing 0) | 77210 (missing 0) | 0.85 | 65633 (missing 0) | 77210 (missing 0) | 0.85 |
+| 06 | web | 60074 (missing 0) | 61997 (missing 0) | 0.97 | 60074 (missing 0) | 61997 (missing 0) | 0.97 |
+| 07 | daemon | 53509 (missing 0) | 75137 (missing 0) | 0.71 | 53509 (missing 0) | 75137 (missing 0) | 0.71 |
+| 08 | web | 46615 (missing 0) | 45192 (missing 0) | 1.03 | 46615 (missing 0) | 45192 (missing 0) | 1.03 |
+| 10 | daemon | 88898 (missing 0) | 92971 (missing 0) | 0.96 | 88898 (missing 0) | 92971 (missing 0) | 0.96 |
 
 *Without the flagged pairs (slots 7, 13, 14, 21)*
 
 | Task | Kind | C# (primary) | TS (primary) | C#/TS (primary) | C# (revised) | TS (revised) | C#/TS (revised) |
 |---|---|---|---|---|---|---|---|
-| 04 | web | 44558 | 45256 | 0.98 | 44558 | 45256 | 0.98 |
-| 05 | daemon | 58807 | 52562 | 1.12 | 58807 | 52562 | 1.12 |
-| 06 | web | 61962 | 64668 | 0.96 | 61962 | 64668 | 0.96 |
-| 07 | daemon | 53509 | 75137 | 0.71 | 53509 | 75137 | 0.71 |
-| 08 | web | 46615 | 45192 | 1.03 | 46615 | 45192 | 1.03 |
-| 10 | daemon | 85049 | 89230 | 0.95 | 85049 | 89230 | 0.95 |
+| 04 | web | 44558 (missing 0) | 45256 (missing 0) | 0.98 | 44558 (missing 0) | 45256 (missing 0) | 0.98 |
+| 05 | daemon | 58807 (missing 0) | 52562 (missing 0) | 1.12 | 58807 (missing 0) | 52562 (missing 0) | 1.12 |
+| 06 | web | 61962 (missing 0) | 64668 (missing 0) | 0.96 | 61962 (missing 0) | 64668 (missing 0) | 0.96 |
+| 07 | daemon | 53509 (missing 0) | 75137 (missing 0) | 0.71 | 53509 (missing 0) | 75137 (missing 0) | 0.71 |
+| 08 | web | 46615 (missing 0) | 45192 (missing 0) | 1.03 | 46615 (missing 0) | 45192 (missing 0) | 1.03 |
+| 10 | daemon | 85049 (missing 0) | 89230 (missing 0) | 0.95 | 85049 (missing 0) | 89230 (missing 0) | 0.95 |
 
 ## 6. The verdicts per stack
 
@@ -588,7 +611,7 @@ The limit of the claim, the sentence of threat T3, stands here beside the ratios
 
 > Five pairs per task separate per-task cost medians only at about 1.5 times; over 30 pairs the pooled direction is read; a 20 % difference is not distinguished.
 
-Each line gives the median, the geometric mean and the count of tasks where C# is higher, over the defined ratios only, with its denominator in the form median over k of n tasks and its line of undefined tasks. A line is given for all pairs and for the pairs without those that hold an unpaired session or a session that ran under foreign load. The summaries are descriptive; they are not a sample.
+Each line gives the median, the geometric mean and the count of tasks where C# is higher, over the defined ratios only, with its denominator in the form median over k of n tasks and its line of undefined tasks. A line is given for all pairs and for the pairs without those that hold an unpaired session or a session that ran under foreign load. The median and the geometric mean that print as one and are not exactly one carry the words of their direction too. The summaries are descriptive; they are not a sample.
 
 Twin spread, a reference (n = 1, never a threshold): G-9, cost ratio 1.01, wall ratio 1.10, model_api ratio 1.03, active − model_api ratio 1.53; G-9 held-out difference 0 percent, 0 defects (ac304d against 14c363). Second twin spread, a reference (n = 1, never a threshold; G-9 is the registered one): G-19 cost spread of the A/A twins, C# 1.22x, TS 1.01x; G-19 wall spread of the A/A twins, C# 1.32x, TS 1.10x.
 
@@ -763,6 +786,8 @@ Twin spread, a reference (n = 1, never a threshold): G-9 cost ratio 1.01 (ac304d
 
 ## 9. Every metric of the earlier benchmark
 
+The tables of the run, the times, the quality and the host list the data attempts. The table of the cost views and the table of the cost checks list every attempt, and a void is marked as such: it is outside every measure but CPC_all, and every attempt appears in the report.
+
 **The run**
 
 | Session | class | flags | label | mask | quiet before | spin | harness identity |
@@ -872,7 +897,9 @@ Twin spread, a reference (n = 1, never a threshold): G-9 cost ratio 1.01 (ac304d
 | 105a16 | $0.6797 | $0.6797 | $0.6797 | $0.6797 | claude-opus-5-5 $0.6797 | claude-opus-5-5 in 20 out 13170 cr 283660 cw 44941 | pass | pass | pass | pass | pass |
 | 409cbb | $2.4463 | $2.4463 | $2.4463 | $2.4463 | claude-opus-5-5 $2.4463 | claude-opus-5-5 in 90 out 56286 cr 2688211 cw 97819 | pass | pass | pass | pass | pass |
 | e73ce9 | $1.7754 | $1.7754 | $1.7754 | $1.7754 | claude-opus-5-5 $1.7754 | claude-opus-5-5 in 78 out 38407 cr 2029456 cw 75137 | pass | pass | pass | pass | pass |
+| 955b48 (void) | — (missing) | $1.0704 | $0.8195 | $1.0704 | claude-opus-5-5 $0.8195 | — (missing) | unchecked | unchecked | pass | pass | unchecked |
 | 64c096 | $1.1920 | $1.1920 | $1.1920 | $1.1920 | claude-opus-5-5 $1.1920 | claude-opus-5-5 in 24 out 31208 cr 449361 cw 59729 | pass | pass | pass | pass | pass |
+| e5ae63 (void) | — (missing) | $0.9772 | $0.8089 | $0.9772 | claude-opus-5-5 $0.8089 | — (missing) | unchecked | unchecked | pass | pass | unchecked |
 | 076b46 | $1.0491 | $1.0491 | $1.0491 | $1.0491 | claude-opus-5-5 $1.0491 | claude-opus-5-5 in 26 out 22906 cr 484613 cw 61743 | pass | pass | pass | pass | pass |
 | 41178a | $0.8246 | $0.8246 | $0.8246 | $0.8246 | claude-opus-5-5 $0.8246 | claude-opus-5-5 in 24 out 19678 cr 372293 cw 44558 | pass | pass | pass | pass | pass |
 | 370a40 | $0.9214 | $0.9214 | $0.9214 | $0.9214 | claude-opus-5-5 $0.9214 | claude-opus-5-5 in 30 out 21430 cr 535602 cw 48201 | pass | pass | pass | pass | pass |
@@ -1132,7 +1159,9 @@ The five cost checks of the cost views, one column each (cost check T1 to cost c
 | 105a16 | p | p | p | p | p |
 | 409cbb | p | p | p | p | p |
 | e73ce9 | p | p | p | p | p |
+| 955b48 (void) | u | u | p | p | u |
 | 64c096 | p | p | p | p | p |
+| e5ae63 (void) | u | u | p | p | u |
 | 076b46 | p | p | p | p | p |
 | 41178a | p | p | p | p | p |
 | 370a40 | p | p | p | p | p |
@@ -1265,38 +1294,40 @@ A runtime's own abort counts as the cause of a memory limit only when `memory.pe
 | 40eb3b | 30 | 5 | 10 | C# | 1 | paired | completed | accepted | accepted | $1.91 | low outside-path: 9 relative walk(s) in an unknown directory (not contamination) |
 | 7f1fd6 | 30 | 5 | 10 | TS | 1 | paired | completed | accepted | accepted | $1.86 | low outside-path: 14 relative walk(s) in an unknown directory (not contamination) |
 
-| Pair | Task | Flags (the pair and its sessions) | State |
+Each flag of a pair is shown with the session that carries it, so a flag that both sessions carry is shown for both; a flag that only the pair's record holds says so.
+
+| Pair | Task | Flags (each with its session) | State |
 |---|---|---|---|
-| pair 1 | 06 | low outside-path: 13 relative walk(s) in an unknown directory (not contamination); low outside-path: 11 relative walk(s) in an unknown directory (not contamination) | paired |
-| pair 2 | 05 | low outside-path: 2 relative walk(s) in an unknown directory (not contamination); low outside-path: 6 relative walk(s) in an unknown directory (not contamination) | paired |
-| pair 3 | 10 | low outside-path: 5 relative walk(s) in an unknown directory (not contamination); low outside-path: 32 relative walk(s) in an unknown directory (not contamination) | paired |
-| pair 4 | 08 | low outside-path: 3 relative walk(s) in an unknown directory (not contamination); low outside-path: 5 relative walk(s) in an unknown directory (not contamination) | paired |
-| pair 5 | 04 | low outside-path: 2 relative walk(s) in an unknown directory (not contamination); low outside-path: 3 relative walk(s) in an unknown directory (not contamination) | paired |
-| pair 6 | 07 | low outside-path: 6 relative walk(s) in an unknown directory (not contamination); 2 large file(s) outside the evidence paths not scanned (1724643033 bytes); low outside-path: 17 relative walk(s) in an unknown directory (not contamination); 4 large file(s) outside the evidence paths not scanned (1220854392 bytes) | paired |
-| pair 7 | 05 | foreign load; low outside-path: 11 relative walk(s) in an unknown directory (not contamination); scored under load; low outside-path: 19 relative walk(s) in an unknown directory (not contamination) | paired |
-| pair 8 | 07 | low outside-path: 9 relative walk(s) in an unknown directory (not contamination); 1 large file(s) outside the evidence paths not scanned (921184193 bytes); low outside-path: 24 relative walk(s) in an unknown directory (not contamination); 7 large file(s) outside the evidence paths not scanned (2366908689 bytes) | paired |
-| pair 9 | 10 | low outside-path: 2 relative walk(s) in an unknown directory (not contamination); low outside-path: 17 relative walk(s) in an unknown directory (not contamination) | paired |
-| pair 10 | 06 | low outside-path: 2 relative walk(s) in an unknown directory (not contamination); low outside-path: 5 relative walk(s) in an unknown directory (not contamination) | paired |
-| pair 11 | 08 | low outside-path: 1 relative walk(s) in an unknown directory (not contamination); low outside-path: 5 relative walk(s) in an unknown directory (not contamination) | paired |
-| pair 12 | 04 | low outside-path: 5 relative walk(s) in an unknown directory (not contamination); low outside-path: 3 relative walk(s) in an unknown directory (not contamination) | paired |
-| pair 13 | 10 | foreign load; low outside-path: 8 relative walk(s) in an unknown directory (not contamination); scored under load; low outside-path: 37 relative walk(s) in an unknown directory (not contamination) | paired |
-| pair 14 | 05 | foreign load; low outside-path: 4 relative walk(s) in an unknown directory (not contamination); low outside-path: 26 relative walk(s) in an unknown directory (not contamination) | paired |
-| pair 15 | 06 | low outside-path: 2 relative walk(s) in an unknown directory (not contamination); low outside-path: 4 relative walk(s) in an unknown directory (not contamination) | paired |
-| pair 16 | 04 | low outside-path: 4 relative walk(s) in an unknown directory (not contamination); low outside-path: 5 relative walk(s) in an unknown directory (not contamination) | paired |
-| pair 17 | 08 | low outside-path: 4 relative walk(s) in an unknown directory (not contamination) | paired |
-| pair 18 | 07 | low outside-path: 6 relative walk(s) in an unknown directory (not contamination); low outside-path: 20 relative walk(s) in an unknown directory (not contamination); 6 large file(s) outside the evidence paths not scanned (2271339104 bytes) | paired |
-| pair 19 | 08 | low outside-path: 3 relative walk(s) in an unknown directory (not contamination); scored under load; low outside-path: 5 relative walk(s) in an unknown directory (not contamination) | paired |
-| pair 20 | 07 | low outside-path: 31 relative walk(s) in an unknown directory (not contamination); 9 large file(s) outside the evidence paths not scanned (17285559057 bytes); low outside-path: 30 relative walk(s) in an unknown directory (not contamination); 4 large file(s) outside the evidence paths not scanned (897478053 bytes) | paired |
-| pair 21 | 06 | low outside-path: 1 relative walk(s) in an unknown directory (not contamination); low outside-path: 2 relative walk(s) in an unknown directory (not contamination); low outside-path: 4 relative walk(s) in an unknown directory (not contamination) | unpaired |
-| pair 22 | 04 | low outside-path: 4 relative walk(s) in an unknown directory (not contamination); low outside-path: 5 relative walk(s) in an unknown directory (not contamination) | paired |
-| pair 23 | 05 | harness core contended; low outside-path: 3 relative walk(s) in an unknown directory (not contamination); low outside-path: 18 relative walk(s) in an unknown directory (not contamination) | paired |
-| pair 24 | 10 | low outside-path: 17 relative walk(s) in an unknown directory (not contamination); low outside-path: 7 relative walk(s) in an unknown directory (not contamination) | paired |
-| pair 25 | 06 | low outside-path: 1 relative walk(s) in an unknown directory (not contamination); low outside-path: 6 relative walk(s) in an unknown directory (not contamination) | paired |
-| pair 26 | 08 | low outside-path: 3 relative walk(s) in an unknown directory (not contamination); scored under load; low outside-path: 12 relative walk(s) in an unknown directory (not contamination) | paired |
-| pair 27 | 04 | low outside-path: 4 relative walk(s) in an unknown directory (not contamination); scored under load | paired |
-| pair 28 | 05 | low outside-path: 8 relative walk(s) in an unknown directory (not contamination); scored under load; low outside-path: 6 relative walk(s) in an unknown directory (not contamination) | paired |
-| pair 29 | 07 | low outside-path: 10 relative walk(s) in an unknown directory (not contamination); low outside-path: 28 relative walk(s) in an unknown directory (not contamination); 4 large file(s) outside the evidence paths not scanned (1093868214 bytes) | paired |
-| pair 30 | 10 | low outside-path: 9 relative walk(s) in an unknown directory (not contamination); low outside-path: 14 relative walk(s) in an unknown directory (not contamination) | paired |
+| pair 1 | 06 | 660e10: low outside-path: 13 relative walk(s) in an unknown directory (not contamination); 95a6e4: low outside-path: 11 relative walk(s) in an unknown directory (not contamination) | paired |
+| pair 2 | 05 | 6832f5: low outside-path: 2 relative walk(s) in an unknown directory (not contamination); 924acb: low outside-path: 6 relative walk(s) in an unknown directory (not contamination) | paired |
+| pair 3 | 10 | 4a93d5: low outside-path: 32 relative walk(s) in an unknown directory (not contamination); fb83be: low outside-path: 5 relative walk(s) in an unknown directory (not contamination) | paired |
+| pair 4 | 08 | 365c8b: low outside-path: 5 relative walk(s) in an unknown directory (not contamination); c3dd2a: low outside-path: 3 relative walk(s) in an unknown directory (not contamination) | paired |
+| pair 5 | 04 | 1efc24: low outside-path: 3 relative walk(s) in an unknown directory (not contamination); 54f0b7: low outside-path: 2 relative walk(s) in an unknown directory (not contamination) | paired |
+| pair 6 | 07 | 07991c: low outside-path: 17 relative walk(s) in an unknown directory (not contamination); 07991c: 4 large file(s) outside the evidence paths not scanned (1220854392 bytes); 25ee33: low outside-path: 6 relative walk(s) in an unknown directory (not contamination); 25ee33: 2 large file(s) outside the evidence paths not scanned (1724643033 bytes) | paired |
+| pair 7 | 05 | 356103: low outside-path: 11 relative walk(s) in an unknown directory (not contamination); 356103: foreign load; 356103: scored under load; c72358: low outside-path: 19 relative walk(s) in an unknown directory (not contamination); c72358: foreign load; c72358: scored under load | paired |
+| pair 8 | 07 | 9ea233: low outside-path: 9 relative walk(s) in an unknown directory (not contamination); 9ea233: 1 large file(s) outside the evidence paths not scanned (921184193 bytes); c5da75: low outside-path: 24 relative walk(s) in an unknown directory (not contamination); c5da75: 7 large file(s) outside the evidence paths not scanned (2366908689 bytes) | paired |
+| pair 9 | 10 | 251803: low outside-path: 2 relative walk(s) in an unknown directory (not contamination); 7036bb: low outside-path: 17 relative walk(s) in an unknown directory (not contamination) | paired |
+| pair 10 | 06 | a26750: low outside-path: 5 relative walk(s) in an unknown directory (not contamination); e5844d: low outside-path: 2 relative walk(s) in an unknown directory (not contamination) | paired |
+| pair 11 | 08 | 43cecc: low outside-path: 1 relative walk(s) in an unknown directory (not contamination); f5f9fe: low outside-path: 5 relative walk(s) in an unknown directory (not contamination) | paired |
+| pair 12 | 04 | 7d722b: low outside-path: 3 relative walk(s) in an unknown directory (not contamination); c90ac6: low outside-path: 5 relative walk(s) in an unknown directory (not contamination) | paired |
+| pair 13 | 10 | d81b07: low outside-path: 8 relative walk(s) in an unknown directory (not contamination); d81b07: foreign load; d81b07: scored under load; edb5dd: low outside-path: 37 relative walk(s) in an unknown directory (not contamination); edb5dd: foreign load; edb5dd: scored under load | paired |
+| pair 14 | 05 | 244b36: low outside-path: 26 relative walk(s) in an unknown directory (not contamination); 244b36: foreign load; 8a343c: low outside-path: 4 relative walk(s) in an unknown directory (not contamination); 8a343c: foreign load | paired |
+| pair 15 | 06 | 7ceb55: low outside-path: 2 relative walk(s) in an unknown directory (not contamination); bba7ce: low outside-path: 4 relative walk(s) in an unknown directory (not contamination) | paired |
+| pair 16 | 04 | 50395c: low outside-path: 4 relative walk(s) in an unknown directory (not contamination); fccc4e: low outside-path: 5 relative walk(s) in an unknown directory (not contamination) | paired |
+| pair 17 | 08 | b6c61c: low outside-path: 4 relative walk(s) in an unknown directory (not contamination); e3bcda: low outside-path: 4 relative walk(s) in an unknown directory (not contamination) | paired |
+| pair 18 | 07 | 27f6c9: low outside-path: 6 relative walk(s) in an unknown directory (not contamination); d21e83: low outside-path: 20 relative walk(s) in an unknown directory (not contamination); d21e83: 6 large file(s) outside the evidence paths not scanned (2271339104 bytes) | paired |
+| pair 19 | 08 | 105a16: low outside-path: 5 relative walk(s) in an unknown directory (not contamination); 105a16: scored under load; fce438: low outside-path: 3 relative walk(s) in an unknown directory (not contamination); fce438: scored under load | paired |
+| pair 20 | 07 | 409cbb: low outside-path: 31 relative walk(s) in an unknown directory (not contamination); 409cbb: 9 large file(s) outside the evidence paths not scanned (17285559057 bytes); e73ce9: low outside-path: 30 relative walk(s) in an unknown directory (not contamination); e73ce9: 4 large file(s) outside the evidence paths not scanned (897478053 bytes) | paired |
+| pair 21 | 06 | 076b46: low outside-path: 4 relative walk(s) in an unknown directory (not contamination); 64c096: low outside-path: 2 relative walk(s) in an unknown directory (not contamination); 955b48: low outside-path: 1 relative walk(s) in an unknown directory (not contamination); e5ae63: low outside-path: 2 relative walk(s) in an unknown directory (not contamination) | unpaired |
+| pair 22 | 04 | 370a40: low outside-path: 5 relative walk(s) in an unknown directory (not contamination); 41178a: low outside-path: 4 relative walk(s) in an unknown directory (not contamination) | paired |
+| pair 23 | 05 | 662115: low outside-path: 3 relative walk(s) in an unknown directory (not contamination); 662115: harness core contended; 77f9d0: low outside-path: 18 relative walk(s) in an unknown directory (not contamination); 77f9d0: harness core contended | paired |
+| pair 24 | 10 | 5455ea: low outside-path: 17 relative walk(s) in an unknown directory (not contamination); 967f7d: low outside-path: 7 relative walk(s) in an unknown directory (not contamination) | paired |
+| pair 25 | 06 | 33b783: low outside-path: 1 relative walk(s) in an unknown directory (not contamination); 43219b: low outside-path: 6 relative walk(s) in an unknown directory (not contamination) | paired |
+| pair 26 | 08 | 5fe38a: low outside-path: 12 relative walk(s) in an unknown directory (not contamination); 5fe38a: scored under load; 8eb8ff: low outside-path: 3 relative walk(s) in an unknown directory (not contamination); 8eb8ff: scored under load | paired |
+| pair 27 | 04 | 7519ca: low outside-path: 4 relative walk(s) in an unknown directory (not contamination); 7519ca: scored under load; cbe64c: low outside-path: 4 relative walk(s) in an unknown directory (not contamination); cbe64c: scored under load | paired |
+| pair 28 | 05 | c0902c: low outside-path: 8 relative walk(s) in an unknown directory (not contamination); c0902c: scored under load; d7a28b: low outside-path: 6 relative walk(s) in an unknown directory (not contamination); d7a28b: scored under load | paired |
+| pair 29 | 07 | 9e9ad2: low outside-path: 10 relative walk(s) in an unknown directory (not contamination); ee2d16: low outside-path: 28 relative walk(s) in an unknown directory (not contamination); ee2d16: 4 large file(s) outside the evidence paths not scanned (1093868214 bytes) | paired |
+| pair 30 | 10 | 40eb3b: low outside-path: 9 relative walk(s) in an unknown directory (not contamination); 7f1fd6: low outside-path: 14 relative walk(s) in an unknown directory (not contamination) | paired |
 
 | Session | Task | Flags | Label |
 |---|---|---|---|
@@ -1365,7 +1396,7 @@ A runtime's own abort counts as the cause of a memory limit only when `memory.pe
 
 The spend lines add up to what the ledger holds:
 
-The spend is shown on 5 lines: pilot, A/A, data, void, re-run, and an `other` line for the recorded A/A of the other stack, so that the lines add up to the ledger.
+The spend is shown on the contract's five spend lines: pilot, A/A, data, void, re-run, and an `other` line under plan entry 12.2 for the recorded A/A of the other stack, so that the lines add up to the ledger.
 
 | Line | Sessions | Spend | Spend without the flagged pairs |
 |---|---|---|---|
@@ -1376,6 +1407,8 @@ The spend is shown on 5 lines: pilot, A/A, data, void, re-run, and an `other` li
 | re-run | 2 | $2.2411 | $0.0000 |
 | other | 2 | $3.3352 | $3.3352 |
 | ledger total | — | $91.2086 | $74.4731 |
+
+CPC_all adds the cost of each void as the figure of the record that the cost per correct solution takes (the headline recompute when it is known and the session was not killed, else the stop-rule figure), and the spend lines add the charge the ledger holds for each session; for the voids they are: 955b48 ledger charge $1.0704, headline recompute $0.8195, difference $0.2509, CPC_all adds $0.8195 (the headline recompute); e5ae63 ledger charge $0.9772, headline recompute $0.8089, difference $0.1684, CPC_all adds $0.8089 (the headline recompute).
 
 The pilot line holds the sessions of the two pilot pairs. The A/A line holds the two twins of the A/A. The data and void lines hold the charges of the first attempts, and the re-run line holds every session of a later attempt, whatever its class.
 
@@ -1409,6 +1442,32 @@ The default HTTP error bodies of Fastify and of ASP.NET (ProblemDetails) are not
 | sessions where the harness case was pivotal | 0 |
 
 Harness cases: none. Pivotal: none.
+
+The harness counts are shown per task and per stack, which is the finest grain the adjudication's two files hold: they count the cases of each task and stack, and say for each session whether its only packet was a harness case, but they hold no task, class or flag of an individual case, because the registered shape forbids a case id, a blind id and a reason. The class is the step-2 class of the registered rule, product or harness. A pivotal harness case is the only packet of its session, so the pivotal count is the number of such sessions, one case each. The step-1 exclusions are counted in the same table, and the cases excluded from every session of their task are counted per task.
+
+| Task | Stack | Cases judged | Step 1: spec-ambiguity | Step 1: not-ambiguous | Step 2: product | Step 2: harness | Harness cases that were pivotal |
+|---|---|---|---|---|---|---|---|
+| 04 | C# | 0 | 0 | 0 | 0 | 0 | 0 |
+| 04 | TS | 0 | 0 | 0 | 0 | 0 | 0 |
+| 05 | C# | 0 | 0 | 0 | 0 | 0 | 0 |
+| 05 | TS | 0 | 0 | 0 | 0 | 0 | 0 |
+| 06 | C# | 0 | 0 | 0 | 0 | 0 | 0 |
+| 06 | TS | 1 | 0 | 1 | 1 | 0 | 0 |
+| 07 | C# | 0 | 0 | 0 | 0 | 0 | 0 |
+| 07 | TS | 0 | 0 | 0 | 0 | 0 | 0 |
+| 08 | C# | 0 | 0 | 0 | 0 | 0 | 0 |
+| 08 | TS | 0 | 0 | 0 | 0 | 0 | 0 |
+| 10 | C# | 0 | 0 | 0 | 0 | 0 | 0 |
+| 10 | TS | 0 | 0 | 0 | 0 | 0 | 0 |
+
+| Task | Cases excluded at step 1 (dropped from every session of the task) |
+|---|---|
+| 04 | 0 |
+| 05 | 0 |
+| 06 | 0 |
+| 07 | 0 |
+| 08 | 0 |
+| 10 | 0 |
 
 The revised file hashes to 1cf083bc25d5cbfbea25a472ffcaf655aa038fd179dff88fcf99015921841b44; the summary file to 32e6ebe7c4f94a56e4eac03e5738462f1c7230db806df6f1d94a7fccd884b7f9.
 
