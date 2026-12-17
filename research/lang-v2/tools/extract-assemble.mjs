@@ -11,7 +11,9 @@ import { amendmentsOf, pilotOf } from './extract-pilot.mjs';
 import { quotesOf } from './extract-quotes.mjs';
 import { registeredOf } from './extract-registered.mjs';
 import { replayOf } from './extract-replay.mjs';
-import { DERIVED_DIR, SERIES_INPUTS, dataEntries, flaggedSlots, ledgerDate, loadSeriesOf, pairsOf, sessionPaths, spendOf } from './extract-series.mjs';
+import { DERIVED_DIR, SERIES_INPUTS, dataEntries, flaggedSlots, ledgerDate, loadSeriesOf, pairsOf, sessionPaths } from './extract-series.mjs';
+import { spendOf } from './extract-spend.mjs';
+import { tokenModelsOf } from './cell-figures.mjs';
 import { linkProblem } from './reads.mjs';
 import { sessionsOf } from './extract-sessions.mjs';
 import { memoryByTask } from './extract-memory.mjs';
@@ -79,16 +81,22 @@ const withRevised = ({ blocks, adjudication, sessions }) => {
   return sessions.map(s => ({ ...(byRid.get(s.row.rid) ?? s.row), ...(s.row.data ? { revised: adjudication.byRid[s.row.rid] } : {}) }));
 };
 
+/** The memory causes over all the data pairs and over those a "without the flagged pairs" line keeps, and the evidence threshold they are counted under (D56). */
+const memoryOf = ({ rows, flagged, registered }) => ({
+  memory: memoryByTask(rows.filter(r => r.data)), memoryWithoutFlagged: memoryByTask(rows.filter(r => r.data && !flagged.includes(r.slot))), memoryEvidence: registered.memoryEvidence,
+});
+
 /** The data file from what the steps found. */
 function assemble({ found, head, series }) {
   const { loaded, sessions, adjudication, pilot, registered, quotes, pairs, entries, date, text, blocks } = found;
   const rows = withRevised({ blocks, adjudication, sessions });
   const flagged = flaggedSlots({ pairs, sessions: rows });
+  const models = tokenModelsOf(sessions);
   return {
     schema: SCHEMA, v1Paths: V1_PATHS, head: head(readsOf({ series, entries, pilot })),
-    series: seriesOf({ loaded, date, sessions, entries }), sessions: rows, pairs, flaggedSlots: flagged, spend: spendOf(loaded), pilot, amendments: amendmentsOf(text),
-    culture: blocks.culture, runSh: blocks.runSh, memory: memoryByTask(rows.filter(r => r.data)), adjudication: { counts: adjudication.counts, revisedSha256: adjudication.revisedSha256, summarySha256: adjudication.summarySha256 },
-    figures: figuresOfReadings({ sessions: sessions.map(s => ({ ...s, row: rows.find(r => r.rid === s.row.rid) })), adjudication, flagged }), identities: registered.identities, prediction: registered.prediction, controls: registered.controls, quotes,
+    series: seriesOf({ loaded, date, sessions, entries }), sessions: rows, pairs, flaggedSlots: flagged, spend: spendOf({ ...loaded, flagged }), pilot, amendments: amendmentsOf(text), tokenModels: models,
+    culture: blocks.culture, runSh: blocks.runSh, ...memoryOf({ rows, flagged, registered }), adjudication: { counts: adjudication.counts, revisedSha256: adjudication.revisedSha256, summarySha256: adjudication.summarySha256 },
+    figures: figuresOfReadings({ sessions: sessions.map(s => ({ ...s, row: rows.find(r => r.rid === s.row.rid) })), adjudication, flagged, models }), identities: registered.identities, prediction: registered.prediction, controls: registered.controls, quotes,
   };
 }
 

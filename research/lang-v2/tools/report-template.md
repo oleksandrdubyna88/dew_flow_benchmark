@@ -36,6 +36,12 @@ The prediction was written before the first paid session and is exploratory, not
 
 {{quote:threat:T28}}
 
+The limit of the claim, the sentence of threat T3, stands here beside the ratios:
+
+{{quote:threat:T3}}
+
+Each numbered line of the prediction is shown beside its observation, for the primary and the revised reading, over all the pairs and without the flagged pairs, and a line the series contradicts is reported as contradicted, as the prediction file says. The observation is computed from the figures of this report. A ratio above one is a line where C# is higher, a ratio below one one where C# is cheaper or shorter, and a ratio of exactly one is neither. The time line is read on the per-task median wall of each stack's data attempts, as the prediction file says; its words "not shorter on any one daemon task" are read as: C# fails to be shorter on at least one of the daemon tasks.
+
 {{block:prediction}}
 
 ## 5. The figures per task
@@ -44,7 +50,7 @@ The limit of the claim, the sentence of threat T3, stands here beside the ratios
 
 {{quote:threat:T3}}
 
-Cost per correct solution is the summed cost of all data attempts of a stack over its accepted attempts. The other measures follow the same rule over the same sessions. Both readings stand side by side: the primary reading takes `accepted` from the ten passes, the revised reading from the adjudication. A task where one stack has no correct solution reads as undefined, with the attempts and the spend, and never as a bound.
+Cost per correct solution is the summed cost of all data attempts of a stack over its accepted attempts. The success rate is the accepted attempts over the data attempts. Wall, model_api, active − model_api and each token measure are the median of the measure over the stack's data attempts of the task; the tokens are taken for each model and kind as the record holds them, each one a measure of its own, and no sum over models or kinds is a measure. An attempt whose value of a measure is not known is left out of it and counted: the count is printed beside the value as missing, and an unknown is never read as a zero. A void attempt enters only CPC_all. Both readings stand side by side: the primary reading takes `accepted` from the ten passes, the revised reading from the adjudication. For CPC and CPC_all, a task where one stack has no correct solution reads as undefined, with the attempts and the spend, and never as a bound. For every other measure the ratio is undefined when either stack has no known value of it, or when the TS value is zero. Every table is shown twice: over all the pairs and without the pairs that hold an unpaired session or a session that ran under foreign load.
 
 {{block:per-task}}
 
@@ -60,7 +66,7 @@ The limit of the claim, the sentence of threat T3, stands here beside the ratios
 
 {{quote:threat:T3}}
 
-Each line gives the median, the geometric mean and the count of tasks where C# is higher, over the defined ratios only, with its denominator and its line of undefined tasks. A line is given for all pairs and for the pairs without those that hold an unpaired session or a session that ran under foreign load. The summaries are descriptive; they are not a sample.
+Each line gives the median, the geometric mean and the count of tasks where C# is higher, over the defined ratios only, with its denominator in the form median over k of n tasks and its line of undefined tasks. A line is given for all pairs and for the pairs without those that hold an unpaired session or a session that ran under foreign load. The summaries are descriptive; they are not a sample.
 
 {{block:overall}}
 
@@ -94,9 +100,11 @@ The five cost checks of the cost views, one column each (cost check T1 to cost c
 
 {{block:quiet}}
 
-The five spend lines add up to what the ledger holds:
+The spend lines add up to what the ledger holds:
 
 {{block:spend}}
+
+The pilot line holds the sessions of the two pilot pairs. The A/A line holds the twins, the recorded A/A of the other stack included. The data and void lines hold the charges of the first attempts, and the re-run line holds every session of a later attempt, whatever its class.
 
 ## 12. The voids replayed with the current scan
 
