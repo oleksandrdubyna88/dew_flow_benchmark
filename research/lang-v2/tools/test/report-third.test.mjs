@@ -404,7 +404,8 @@ const refusedCounts = async (change, key) => {
   writeFileSync(file, JSON.stringify(copy));
   const r = render({ data: file, out: tmpDir('lv2-third-counts-out') });
   assert.equal(r.exit, 4, `${key}: ${r.lines.join(' | ')}`);
-  assert.match(r.lines.join('\n'), new RegExp(`the data file (lacks|holds) ${key.replace(/[[\]().]/g, '\\$&')}`));
+  const said = r.lines.join('\n');
+  assert.ok(said.includes(`the data file lacks ${key}`) || said.includes(`the data file holds ${key}`), `the refusal names ${key}: ${said}`);
 };
 
 test('The_render_refuses_a_data_file_that_lacks_a_count_the_harness_tables_print_naming_the_key_and_never_prints_a_zero_for_it', async () => {
@@ -585,7 +586,7 @@ test('The_schema_check_runs_its_validators_in_order_and_reports_the_first_proble
   assert.match(schemaProblem(next), /sessions\[\]\.flags/, 'an entry of a list comes before a session\'s cost');
   const last = copy();
   delete last.spend.cpcAllCostByRid[last.sessions[1].rid];
-  assert.match(schemaProblem(last), new RegExp(`lacks spend\\.cpcAllCostByRid\\.${last.sessions[1].rid}`), 'a session\'s cost is checked');
+  assert.ok(String(schemaProblem(last)).includes(`lacks spend.cpcAllCostByRid.${last.sessions[1].rid}`), 'a session\'s cost is checked');
   assert.equal(schemaProblem(data), null, 'a whole file has none');
 });
 
