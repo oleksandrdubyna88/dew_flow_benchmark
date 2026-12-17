@@ -1236,6 +1236,21 @@ session has its `record.json` with ten passes' verdict, its timestamps, `arm` an
 round started with the round before it unscored; the spend lines are settled. A stop that ended the series leaves this
 unmet, with the missing slots named in the record.
 
+**What happened (step R done, 2026-12-16; the brief above is unchanged).** The 30 slots finished on 2026-12-16 at 19:27:
+60 data sessions scored, one void pair (slot 21, `void: harness (interrupted)`: the host stopped during the slot) and its
+two re-runs, each run alone; nothing was freed, so no `stage-restore` ran. The spend lines are settled at $91.2086 in all
+(pilot $8.2850, A/A $2.7551, data $75.8798, the void $2.0476, the re-runs $2.2411). **One deviation, of the final archive
+only, after the last paid session:** `main`'s `stage-archive` refused the series, because the C# sessions' `box/tmp` holds
+zero-byte sockets and FIFOs that the .NET runtime leaves (82 sockets and 93 FIFOs), and `stage-list.mjs` refused every
+entry that is not a regular file or a link. The harness cannot be accepted again once data exists (`frozenProblem`), and
+removing the entries would change the record (consult `4ee71911`, option C). So the final archive was made by a local tool
+branch cut from the series' branch (`archive/lang-v2-stage1-final-list`, `6486109f`, not on the remote), which differs
+from the series' harness in the archive's listing and copy only: it skips sockets and FIFOs and counts them in
+`archive.json` (v1's `manifest.mjs` already does that), and a copy that the backup folder refuses is a refusal, not a
+crash. The first place, the NAS share, refuses symbolic links (the series holds 284), so the archive was made on a local
+POSIX disk that is not the series' disk (403440 files, verified file by file against the list `cfe69244…`), and one tar
+file of it is on the NAS, its sha256 compared with the stream that wrote it. Porting the skip to `main` is a todo.
+
 ### (c) the read-back — PRs 10 and 11, each before the slot after its read-back slot
 
 In round 1 and in round 2, the pair the schedule named from the seed (one daemon, one web) is read back by an Opus judge with
