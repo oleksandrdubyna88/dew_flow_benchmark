@@ -54,11 +54,14 @@ export function attempts(data) {
   return table(['Session', 'Slot', 'Round', 'Task', 'Stack', 'Attempt', 'Label', 'Class', 'Verdict', 'Revised verdict', 'Cost', 'Flags'], rows);
 }
 
-/** The quiet flags: each pair's, and each session's own flags and run flags. */
+/** The flags of a pair: the pair record's own and those of its sessions, each once (the record's flags and the run's flags overlap, and a session can carry a flag the pair record lacks). */
+const pairFlagsOf = ({ data, pair }) => [...new Set([...pair.flags, ...data.sessions.filter(s => s.slot === pair.slot).flatMap(flagsOf)])];
+
+/** The quiet flags: each pair's (the union of its own flags and its sessions' flags), and each session's own flags and run flags with its label; every column has a header. */
 export function quiet(data) {
-  const pairs = data.pairs.map(p => [`pair ${p.slot}`, p.task, p.flags.length === 0 ? 'none' : p.flags.join('; '), p.unpaired ? 'unpaired' : 'paired']);
-  const own = data.sessions.filter(s => flagsOf(s).length > 0).map(s => [s.rid, s.task, flagsText(s), '']);
-  return `${table(['Pair', 'Task', 'Flags', 'State'], pairs)}\n\n${own.length === 0 ? 'No session carries a flag of its own.' : table(['Session', 'Task', 'Flags', ''], own)}`;
+  const pairs = data.pairs.map(p => [`pair ${p.slot}`, p.task, pairFlagsOf({ data, pair: p }).join('; ') || 'none', p.unpaired ? 'unpaired' : 'paired']);
+  const own = data.sessions.filter(s => flagsOf(s).length > 0).map(s => [s.rid, s.task, flagsText(s), s.label]);
+  return `${table(['Pair', 'Task', 'Flags (the pair and its sessions)', 'State'], pairs)}\n\n${own.length === 0 ? 'No session carries a flag of its own.' : table(['Session', 'Task', 'Flags', 'Label'], own)}`;
 }
 
 /** The adjudication's counts and the files it names by their sha256 (the evidence stays in the private folder). */

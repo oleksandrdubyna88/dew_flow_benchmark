@@ -13,7 +13,7 @@ const TOP = Object.freeze([
   ['head', 'object'], ['series', 'object'], ['sessions', 'array'], ['pairs', 'array'], ['flaggedSlots', 'array'], ['tokenModels', 'array'], ['culture', 'object'], ['runSh', 'object'], ['memory', 'object'], ['memoryWithoutFlagged', 'object'],
   ['adjudication', 'object'], ['identities', 'object'], ['controls', 'array'], ['quotes', 'object'], ['figures', 'object'], ['prediction', 'object'], ['prediction.lines', 'array'], ['prediction.sha256', 'string'], ['pilot', 'object'],
   ['amendments', 'object'], ['amendments.byHand', 'array'], ['amendments.instrument', 'array'], ['amendments.inputs', 'array'], ['memoryEvidence', 'object'], ['memoryEvidence.thresholdPercent', 'number'], ['spend', 'object'],
-  ['spend.lines', 'object'], ['spend.sessions', 'object'], ['spend.other', 'number'], ['spend.ledgerTotal', 'number'], ['spend.withoutFlagged', 'object'], ['spend.withoutFlagged.lines', 'object'], ['replay', 'object'], ['replay.voids', 'array'],
+  ['spend.lines', 'object'], ['spend.sessions', 'object'], ['spend.sessions.other', 'array'], ['spend.recordedTwins', 'array'], ['spend.other', 'number'], ['spend.ledgerTotal', 'number'], ['spend.withoutFlagged', 'object'], ['spend.withoutFlagged.lines', 'object'], ['replay', 'object'], ['replay.voids', 'array'],
   ['replay.foundByTheScan', 'array'], ['replay.scan', 'object'],
 ]);
 const TWIN = Object.freeze([['pilot.twinSpread', 'object'], ['pilot.twinSpread.g9', 'object'], ['pilot.twinSpread.g9.pair', 'string'], ['pilot.twinSpread.g9.ratios', 'object'], ['pilot.twinSpread.g19', 'stringOrNull'], ...RATIO_KEYS.map(k => [`pilot.twinSpread.g9.ratios.${k}`, 'number'])]);
