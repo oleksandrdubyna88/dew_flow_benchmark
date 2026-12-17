@@ -6,6 +6,7 @@ import path from 'node:path';
 import { fail, ok } from '../../../spikes/minigit-bench/lib/result.mjs';
 import { REVISED_FILE, SUMMARY_FILE, completeProblem, dataRowsProblem, revisedProblems, scoreFingerprint, staleProblem, summaryProblems } from './adjudication-contract.mjs';
 import { sha256Of } from './boundary.mjs';
+import { droppedPacketsOf } from './extract-adjudication-sets.mjs';
 import { harnessByTaskStack, harnessProblem } from './extract-harness.mjs';
 
 /** One file: `ok({ file, bytes })` | `fail` naming the file when it cannot be read or is not JSON. */
@@ -52,17 +53,17 @@ export function countsOf({ revised, summary }) {
   return {
     revised: {
       rows: revised.rows.length, rejectedToAccepted: (flips.rejectedToAccepted ?? []).length, acceptedToRejected: (flips.acceptedToRejected ?? []).length, packets: revised.rows.reduce((n, r) => n + r.packets, 0), buildFailed: revised.rows.filter(r => r.buildFailed).length,
-      droppedCasesPerTask: revised.droppedCasesPerTask, harnessSessions: harness.map(r => r.rid).sort(), harnessPivotalSessions: harness.filter(r => r.harnessPivotal).map(r => r.rid).sort(),
+      droppedCasesPerTask: revised.droppedCasesPerTask, droppedPacketsPerTask: droppedPacketsOf({ rows: revised.rows, tasks: Object.keys(revised.droppedCasesPerTask) }), harnessSessions: harness.map(r => r.rid).sort(), harnessPivotalSessions: harness.filter(r => r.harnessPivotal).map(r => r.rid).sort(),
     },
     summary: { rows: summary.rows }, harnessByTaskStack: harnessByTaskStack({ revised, summary }),
   };
 }
 
-/** The revised reading of a session: what the report keeps of its row. */
-const revisedOf = row => ({ verdict: row.revisedVerdict, accepted: row.revisedAccepted, harnessCases: row.harnessCases, harnessPivotal: row.harnessPivotal });
+/** The revised reading of a session: what the report keeps of its row (the verdict, the counts of its packets and the flags). */
+const revisedOf = row => ({ verdict: row.revisedVerdict, accepted: row.revisedAccepted, packets: row.packets, droppedCases: row.droppedCases, buildFailed: row.buildFailed, harnessCases: row.harnessCases, harnessPivotal: row.harnessPivotal });
 
 /**
- * The adjudication for the data sessions `sessions` (their rows of the extraction) of a series: `ok({ byRid: { <rid>: { verdict, accepted, harnessCases, harnessPivotal } }, counts, revisedSha256, summarySha256 })` | `fail(sentence)`.
+ * The adjudication for the data sessions `sessions` (their rows of the extraction) of a series: `ok({ byRid: { <rid>: { verdict, accepted, packets, droppedCases, buildFailed, harnessCases, harnessPivotal } }, counts, revisedSha256, summarySha256 })` | `fail(sentence)`.
  */
 export function adjudicationOf({ series, sessions }) {
   const rids = sessions.map(s => s.rid);

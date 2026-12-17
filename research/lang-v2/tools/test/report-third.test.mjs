@@ -357,8 +357,8 @@ test('The_report_shows_per_task_and_stack_the_harness_cases_the_step_one_exclusi
   const named = ([task, stack, judged, specAmbiguity, notAmbiguous, product, harness, pivotal]) => ({ task, stack, judged, specAmbiguity, notAmbiguous, product, harness, pivotal });
   assert.deepEqual(named(countsRowOf({ text, task: '10', stack: 'TS' })), { pivotal: '1', harness: '1', product: '0', notAmbiguous: '1', specAmbiguity: '0', judged: '1', stack: 'TS', task: '10' }, 'the task-ten row: its single packet is the pivotal harness case');
   assert.deepEqual(countsRowOf({ text, task: '05', stack: 'C#' }), ['05', 'C#', '0', '0', '0', '0', '0', '0'], 'a task with no case prints zeros');
-  assert.ok(rowsOf(section, '04').includes('| 04 | 1 |'), 'the cases excluded at step 1 of task 04: one');
-  assert.ok(rowsOf(section, '10').includes('| 10 | 0 |'), 'and none of task 10');
+  assert.ok(rowsOf(section, '04').includes('| 04 | 1 | 1 |'), 'the cases excluded at step 1 of task 04: one, and one packet dropped (the one judged spec-ambiguity)');
+  assert.ok(rowsOf(section, '10').includes('| 10 | 0 | 0 |'), 'and none of task 10, no packet dropped');
 });
 
 const sentinelFiles = [['adjudication/map.json', '{"entries":{"BLINDSENTINEL1":{"rid":"05c1","caseId":"CASESENTINEL1"}}}'], ['adjudication/step2-BLINDSENTINEL1.json', '{"verdict":"harness","reason":"REASONSENTINEL zqv-alpha zqv-beta"}'], ['adjudication-packets/BLINDSENTINEL1.md', '# CASESENTINEL1\nPACKETSENTINEL zqv-gamma zqv-delta']];
