@@ -31,3 +31,14 @@ export const spendSpecs = () => [
 ];
 let spendWorld;
 export const spendFixture = () => { spendWorld ??= world({ specs: spendSpecs(), extra: SPEND_EXTRA }); return spendWorld; };
+
+/** Each task's two stacks differ by a hair in one measure, and one pair of values is equal, so that a ratio prints as 1.00 while it is above one, below one or exactly one. TS is the denominator (cost 1, wall 1000, model_api 600, active 400, 10000 tokens). */
+export const HAIR = ({ task, stack }) => {
+  const c = stack === 'csharp';
+  const over = {
+    '05': { usd: c ? 1.004 : 1, tokens: c ? 9996 : 10000 }, '07': { usd: c ? 0.996 : 1 }, 10: { usd: 1, active: c ? 401 : 400 }, '04': { wall: c ? 1001 : 1000, api: c ? 599 : 600, usd: 1 }, '06': { wall: c ? 999 : 1000, api: c ? 601 : 600, usd: 1 }, '08': { tokens: c ? 10004 : 10000, usd: 1 },
+  };
+  return { tokens: 10000, ...over[task] };
+};
+let hairWorld;
+export const hairFixture = () => { hairWorld ??= world({ specs: defaultSpecs(HAIR) }); return hairWorld; };

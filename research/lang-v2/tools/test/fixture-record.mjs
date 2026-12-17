@@ -123,11 +123,11 @@ function summaryRowsOf(data) {
   return groups.map(group => { const [task, stack] = group.split(' '); return summaryRowOf({ task, stack, own: data.filter(s => s.task === task && s.stack === stack) }); });
 }
 
-/** The adjudication's two files of the registered shape, over the data sessions of `specs`. `revised` is `{ rid: revisedVerdict }`; `over` changes the files' top level; `skip` leaves a file out. A spec's `harness`, `product` and `specAmbiguity` are its packets by class. */
+/** The adjudication's two files of the registered shape, over the data sessions of `specs`. `revised` is `{ rid: revisedVerdict }`; `over` changes the files' top level; `skip` leaves a file out. A spec's `harness`, `product` and `specAmbiguity` are its packets by class; its `dropped` (default: its `specAmbiguity`) is the number of its packets whose case was dropped at step 1: a packet judged ambiguous has its case dropped, and a case judged so in another session's packet is dropped here too. */
 export function writeAdjudication({ series, specs, revised = {}, over = {}, skip = [] }) {
   const data = specs.filter(s => s.data === true);
   const head = { tool: { name: 'adjudicate', files: {} }, tag: { name: TAG, commit: 'b'.repeat(40) }, rules: { file: 'adjudication-rules.json', sha256: 'c'.repeat(64) }, reads: [] };
-  const rows = data.map(s => { const verdict = revised[s.rid] ?? s.verdict; return { rid: s.rid, task: s.task, stack: s.stack, round: s.round, attempt: s.attempt, primaryVerdict: s.verdict, revisedVerdict: verdict, primaryAccepted: s.verdict === 'accepted', revisedAccepted: verdict === 'accepted', packets: (s.harness ?? 0) + (s.product ?? 0), droppedCases: 0, buildFailed: false, harnessCases: s.harness ?? 0, harnessPivotal: s.harnessPivotal === true }; });
+  const rows = data.map(s => { const verdict = revised[s.rid] ?? s.verdict; return { rid: s.rid, task: s.task, stack: s.stack, round: s.round, attempt: s.attempt, primaryVerdict: s.verdict, revisedVerdict: verdict, primaryAccepted: s.verdict === 'accepted', revisedAccepted: verdict === 'accepted', packets: (s.harness ?? 0) + (s.product ?? 0), droppedCases: s.dropped ?? s.specAmbiguity ?? 0, buildFailed: false, harnessCases: s.harness ?? 0, harnessPivotal: s.harnessPivotal === true }; });
   const fingerprint = scoreFingerprint({ series, rids: data.map(s => s.rid) });
   const files = {
     'adjudication/revised.json': { head, rows, droppedCasesPerTask: Object.fromEntries(TASKS.map(t => [t, 0])), complete: true, fingerprint: fingerprint.value, ...over.revised },

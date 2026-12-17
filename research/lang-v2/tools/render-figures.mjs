@@ -13,16 +13,17 @@ const taskOf = ({ data, reading, set, task }) => data.figures[reading][set].task
 /** The tables of a block for each set, each under its caption. */
 const perSet = ({ data, make }) => SETS.map(([set]) => `${setCaption({ data, set })}\n\n${make(set)}`).join('\n\n');
 
-/** One measure's table over one set: a row per task, the stacks' cells and the ratio under both readings. */
-function measureTable({ data, measure, set }) {
-  const head = ['Task', 'Kind', 'C# (primary)', 'TS (primary)', 'C#/TS (primary)', 'C# (revised)', 'TS (revised)', 'C#/TS (revised)'];
-  const rows = TASKS.map(task => {
-    const [p, r] = [taskOf({ data, reading: 'primary', set, task }), taskOf({ data, reading: 'revised', set, task })];
-    const cells = t => [stackCell({ cell: t.cells.csharp, measure }), stackCell({ cell: t.cells.node, measure }), ratioCell({ outcome: t.outcomes[measure], measure })];
-    return [task, kindOf(data, task), ...cells(p), ...cells(r)];
-  });
-  return table(head, rows);
+const MEASURE_HEAD = Object.freeze(['Task', 'Kind', 'C# (primary)', 'TS (primary)', 'C#/TS (primary)', 'C# (revised)', 'TS (revised)', 'C#/TS (revised)']);
+
+/** The cells of one task of one measure over one set: the kind, and for each reading the two stacks' values and the ratio. */
+function measureRow({ data, measure, set, task }) {
+  const [p, r] = [taskOf({ data, reading: 'primary', set, task }), taskOf({ data, reading: 'revised', set, task })];
+  const cells = t => [stackCell({ cell: t.cells.csharp, measure }), stackCell({ cell: t.cells.node, measure }), ratioCell({ outcome: t.outcomes[measure], measure })];
+  return [task, kindOf(data, task), ...cells(p), ...cells(r)];
 }
+
+/** One measure's table over one set: a row per task, the stacks' cells and the ratio under both readings. */
+const measureTable = ({ data, measure, set }) => table(MEASURE_HEAD, TASKS.map(task => measureRow({ data, measure, set, task })));
 
 /** The sentence of the cost basis, in its own paragraph, under `CPC_all` alone (the measure that adds the voids' cost). */
 const costBasisOf = ({ data, measure }) => (measure === 'cpcAll' ? `\n\n${costBasis(data)}` : '');
@@ -67,11 +68,13 @@ export function overall(data) {
   return `${twinSummary(data)}\n\n${table(head, measuresOf(data.tokenModels).flatMap(measure => summaryRows({ data, measure })))}`;
 }
 
-/** The known and the original tasks as two listings of the per-task ratio of CPC under both readings, over one set; no line sums either group. */
+/** The rows of a listing over one set: every measure of the report for each task of the group, the measure named first (a listing, never a summary line). */
+const listingRows = ({ data, set, tasks }) => measuresOf(data.tokenModels).flatMap(m => tasks.map(task => [m.label, ...measureRow({ data, measure: m.id, set, task })]));
+
+/** The known and the original tasks as two listings of every measure's per-task values and ratio under both readings, over one set; no line sums either group. */
 function listingsOf({ data, set }) {
-  const cpcCell = ({ reading, task }) => ratioCell({ outcome: taskOf({ data, reading, set, task }).outcomes.cpc, measure: 'cpc' });
-  const listing = (title, tasks) => `**${title}**\n\n${table(['Task', 'Kind', 'CPC C#/TS (primary)', 'CPC C#/TS (revised)'], tasks.map(task => [task, kindOf(data, task), cpcCell({ reading: 'primary', task }), cpcCell({ reading: 'revised', task })]))}`;
+  const listing = (title, tasks) => `**${title}**\n\n${table(['Measure', ...MEASURE_HEAD], listingRows({ data, set, tasks }))}`;
   return [listing('Known tasks (the model may know them)', KNOWN_TASKS), listing('Original tasks', ORIGINAL_TASKS)].join('\n\n');
 }
 
-export const knownOriginal = data => `${twinReference(data, 'cpc')}\n\n${perSet({ data, make: set => listingsOf({ data, set }) })}`;
+export const knownOriginal = data => `${twinSummary(data)}\n\n${perSet({ data, make: set => listingsOf({ data, set }) })}`;

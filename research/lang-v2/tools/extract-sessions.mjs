@@ -24,12 +24,15 @@ function lackOf({ rid, explore, entry }) {
   return bad ? `${rid}: a data session has no ${lacking[0]} in its record (${whyOf(explore[lacking[0]])}): the report names the arm, the model and the verdict of every one` : null;
 }
 
+/** The attempts of a pass whose own `kind` (the class the harness recorded in the attempt file) is `kind`. */
+const countKind = (attempts, kind) => attempts.filter(a => a.kind === kind).length;
+
 /** The part of the explore section a row keeps: counts and names; the passes' attempts come from the pass files (`explore.passes` is the count of passes completed). */
 function exploreOf({ explore, attempts }) {
   const dev = known(explore.deviations);
   return {
     scoringMs: known(explore.scoringMs), scoringState: known(explore.scoringState), passRate: known(explore.passRate), deviations: dev === null ? null : { count: dev.count, paths: dev.paths ?? [] },
-    passes: attempts.map(p => ({ n: p.n, profile: p.profile, attempts: p.attempts.length, completed: p.attempts.filter(a => a.kind === 'completed').length })),
+    passes: attempts.map(p => ({ n: p.n, profile: p.profile, attempts: p.attempts.length, completed: countKind(p.attempts, 'completed'), environment: countKind(p.attempts, 'environment') })),
   };
 }
 
@@ -38,7 +41,7 @@ const partitionOf = record => { const part = known(record.time?.partition); retu
 
 function rowOf({ entry, record, explore, facts, memory, attempts }) {
   return {
-    rid: entry.rid, slot: entry.pair, task: entry.task, kind: kindOfTask(entry.task), round: entry.round, stack: entry.stack, attempt: entry.attempt, label: entry.label, class: record.class, data: entry.data === true,
+    rid: entry.rid, runKind: entry.kind, slot: entry.pair, task: entry.task, kind: kindOfTask(entry.task), round: entry.round, stack: entry.stack, attempt: entry.attempt, label: entry.label, class: record.class, data: entry.data === true,
     arm: known(explore.arm), model: known(explore.model), modelWhy: known(explore.model) === null ? whyOf(explore.model) : null, scored: known(explore.scored) === true, verdict: known(explore.verdict), accepted: known(explore.accepted) === true,
     flags: record.flags ?? [], runFlags: entry.run?.flags ?? [], ...exploreOf({ explore, attempts }), partition: partitionOf(record), memory, culture: facts?.culture ?? null, runSh: facts?.runSh ?? null, metrics: metricsOf(record),
   };

@@ -58,7 +58,7 @@ test('The_data_file_carries_the_revised_verdict_per_session_and_nothing_else_of_
   await ok(f);
   const data = dataOf(f);
   const row = data.sessions.find(s => s.rid === '10n1');
-  assert.deepEqual(row.revised, { verdict: 'accepted', accepted: true, harnessCases: 2, harnessPivotal: true }, 'the revised verdict, revisedAccepted, harnessCases and harnessPivotal by rid');
+  assert.deepEqual(row.revised, { verdict: 'accepted', accepted: true, packets: 2, droppedCases: 0, buildFailed: false, harnessCases: 2, harnessPivotal: true }, 'the revised verdict, revisedAccepted, the counts of its packets (two harness cases are two packets, none dropped), the failed-build flag, harnessCases and harnessPivotal by rid');
   assert.equal(row.verdict, 'rejected', 'the primary verdict stays what the session\'s record says');
   assert.deepEqual(Object.keys(data.adjudication).sort(), ['counts', 'revisedSha256', 'summarySha256'], 'the adjudication block: counts and the file named by its sha256');
   assert.equal(data.adjudication.revisedSha256, sha(readFileSync(path.join(f.series, 'adjudication', 'revised.json'))), 'the report names the private file by its sha256');
