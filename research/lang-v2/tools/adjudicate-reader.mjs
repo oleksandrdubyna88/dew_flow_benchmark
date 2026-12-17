@@ -1,11 +1,11 @@
 // The cells of a ten-pass series, as the blind adjudication reads them (F3.S3, PR 12; rules `packets-sessions`, `packets-cases`, `packets-build-failed`). The data sessions are the run-map's, as PR 13's extraction reads them (`dataEntries`, `data: true`): a pilot
-// session is of another kind, a void is `data: false`, so neither is here. From a session's stored files only: `record.json` (its verdict and the attempts of its passes), `score/build.json` and the completed passes, which `completedPassesOf` gives as the FIRST completed
+// session is of another kind, a void is `data: false`, so neither is here. From a session's stored files only: `record.json` (its verdict), every attempt of its passes from the pass files, `score/build.json` and the completed passes, which `completedPassesOf` gives as the FIRST completed
 // attempt of each pass number (an environment attempt is no pass). A case failed in a pass when the runner's status is not PASS. Read only; errors are values.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fail, ok } from '../../../spikes/minigit-bench/lib/result.mjs';
 import { PROFILES } from '../../../spikes/lang-explore/lib/verdict.mjs';
-import { completedPassesOf } from './extract-passes.mjs';
+import { attemptsProblem, sessionPassesOf } from './extract-passes.mjs';
 import { dataEntries, sessionPaths } from './extract-series.mjs';
 import { linkProblem } from './reads.mjs';
 
@@ -33,16 +33,19 @@ function passOf({ pass, rid }) {
   return listed ? ok({ n: pass.n, attempt: pass.attempt, profile, cases }) : fail(`${rid}: the completed pass ${pass.file} holds no case list (record.cases)`);
 }
 
-/** The completed passes of a session: `ok([pass])` | `fail`. */
+/** The passes of a session: `ok({ passes, attempts })`, the completed passes checked and every attempt of the ten passes (`sessionPassesOf`) | `fail`. */
 function passesOf({ dir, rid }) {
-  const found = completedPassesOf({ dir, rid });
+  const found = sessionPassesOf({ dir, rid });
   if (!found.ok) return found;
-  const passes = found.value.map(pass => passOf({ pass, rid }));
-  return passes.find(p => !p.ok) ?? ok(passes.map(p => p.value));
+  const passes = found.value.completed.map(pass => passOf({ pass, rid }));
+  return passes.find(p => !p.ok) ?? ok({ passes: passes.map(p => p.value), attempts: found.value.attempts });
 }
 
 /** The first `fail` of the results, or null. */
 const firstFail = results => results.find(r => !r.ok) ?? null;
+
+/** A session whose build failed ran no pass: its verdict stands and its pass files, if any, are never read (`storedProblem`), so they are not compared either. Otherwise `attemptsProblem`. */
+const comparedAttempts = ({ dir, rid, build, attempts, record }) => (build.ok === false ? null : attemptsProblem({ dir, rid, attempts, recorded: known(record.explore?.passes) }));
 
 /** The session an entry names: `ok({ rid, task, stack, round, attempt, arm, build, buildFailed, primaryVerdict, attempts, passes })` | `fail` naming the session. */
 export function readSession({ series, entry }) {
@@ -53,7 +56,9 @@ export function readSession({ series, entry }) {
   if (bad !== null) return bad;
   const verdict = known(record.value.explore?.verdict);
   if (verdict === null) return fail(`${rid}: a data session has no verdict in its record: the adjudication reads the verdict the harness stored`);
-  return ok({ rid, task: entry.task, stack: entry.stack, round: entry.round, attempt: entry.attempt, arm: entry.arm, build: build.value, buildFailed: build.value.ok === false, primaryVerdict: verdict, attempts: known(record.value.explore.passes) ?? [], passes: passes.value });
+  const against = comparedAttempts({ dir, rid, build: build.value, attempts: passes.value.attempts, record: record.value });
+  if (against !== null) return fail(against);
+  return ok({ rid, task: entry.task, stack: entry.stack, round: entry.round, attempt: entry.attempt, arm: entry.arm, build: build.value, buildFailed: build.value.ok === false, primaryVerdict: verdict, attempts: passes.value.attempts, passes: passes.value.passes });
 }
 
 /** The sentence refusing a link on the way to a file of a data session, or null (a tool reads no file through a link). */
