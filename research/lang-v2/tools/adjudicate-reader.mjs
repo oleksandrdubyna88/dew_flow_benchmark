@@ -44,6 +44,9 @@ function passesOf({ dir, rid }) {
 /** The first `fail` of the results, or null. */
 const firstFail = results => results.find(r => !r.ok) ?? null;
 
+/** A session whose build failed ran no pass: its verdict stands and its pass files, if any, are never read (`storedProblem`), so they are not compared either. Otherwise `attemptsProblem`. */
+const comparedAttempts = ({ dir, rid, build, attempts, record }) => (build.ok === false ? null : attemptsProblem({ dir, rid, attempts, recorded: known(record.explore?.passes) }));
+
 /** The session an entry names: `ok({ rid, task, stack, round, attempt, arm, build, buildFailed, primaryVerdict, attempts, passes })` | `fail` naming the session. */
 export function readSession({ series, entry }) {
   const { rid } = entry;
@@ -53,8 +56,7 @@ export function readSession({ series, entry }) {
   if (bad !== null) return bad;
   const verdict = known(record.value.explore?.verdict);
   if (verdict === null) return fail(`${rid}: a data session has no verdict in its record: the adjudication reads the verdict the harness stored`);
-  // A session whose build failed ran no pass: its verdict stands and its pass files, if any, are never read (`storedProblem`), so they are not compared either.
-  const against = build.value.ok === false ? null : attemptsProblem({ dir, rid, attempts: passes.value.attempts, recorded: known(record.value.explore?.passes) });
+  const against = comparedAttempts({ dir, rid, build: build.value, attempts: passes.value.attempts, record: record.value });
   if (against !== null) return fail(against);
   return ok({ rid, task: entry.task, stack: entry.stack, round: entry.round, attempt: entry.attempt, arm: entry.arm, build: build.value, buildFailed: build.value.ok === false, primaryVerdict: verdict, attempts: passes.value.attempts, passes: passes.value.passes });
 }

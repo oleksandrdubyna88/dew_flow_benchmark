@@ -79,19 +79,35 @@ function buildOkOf({ dir, rid }) {
   try { return ok(JSON.parse(readFileSync(path.join(dir, 'score', 'build.json'), 'utf8')).ok !== false); } catch { return fail(`${rid}: score/build.json cannot be read as JSON`); }
 }
 
+/** A data session whose build passed has its attempts compared with the harness's (`attemptsProblem`): the `fail`, or null. Not a data session, or a failed build (no pass ran): null. */
+function comparedAttempts({ dir, entry, explore, attempts }) {
+  if (entry.data !== true) return null;
+  const built = buildOkOf({ dir, rid: entry.rid });
+  if (!built.ok) return built;
+  return built.value ? againstHarness({ dir, rid: entry.rid, explore, attempts }) : null;
+}
+
+const againstHarness = ({ dir, rid, explore, attempts }) => {
+  const against = attemptsProblem({ dir, rid, attempts, recorded: known(explore.passes) });
+  return against === null ? null : fail(against);
+};
+
 /** The facts, the memory counts and the attempts of a session, from its passes read once: `ok({ facts, memory, attempts })` | the first `fail`. */
 function readFacts({ series, entry, explore }) {
   const dir = path.join(series, 's', entry.rid);
   const passes = sessionPassesOf({ dir, rid: entry.rid });
   if (!passes.ok) return passes;
-  const built = entry.data === true ? buildOkOf({ dir, rid: entry.rid }) : ok(false);
-  if (!built.ok) return built;
-  const against = built.value ? attemptsProblem({ dir, rid: entry.rid, attempts: passes.value.attempts, recorded: known(explore.passes) }) : null;
-  if (against !== null) return fail(against);
-  const facts = factsOf({ series, entry, explore, passes: passes.value.completed });
+  const against = comparedAttempts({ dir, entry, explore, attempts: passes.value.attempts });
+  if (against !== null) return against;
+  return factsAndMemory({ series, entry, explore, ...passes.value });
+}
+
+/** The facts and the memory counts from the completed passes, with the attempts: `ok({ facts, memory, attempts })` | the first `fail`. */
+function factsAndMemory({ series, entry, explore, completed, attempts }) {
+  const facts = factsOf({ series, entry, explore, passes: completed });
   if (!facts.ok) return facts;
-  const memory = memoryFactsOf({ entry, passes: passes.value.completed });
-  return memory.ok ? ok({ facts: facts.value, memory: memory.value, attempts: passes.value.attempts }) : memory;
+  const memory = memoryFactsOf({ entry, passes: completed });
+  return memory.ok ? ok({ facts: facts.value, memory: memory.value, attempts }) : memory;
 }
 
 /** The refusal for a session whose record says another data-ness than the run-map (the run-map is the one source), or null. */

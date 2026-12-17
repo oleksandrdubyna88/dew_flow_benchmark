@@ -58,8 +58,10 @@ export function completedPassesOf({ dir, rid }) {
 
 /** One pass as compared: its number, its profile when it has an attempt, and its attempts' numbers and kinds. */
 const keyOf = p => JSON.stringify([p.n, p.attempts.length > 0 ? p.profile : null, p.attempts.map(a => [a.attempt, a.kind])]);
-const isAttempt = a => a !== null && typeof a === 'object' && Number.isInteger(a.attempt) && typeof a.kind === 'string';
-const isPass = p => p !== null && typeof p === 'object' && Number.isInteger(p.n) && Array.isArray(p.attempts) && p.attempts.every(isAttempt);
+const isObject = v => v !== null && typeof v === 'object';
+const isAttempt = a => isObject(a) && Number.isInteger(a.attempt) && typeof a.kind === 'string';
+const hasAttempts = p => Array.isArray(p.attempts) && p.attempts.every(isAttempt);
+const isPass = p => isObject(p) && Number.isInteger(p.n) && hasAttempts(p);
 
 /** The harness's snapshot of the attempts, from `score/verdict.json`: `ok([pass])` | `fail` naming the file. */
 function snapshotOf({ dir, rid }) {
@@ -76,14 +78,25 @@ function snapshotOf({ dir, rid }) {
  * the snapshot the harness wrote when it scored by judging the same files against the expected cases. The snapshot is compared, never read as a source.
  */
 export function attemptsProblem({ dir, rid, attempts, recorded }) {
+  const counted = countProblem({ rid, attempts, recorded });
+  if (counted !== null) return counted;
+  const snapshot = snapshotOf({ dir, rid });
+  return snapshot.ok ? passProblem({ rid, attempts, snapshot: snapshot.value }) : snapshot.reason;
+}
+
+/** The sentence refusing attempts whose passes with a completed attempt are not the record's count, or a record with no known count, or null. */
+function countProblem({ rid, attempts, recorded }) {
   if (!Number.isInteger(recorded)) return `${rid}: record.json holds no known count of completed passes (explore.passes): the pass files cannot be checked against it`;
   const done = attempts.filter(p => p.attempts.some(a => a.kind === COMPLETED)).length;
-  if (done !== recorded) return `${rid}: ${done} pass(es) have a completed attempt file, and record.json says ${recorded} completed: a pass file is missing or was added`;
-  const snapshot = snapshotOf({ dir, rid });
-  if (!snapshot.ok) return snapshot.reason;
-  const theirs = new Map(snapshot.value.map(p => [p.n, keyOf(p)]));
+  return done === recorded ? null : `${rid}: ${done} pass(es) have a completed attempt file, and record.json says ${recorded} completed: a pass file is missing or was added`;
+}
+
+/** The sentence naming the first pass whose attempts are not the snapshot's (or a snapshot pass outside the ten), or null. */
+function passProblem({ rid, attempts, snapshot }) {
+  const theirs = new Map(snapshot.map(p => [p.n, keyOf(p)]));
   const differs = attempts.find(p => keyOf(p) !== (theirs.get(p.n) ?? keyOf({ n: p.n, attempts: [] })));
-  const extra = snapshot.value.find(p => p.n < 1 || p.n > PASS_COUNT);
-  const pass = differs?.n ?? extra?.n;
-  return pass === undefined ? null : `${rid}: pass ${pass}: the attempts read from the pass files (${differs ? keyOf(differs) : 'none'}) are not the ones the harness stored in score/verdict.json when it scored (${theirs.get(pass) ?? 'none'})`;
+  const pass = differs?.n ?? snapshot.find(p => p.n < 1 || p.n > PASS_COUNT)?.n;
+  if (pass === undefined) return null;
+  const mine = differs === undefined ? 'none' : keyOf(differs);
+  return `${rid}: pass ${pass}: the attempts read from the pass files (${mine}) are not the ones the harness stored in score/verdict.json when it scored (${theirs.get(pass) ?? 'none'})`;
 }
