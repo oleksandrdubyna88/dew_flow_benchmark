@@ -42,10 +42,11 @@ const spendFixture = () => { spendWorld ??= world({ specs: spendSpecs(), extra: 
 
 test('The_spend_lines_hold_exactly_the_sessions_the_contract_names_and_the_recorded_twins_are_on_the_A_A_line', async () => {
   const { data, text } = await spendFixture();
-  const { lines, sessions } = data.spend;
-  assert.deepEqual(sessions.pilot, ['pl0001', 'pp1'], 'the pilot line holds the sessions of the pilot pairs (3 + 1 usd)');
-  assert.deepEqual(sessions['A/A'], ['aa1', 'rt1'], 'the A/A line holds the A/A twin and the recorded twin of the other stack, which the run-map holds as kind pilot (16 + 4 usd)');
-  assert.deepEqual([lines.pilot, lines['A/A'], lines.data, lines.void, lines['re-run']], [4, 20, 17, 4, 1], 'data: 6 C# x 2 usd + 5 TS x 1 usd; void: the contaminated session; re-run: its attempt 2');
+  const { lines } = data.spend;
+  assert.deepEqual([lines.pilot, lines['A/A'], lines.data, lines.void, lines['re-run']], [4, 20, 17, 4, 1], 'pilot: 3 + 1 usd; A/A: the twin 16 + the recorded twin of the other stack 4 (run-map kind pilot); data: 6 C# x 2 usd + 5 TS x 1 usd; void: the contaminated session; re-run: its attempt 2');
+  const { sessions } = data.spend;
+  assert.deepEqual(sessions.pilot, ['pl0001', 'pp1'], 'the pilot line holds the sessions of the pilot pairs');
+  assert.deepEqual(sessions['A/A'], ['aa1', 'rt1'], 'the A/A line holds the A/A twin and the recorded twin of the other stack');
   assert.equal(data.spend.ledgerTotal, 46, 'the five lines add up to what the ledger holds');
   assert.deepEqual(sessions['re-run'], ['08n2']);
   assert.deepEqual(sessions.void, ['08n1']);
