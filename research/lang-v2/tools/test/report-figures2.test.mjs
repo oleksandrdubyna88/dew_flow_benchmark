@@ -39,14 +39,14 @@ test('The_A_A_line_holds_the_two_twins_and_the_recorded_A_A_of_the_other_stack_i
 test('The_spend_block_names_the_five_registered_lines_and_an_other_line_only_when_the_other_line_holds_a_session', async () => {
   const { text } = await spendFixture();
   const section = sectionOf(text, 11);
-  assert.match(section, /The spend is shown on 5 lines: pilot, A\/A, data, void, re-run, and an `other` line for the recorded A\/A of the other stack, so that the lines add up to the ledger\./);
+  assert.match(section, /The spend is shown on the contract's five spend lines: pilot, A\/A, data, void, re-run, and an `other` line for the recorded A\/A of the other stack, so that the lines add up to the ledger\./);
   assert.deepEqual(rowsOf(section, 'other'), ['| other | 1 | $4.0000 | $4.0000 |'], 'one session, 4 usd, and 4 without the flagged pairs (rt1 is no data slot)');
   assert.equal(/A\/A line holds the twins, the recorded A\/A of the other stack included/.test(section), false, 'the prose no longer puts the recorded twins on the A/A line');
   assert.match(section, /The A\/A line holds the two twins of the A\/A\./);
   const none = (await world()).text;
   assert.equal(sectionOf(none, 11).includes('`other`'), false, 'no session on the other line: no clause');
   assert.deepEqual(rowsOf(sectionOf(none, 11), 'other'), [], 'and no row');
-  assert.match(sectionOf(none, 11), /The spend is shown on 5 lines: pilot, A\/A, data, void, re-run\.\n/);
+  assert.match(sectionOf(none, 11), /The spend is shown on the contract's five spend lines: pilot, A\/A, data, void, re-run\.\n/);
 });
 
 test('A_report_with_no_session_on_the_other_line_does_not_mention_an_other_line_anywhere', async () => {
@@ -58,7 +58,7 @@ test('A_report_with_no_session_on_the_other_line_does_not_mention_an_other_line_
 });
 
 const ZERO = { pilot: 0, 'A/A': 0, data: 0, void: 0, 're-run': 0 };
-const spendData = ({ other, recordedTwins }) => ({ spend: { lines: ZERO, sessions: { pilot: [], 'A/A': [], data: [], void: [], 're-run': [], other }, other: 2.5, ledgerTotal: 2.5, recordedTwins, withoutFlagged: { lines: ZERO, other: 1.5, ledgerTotal: 1.5 } } });
+const spendData = ({ other, recordedTwins, otherEntry = null }) => ({ sessions: [], spend: { lines: ZERO, chargeByRid: {}, otherEntry, sessions: { pilot: [], 'A/A': [], data: [], void: [], 're-run': [], other }, other: 2.5, ledgerTotal: 2.5, recordedTwins, withoutFlagged: { lines: ZERO, other: 1.5, ledgerTotal: 1.5 } } });
 
 test('The_other_line_is_described_from_its_sessions_the_recorded_A_A_when_all_are_its_twins_else_sessions_no_registered_line_names', async () => {
   const { spend } = await import('../render-audit.mjs');
@@ -158,19 +158,22 @@ test('The_render_refuses_a_G_19_of_the_wrong_shape_naming_the_field', async () =
 
 // ---- item 4: a ratio that rounds to one
 
-const task = (cpc, wallMs) => ({ outcomes: { cpc: { case: 'defined', value: cpc }, wallMs: { case: 'defined', value: wallMs } } });
+/** The two stacks' unrounded values behind a ratio (the TS value is 1, so the C# value is the ratio) and the attempts each median leaves out. */
+const sidesOf = ratio => ({ csharp: { missing: 0, value: ratio }, node: { missing: 0, value: 1 } });
+const task = (cpc, wallMs) => ({ outcomes: { cpc: { case: 'defined', value: cpc, ...sidesOf(cpc) }, wallMs: { case: 'defined', value: wallMs, ...sidesOf(wallMs) } } });
 const figOf = ({ cpc05 = 0.8, wall05 = 0.8 } = {}) => ({
   tasks: { '05': task(cpc05, wall05), '07': task(0.8, 0.8), 10: task(0.8, 0.8), '04': task(0.8, 0.8), '06': task(0.8, 0.8), '08': task(0.8, 0.8) },
   perKind: { daemon: { cpc: { median: 0.8 } }, web: { cpc: { median: 0.8 } } }, overall: { cpc: { k: 6, n: 6, median: 0.8, higher: 0 } },
 });
 const wallLine = async wall05 => (await import('../render-prediction.mjs')).judgeLines(figOf({ wall05 }))[4].observation;
 const cpcLine = async cpc05 => (await import('../render-prediction.mjs')).judgeLines(figOf({ cpc05 }))[1].observation;
-const REST = '07 0.80, 10 0.80; web 04 0.80, 06 0.80, 08 0.80';
+const NONE = '(missing C# 0, TS 0)';
+const REST = `07 0.80 ${NONE}, 10 0.80 ${NONE}; web 04 0.80 ${NONE}, 06 0.80 ${NONE}, 08 0.80 ${NONE}`;
 
 test('A_wall_ratio_that_rounds_to_one_but_is_not_one_carries_the_direction_word_from_the_unrounded_value', async () => {
-  assert.equal(await wallLine(419.7 / 419.3), `median wall ratios C#/TS, daemon 05 1.00 (C# longer), ${REST}`, '419.7 over 419.3 is 1.00095: above one, printed 1.00');
-  assert.equal(await wallLine(419.3 / 419.7), `median wall ratios C#/TS, daemon 05 1.00 (C# shorter), ${REST}`, '419.3 over 419.7 is 0.99905: below one, printed 1.00');
-  assert.equal(await wallLine(419.5 / 419.5), `median wall ratios C#/TS, daemon 05 1.00, ${REST}`, 'exactly one is neither: no word');
+  assert.equal(await wallLine(419.7 / 419.3), `median wall ratios C#/TS, daemon 05 1.00 (C# longer; missing C# 0, TS 0), ${REST}`, '419.7 over 419.3 is 1.00095: above one, printed 1.00');
+  assert.equal(await wallLine(419.3 / 419.7), `median wall ratios C#/TS, daemon 05 1.00 (C# shorter; missing C# 0, TS 0), ${REST}`, '419.3 over 419.7 is 0.99905: below one, printed 1.00');
+  assert.equal(await wallLine(419.5 / 419.5), `median wall ratios C#/TS, daemon 05 1.00 ${NONE}, ${REST}`, 'exactly one is neither: no word');
 });
 
 test('A_cost_ratio_that_rounds_to_one_but_is_not_one_says_higher_or_cheaper_and_a_ratio_that_rounds_to_another_value_says_nothing', async () => {
@@ -206,10 +209,10 @@ const FLAGGED = defaultSpecs(({ slot, stack }) => {
   return stack === 'csharp' ? { flags: ['scored under load'] } : { flags: ['harness core contended'], runFlags: ['harness core contended'] };
 });
 
-test('The_flags_of_a_pair_are_the_union_of_its_sessions_flags_each_once_and_a_pair_with_none_says_none', async () => {
+test('The_flags_of_a_pair_are_those_of_its_sessions_each_with_its_session_and_a_pair_with_none_says_none', async () => {
   const { text, data } = await world({ specs: FLAGGED });
   assert.deepEqual(data.pairs.find(p => p.slot === 1).flags, ['harness core contended'], 'the pair record holds the run flags alone');
-  assert.ok(text.includes('| pair 1 | 05 | harness core contended; scored under load | paired |'), 'the run flag once and the session flag the pair record lacks');
+  assert.ok(text.includes('| pair 1 | 05 | 05c1: scored under load; 05n1: harness core contended | paired |'), 'each flag with the session that carries it: the run flag of TS once and the session flag of C# the pair record lacks');
   assert.ok(text.includes('| pair 2 | 07 | none | paired |'), 'no flag on either session: none');
 });
 

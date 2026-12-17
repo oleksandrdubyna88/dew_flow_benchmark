@@ -36,14 +36,21 @@ function sumLines(charges) {
 /** The sessions of each line, sorted, each once: `{ <line>: [rid] }`. */
 const sessionsOf = charges => Object.fromEntries([...SPEND_LINES, OTHER].map(name => [name, [...new Set(charges.filter(c => c.line === name).map(c => c.rid))].toSorted()]));
 
+/** What the ledger charged each session, by rid (the sum of its charges, in the order of the ledger, the keys in the order of the rids), grouped in one pass: the report puts it beside the headline recompute of a void, which CPC_all adds and the spend lines do not. */
+function chargesOf(charges) {
+  const byRid = new Map();
+  for (const charge of charges) byRid.set(charge.rid, (byRid.get(charge.rid) ?? 0) + charge.usd);
+  return Object.fromEntries([...byRid.keys()].toSorted().map(rid => [rid, byRid.get(rid)]));
+}
+
 /** The sessions of the recorded A/A of the other stack among the charges, sorted, each once. */
 const twinsOf = ({ map, charges, aa }) => [...new Set(charges.filter(c => isTwinOf({ map, rid: c.rid, aa })).map(c => c.rid))].toSorted();
 
 /**
- * `{ lines, other, ledgerTotal, sessions, recordedTwins, withoutFlagged: { lines, other, ledgerTotal } }`. `state` is the series' state (its `pilot.aa` names the A/A's task and stack), `flagged` the slots of the pairs a "without" line leaves out.
+ * `{ lines, other, ledgerTotal, sessions, chargeByRid, recordedTwins, withoutFlagged: { lines, other, ledgerTotal } }`. `state` is the series' state (its `pilot.aa` names the A/A's task and stack), `flagged` the slots of the pairs a "without" line leaves out.
  */
 export function spendOf({ state, map, ledger, flagged = [] }) {
   const aa = state?.pilot?.aa;
   const charges = ledger.filter(isOwnCharge).map(charge => ({ rid: charge.rid, usd: charge.usd, line: lineOf({ map, charge, aa }) }));
-  return { ...sumLines(charges), sessions: sessionsOf(charges), recordedTwins: twinsOf({ map, charges, aa }), withoutFlagged: sumLines(charges.filter(c => !inFlaggedSlot({ map, rid: c.rid, flagged }))) };
+  return { ...sumLines(charges), sessions: sessionsOf(charges), chargeByRid: chargesOf(charges), recordedTwins: twinsOf({ map, charges, aa }), withoutFlagged: sumLines(charges.filter(c => !inFlaggedSlot({ map, rid: c.rid, flagged }))) };
 }
