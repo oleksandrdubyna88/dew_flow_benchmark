@@ -2,7 +2,7 @@
 // home (`fixture-record.mjs`); no private file, no case id of a real task.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { chmodSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { replayArgs, replayRuns, seriesMatcher } from '../../../minigit/tools/replay.mjs';
@@ -230,4 +230,22 @@ test('V1_replay_keeps_its_default_series_pattern_and_takes_another_as_an_argumen
   assert.deepEqual(replayRuns(runs, f.home).series, [], 'by default only v1\'s bare series (s-...) are replayed: the series of this comparison is not');
   assert.deepEqual(replayRuns(runs, f.home, /^x-/).series, [path.basename(f.series)], 'a caller\'s pattern names its own');
   assert.deepEqual(replayRuns(runs, f.home, new RegExp(`^${path.basename(f.series)}$`)).rows.length, 12, 'and replays that series\' sessions that have a stream');
+});
+
+// The fix of 2026-12-17: `record.json`'s `explore.passes` is the COUNT of passes completed and `explore.kind` the session's kind (`data`); the real series crashed both tools, whose fixtures had the other shape.
+test('A_row_takes_its_attempts_from_the_pass_files_and_its_kind_from_the_task_and_a_pass_file_missing_or_an_unknown_task_is_refused', async () => {
+  const f = await recordFixture();
+  await ok(f);
+  const row = dataOf(f).sessions.find(s => s.rid === '05c1');
+  assert.equal(row.kind, 'daemon', 'the task\'s kind, never the record\'s explore.kind (data)');
+  assert.deepEqual(row.passes.map(p => [p.n, p.attempts, p.completed]), Array.from({ length: 10 }, (_, i) => [i + 1, 1, 1]), 'one completed attempt in each of the ten passes, from the pass files');
+  const missing = await recordFixture();
+  const passes = path.join(missing.series, 's', '05c1', 'score', 'passes');
+  rmSync(path.join(passes, readdirSync(passes).sort().at(-1)));
+  await refused(missing, /05c1: 9 pass\(es\) have a completed attempt file, and record\.json says 10 completed/);
+  const unknown = await recordFixture();
+  const mapFile = path.join(unknown.series, 'run-map.json');
+  const map = JSON.parse(readFileSync(mapFile, 'utf8'));
+  writeFileSync(mapFile, JSON.stringify({ ...map, sessions: { ...map.sessions, '05c1': { ...map.sessions['05c1'], task: '09' } } }));
+  await refused(unknown, /05c1: task 09 is not a task of the series: the tasks are 04, 05, 06, 07, 08, 10/);
 });

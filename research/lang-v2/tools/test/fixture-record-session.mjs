@@ -62,11 +62,11 @@ function exploreOf(spec) {
   const passed = set => cases.filter(c => c.set === set && c.verdict === 'pass').length;
   const done = Array.from({ length: 10 }, (_, i) => ({ n: i + 1, profile: i % 2 === 0 ? '2cpu' : '8cpu', cpus: '6-7', attempts: i < spec.passes ? [{ attempt: 1, kind: 'completed', ms: 100 }] : [{ attempt: 1, kind: 'environment', ms: 10 }] }));
   const scored = spec.verdict === null ? { scored: unknown('the session was not scored') } : {
-    scored: leaf(true), accepted: leaf(spec.verdict === 'accepted'), verdict: leaf(spec.verdict), scoringState: leaf('decided'), passes: leaf(done), scoringMs: leaf(5000), deviations: leaf({ count: spec.deviations.length, paths: spec.deviations }),
+    scored: leaf(true), accepted: leaf(spec.verdict === 'accepted'), verdict: leaf(spec.verdict), scoringState: leaf('decided'), passes: leaf(done.filter(p => p.attempts.some(x => x.kind === 'completed')).length), scoringMs: leaf(5000), deviations: leaf({ count: spec.deviations.length, paths: spec.deviations }),
     passRate: leaf({ visible: passed('visible') / 3, heldout: passed('heldout') / 4, visibleCases: 3, heldoutCases: cases.filter(c => c.set === 'heldout').length }),
     cases: leaf(cases.map(c => ({ ...c, wallMs: 10, peakBytes: 100, exit: 0 }))),
   };
-  return { ...scored, arm: leaf(spec.arm), model: spec.model === null ? unknown('no alias') : leaf(spec.model), task: leaf(spec.task), round: leaf(spec.round), kind: leaf(spec.kind) };
+  return { ...scored, arm: leaf(spec.arm), model: spec.model === null ? unknown('no alias') : leaf(spec.model), task: leaf(spec.task), round: leaf(spec.round), kind: leaf('data') };
 }
 
 /** The record of a session. */
@@ -96,7 +96,7 @@ function passCases({ spec, memory }) {
   return [...plain, ...memory.map((m, i) => runnerCase({ id: `hxm${spec.rid}${i}`, status: 'FAIL', over: { reason: 'memory limit', ...m } }))];
 }
 
-const passName = ({ n, attempt }) => `p${String(n).padStart(2, '0')}-2cpu-a${attempt}.json`;
+const passName = ({ n, attempt }) => `p${String(n).padStart(2, '0')}-${n % 2 === 1 ? '2cpu' : '8cpu'}-a${attempt}.json`;
 const completedPass = ({ spec, memory }) => ({ kind: 'completed', box: { known: true, LANG: spec.culture.scoring, LC_ALL: spec.culture.scoring, envKeys: [], heap: {} }, observedCpus: '6-7', record: { cases: passCases({ spec, memory }) } });
 
 /**
@@ -104,7 +104,8 @@ const completedPass = ({ spec, memory }) => ({ kind: 'completed', box: { known: 
  * attempt 1 an environment one (a memory case no one may count), attempt 2 the completed one with those cases, and a later completed attempt 3 that is not the first completed one and is never counted.
  */
 function writePasses({ dir, spec }) {
-  const at = (n, attempt, body) => put(path.join(dir, 'score', 'passes', passName({ n, attempt })), body);
+  const written = [];
+  const at = (n, attempt, body) => { written.push({ n, attempt, kind: body.kind }); put(path.join(dir, 'score', 'passes', passName({ n, attempt })), body); };
   const retried = spec.retry !== undefined && spec.passes > 0;
   for (let n = retried ? 2 : 1; n <= spec.passes; n += 1) at(n, 1, completedPass({ spec, memory: spec.memory }));
   if (retried) {
@@ -112,6 +113,9 @@ function writePasses({ dir, spec }) {
     at(1, 2, completedPass({ spec, memory: spec.retry }));
     at(1, 3, completedPass({ spec, memory: [{ oomKill: 7 }, { runtimeAbort: 'v8' }] }));
   }
+  // The harness's own snapshot of the attempts, as `score-files.mjs` writes `score/verdict.json` from the same files.
+  const passes = Array.from({ length: 10 }, (_, i) => ({ n: i + 1, profile: i % 2 === 0 ? '2cpu' : '8cpu', attempts: written.filter(w => w.n === i + 1).toSorted((a, b) => a.attempt - b.attempt).map(w => ({ attempt: w.attempt, kind: w.kind })) }));
+  put(path.join(dir, 'score', 'verdict.json'), { verdict: spec.verdict, passes });
 }
 
 /** The files of the session folder `s/<rid>/`. `stream` is the session's stream text (the replay reads it). */
