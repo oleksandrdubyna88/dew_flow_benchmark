@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fail, ok } from '../../../spikes/minigit-bench/lib/result.mjs';
 import { PROFILES } from '../../../spikes/lang-explore/lib/verdict.mjs';
-import { sessionPassesOf } from './extract-passes.mjs';
+import { attemptsProblem, sessionPassesOf } from './extract-passes.mjs';
 import { dataEntries, sessionPaths } from './extract-series.mjs';
 import { linkProblem } from './reads.mjs';
 
@@ -53,6 +53,9 @@ export function readSession({ series, entry }) {
   if (bad !== null) return bad;
   const verdict = known(record.value.explore?.verdict);
   if (verdict === null) return fail(`${rid}: a data session has no verdict in its record: the adjudication reads the verdict the harness stored`);
+  // A session whose build failed ran no pass: its verdict stands and its pass files, if any, are never read (`storedProblem`), so they are not compared either.
+  const against = build.value.ok === false ? null : attemptsProblem({ dir, rid, attempts: passes.value.attempts, recorded: known(record.value.explore?.passes) });
+  if (against !== null) return fail(against);
   return ok({ rid, task: entry.task, stack: entry.stack, round: entry.round, attempt: entry.attempt, arm: entry.arm, build: build.value, buildFailed: build.value.ok === false, primaryVerdict: verdict, attempts: passes.value.attempts, passes: passes.value.passes });
 }
 

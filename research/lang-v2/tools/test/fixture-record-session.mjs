@@ -104,7 +104,8 @@ const completedPass = ({ spec, memory }) => ({ kind: 'completed', box: { known: 
  * attempt 1 an environment one (a memory case no one may count), attempt 2 the completed one with those cases, and a later completed attempt 3 that is not the first completed one and is never counted.
  */
 function writePasses({ dir, spec }) {
-  const at = (n, attempt, body) => put(path.join(dir, 'score', 'passes', passName({ n, attempt })), body);
+  const written = [];
+  const at = (n, attempt, body) => { written.push({ n, attempt, kind: body.kind }); put(path.join(dir, 'score', 'passes', passName({ n, attempt })), body); };
   const retried = spec.retry !== undefined && spec.passes > 0;
   for (let n = retried ? 2 : 1; n <= spec.passes; n += 1) at(n, 1, completedPass({ spec, memory: spec.memory }));
   if (retried) {
@@ -112,6 +113,9 @@ function writePasses({ dir, spec }) {
     at(1, 2, completedPass({ spec, memory: spec.retry }));
     at(1, 3, completedPass({ spec, memory: [{ oomKill: 7 }, { runtimeAbort: 'v8' }] }));
   }
+  // The harness's own snapshot of the attempts, as `score-files.mjs` writes `score/verdict.json` from the same files.
+  const passes = Array.from({ length: 10 }, (_, i) => ({ n: i + 1, attempts: written.filter(w => w.n === i + 1).toSorted((a, b) => a.attempt - b.attempt).map(w => ({ attempt: w.attempt, kind: w.kind })) }));
+  put(path.join(dir, 'score', 'verdict.json'), { verdict: spec.verdict, passes });
 }
 
 /** The files of the session folder `s/<rid>/`. `stream` is the session's stream text (the replay reads it). */

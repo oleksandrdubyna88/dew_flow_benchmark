@@ -55,3 +55,19 @@ export function completedPassesOf({ dir, rid }) {
   const read = sessionPassesOf({ dir, rid });
   return read.ok ? ok(read.value.completed) : read;
 }
+
+const flat = passes => JSON.stringify(passes.map(p => [p.n, p.attempts.map(a => [a.attempt, a.kind])]));
+
+/**
+ * The sentence refusing a session whose attempts, read from its pass files, are not the harness's own (the plan gate of the fix, findings 0 and 2), or null: the number of passes with a completed
+ * attempt must be `record.json`'s `explore.passes` (`recorded`, the count the harness stored), and the attempts (number, attempt, kind) must be the ones of `score/verdict.json`, the snapshot the harness
+ * wrote when it scored, from the same files judged against the expected cases. The snapshot is compared, never read as a source.
+ */
+export function attemptsProblem({ dir, rid, attempts, recorded }) {
+  const done = attempts.filter(p => p.attempts.some(a => a.kind === COMPLETED)).length;
+  if (done !== recorded) return `${rid}: ${done} pass(es) have a completed attempt file, and record.json says ${recorded} completed: a pass file is missing or was added`;
+  let snapshot;
+  try { snapshot = JSON.parse(readFileSync(path.join(dir, 'score', 'verdict.json'), 'utf8')).passes; } catch { return `${rid}: score/verdict.json cannot be read as JSON: the harness's own attempts cannot be compared`; }
+  if (!Array.isArray(snapshot)) return `${rid}: score/verdict.json holds no passes: the harness's own attempts cannot be compared`;
+  return flat(attempts) === flat(snapshot) ? null : `${rid}: the attempts read from the pass files are not the ones the harness stored in score/verdict.json when it scored`;
+}

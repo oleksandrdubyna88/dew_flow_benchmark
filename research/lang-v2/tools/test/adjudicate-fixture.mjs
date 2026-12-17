@@ -140,6 +140,7 @@ function writeSessionPasses({ series, spec, plan, attempts }) {
   const recordFile = path.join(dir, 'record.json');
   const record = readJson(recordFile);
   if (record.explore.passes !== undefined) record.explore.passes = { known: true, value: shown.filter(p => p.attempts.some(x => x.kind === 'completed')).length };
+  writeJson(path.join(dir, 'score', 'verdict.json'), { passes: shown });
   writeJson(recordFile, record);
 }
 

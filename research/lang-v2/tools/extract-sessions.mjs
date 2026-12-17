@@ -7,7 +7,7 @@ import { fail, ok } from '../../../spikes/minigit-bench/lib/result.mjs';
 import { caseIdsOf, leakProblem, tidy } from './extract-clean.mjs';
 import { sessionFacts } from './extract-facts.mjs';
 import { memoryOf } from './extract-memory.mjs';
-import { sessionPassesOf } from './extract-passes.mjs';
+import { attemptsProblem, sessionPassesOf } from './extract-passes.mjs';
 import { metricsOf } from './extract-metrics.mjs';
 import { KINDS } from './record-constants.mjs';
 
@@ -74,10 +74,19 @@ function checkedRow({ entry, record, explore, facts, memory, attempts, home }) {
   return leak === null ? ok(row) : fail(leak);
 }
 
+/** Whether the session's build passed, from `score/build.json` (a session whose build failed ran no pass, so its pass files are not compared with the harness's); a file that cannot be read counts as passed and the comparison then decides. */
+function readBuildOk(dir) {
+  try { return JSON.parse(readFileSync(path.join(dir, 'score', 'build.json'), 'utf8')).ok !== false; } catch { return true; }
+}
+
 /** The facts, the memory counts and the attempts of a session, from its passes read once: `ok({ facts, memory, attempts })` | the first `fail`. */
 function readFacts({ series, entry, explore }) {
-  const passes = sessionPassesOf({ dir: path.join(series, 's', entry.rid), rid: entry.rid });
+  const dir = path.join(series, 's', entry.rid);
+  const passes = sessionPassesOf({ dir, rid: entry.rid });
   if (!passes.ok) return passes;
+  const builtOk = readBuildOk(dir);
+  const against = entry.data === true && builtOk ? attemptsProblem({ dir, rid: entry.rid, attempts: passes.value.attempts, recorded: known(explore.passes) }) : null;
+  if (against !== null) return fail(against);
   const facts = factsOf({ series, entry, explore, passes: passes.value.completed });
   if (!facts.ok) return facts;
   const memory = memoryFactsOf({ entry, passes: passes.value.completed });
@@ -90,6 +99,7 @@ const dataProblem = ({ entry, record }) => ((record.data === true) === (entry.da
 /** The row of a session whose record is read and agrees with the run-map: `ok({ row, record, entry })` | `fail`. */
 function rowOfSession({ series, entry, record, home }) {
   const explore = record.explore ?? {};
+  if (kindOfTask(entry.task) === null) return fail(`${entry.rid}: task ${entry.task} is not a task of the series: the tasks are ${Object.values(KINDS).flat().sort().join(', ')}`);
   const read = readFacts({ series, entry, explore });
   if (!read.ok) return read;
   const row = checkedRow({ entry, record, explore, ...read.value, home });
