@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { G19_OBSERVED, G9_OBSERVED, defaultSpecs, specOf } from './fixture-record.mjs';
-import { SPEND_EXTRA, rowsOf, sectionOf, spendSpecs, world } from './report-world.mjs';
+import { SPEND_EXTRA, hairFixture, rowsOf, sectionOf, spendSpecs, world } from './report-world.mjs';
 
 const lineOf = (text, start) => text.split('\n').find(l => l.startsWith(start));
 
@@ -134,16 +134,6 @@ test('The_render_refuses_a_data_file_whose_wall_outcome_lacks_the_missing_count_
 
 // ---- item 3: the direction beside a ratio that prints as 1.00 and is not exactly one, in every ratio table and in the summaries
 
-/** Each task's two stacks differ by a hair in one measure, and one pair of values is equal, so that a ratio prints as 1.00 while it is above one, below one or exactly one. TS is the denominator (cost 1, wall 1000, model_api 600, active 400, 10000 tokens). */
-const HAIR = ({ task, stack }) => {
-  const c = stack === 'csharp';
-  const over = {
-    '05': { usd: c ? 1.004 : 1, tokens: c ? 9996 : 10000 }, '07': { usd: c ? 0.996 : 1 }, 10: { usd: 1, active: c ? 401 : 400 }, '04': { wall: c ? 1001 : 1000, api: c ? 599 : 600, usd: 1 }, '06': { wall: c ? 999 : 1000, api: c ? 601 : 600, usd: 1 }, '08': { tokens: c ? 10004 : 10000, usd: 1 },
-  };
-  return { tokens: 10000, ...over[task] };
-};
-let hairWorld;
-const hairFixture = () => { hairWorld ??= world({ specs: defaultSpecs(HAIR) }); return hairWorld; };
 /** The primary and revised ratio cells of a task's row in the first table (all pairs) of a measure's block. */
 const ratiosOf = ({ text, label, task }) => { const row = taskRows(blockOf(sectionOf(text, 5), label)).find(r => r[0] === task); return [row[4], row[7]]; };
 const BOTH = word => [word, word];
@@ -170,9 +160,10 @@ test('A_ratio_that_prints_1_00_and_is_not_one_carries_its_direction_in_every_rat
 test('The_known_and_original_listings_of_section_8_carry_the_direction_of_a_CPC_ratio_that_prints_1_00', async () => {
   const { text } = await hairFixture();
   const section = sectionOf(text, 8);
-  assert.ok(section.includes('| 05 | daemon | 1.00 (C# higher) | 1.00 (C# higher) |'), 'known task 05: 1.004');
-  assert.ok(section.includes('| 07 | daemon | 1.00 (C# cheaper) | 1.00 (C# cheaper) |'), 'original task 07: 0.996');
-  assert.ok(section.includes('| 10 | daemon | 1.00 | 1.00 |'), 'original task 10: equal costs');
+  const cpc = task => { const row = section.split('\n').find(l => l.startsWith(`| CPC | ${task} | daemon |`)); return [cellsOf(row)[5], cellsOf(row)[8]]; };
+  assert.deepEqual(cpc('05'), ['1.00 (C# higher)', '1.00 (C# higher)'], 'known task 05: 1.004');
+  assert.deepEqual(cpc('07'), ['1.00 (C# cheaper)', '1.00 (C# cheaper)'], 'original task 07: 0.996');
+  assert.deepEqual(cpc('10'), ['1.00', '1.00'], 'original task 10: equal costs');
 });
 
 const lineStarting = (text, start) => text.split('\n').find(l => l.startsWith(start));

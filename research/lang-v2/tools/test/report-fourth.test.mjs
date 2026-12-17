@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import { tmpDir } from '../../../../spikes/minigit-bench/test/helpers.mjs';
 import { render } from '../render.mjs';
 import { defaultSpecs, specOf } from './fixture-record.mjs';
-import { LOADED, sectionOf, world } from './report-world.mjs';
+import { LOADED, hairFixture, sectionOf, world } from './report-world.mjs';
 
 // ---- item 3: the pass-level environment attempts and re-runs, per stack, over both sets of pairs (audit G0)
 
@@ -193,4 +193,63 @@ test('The_render_refuses_a_data_file_that_lacks_a_count_of_the_second_set_naming
   await refuseCopy({ change: d => { delete d.adjudication.counts.revised.droppedPacketsPerTask['05']; }, key: 'adjudication.counts.revised.droppedPacketsPerTask.05' });
   await refuseCopy({ change: d => { delete d.culture.withoutFlagged; }, key: 'culture.withoutFlagged' });
   await refuseCopy({ change: d => { d.runSh.withoutFlagged.perStack.node.holding = 'six'; }, key: 'runSh.withoutFlagged.perStack.node.holding' });
+});
+
+// ---- item 1: every measure of every known and original task, listed (C:146, C:169-170, D29)
+
+const MODEL = 'claude-sonnet-5-5';
+/** The table rows of a group listing of section 8 for one measure label and a task: cells `[measure, task, kind, C# primary, TS primary, ratio primary, C# revised, TS revised, ratio revised]`, in the order of the sets. */
+const listingRows = ({ section, label, task }) => section.split('\n').filter(l => l.startsWith(`| ${label} | ${task} |`)).map(cellsOf);
+const ratiosIn = rows => rows.map(r => [r[5], r[8]]);
+
+test('Section_8_lists_every_measure_for_each_known_and_original_task_in_both_sets_with_the_direction_words_and_the_missing_counts', async () => {
+  const { text } = await hairFixture();
+  const section = sectionOf(text, 8);
+  assert.deepEqual(ratiosIn(listingRows({ section, label: 'CPC', task: '05' })), [['1.00 (C# higher)', '1.00 (C# higher)'], ['1.00 (C# higher)', '1.00 (C# higher)']], 'known task 05, cost 1.004 over 1, in both sets');
+  assert.deepEqual(ratiosIn(listingRows({ section, label: 'CPC_all', task: '07' })), [['1.00 (C# cheaper)', '1.00 (C# cheaper)'], ['1.00 (C# cheaper)', '1.00 (C# cheaper)']], 'original task 07, 0.996 over 1');
+  assert.deepEqual(ratiosIn(listingRows({ section, label: 'wall', task: '04' }))[0], ['1.00 (C# longer)', '1.00 (C# longer)'], 'original task 04, wall 1001 over 1000');
+  assert.deepEqual(ratiosIn(listingRows({ section, label: 'wall', task: '06' }))[0], ['1.00 (C# shorter)', '1.00 (C# shorter)'], 'known task 06, wall 999 over 1000');
+  assert.deepEqual(ratiosIn(listingRows({ section, label: 'model_api', task: '06' }))[0], ['1.00 (C# longer)', '1.00 (C# longer)'], 'model_api 601 over 600');
+  assert.deepEqual(ratiosIn(listingRows({ section, label: 'active − model_api', task: '10' }))[0], ['1.00 (C# longer)', '1.00 (C# longer)'], 'active − model_api 401 over 400');
+  assert.deepEqual(ratiosIn(listingRows({ section, label: `tokens (${MODEL}, input)`, task: '08' }))[0], ['1.00 (C# more)', '1.00 (C# more)'], 'input tokens 5002 over 5000');
+  assert.deepEqual(ratiosIn(listingRows({ section, label: `tokens (${MODEL}, output)`, task: '05' }))[0], ['1.00 (C# fewer)', '1.00 (C# fewer)'], 'output tokens 2499 over 2500');
+  assert.deepEqual(listingRows({ section, label: 'success rate', task: '10' })[0].slice(3, 6), ['1 of 1', '1 of 1', '1.00'], 'the success rate: accepted over data attempts, both stacks accepted the one attempt');
+  assert.ok(listingRows({ section, label: 'wall', task: '04' })[0][3].endsWith('(missing 0)') && listingRows({ section, label: 'wall', task: '04' })[0][4].endsWith('(missing 0)'), 'the missing count stands beside the value of a time, none included');
+});
+
+test('Section_8_holds_one_row_for_each_measure_and_task_of_each_group_and_each_set_and_no_summary_line', async () => {
+  const { text, data } = await hairFixture();
+  const section = sectionOf(text, 8);
+  const labels = ['CPC', 'CPC_all', 'success rate', 'wall', 'model_api', 'active − model_api', ...['input', 'output', 'cache read', 'cache write'].map(k => `tokens (${MODEL}, ${k})`)];
+  assert.deepEqual(data.tokenModels, [MODEL], 'the premise: one model, so ten measures');
+  let group = null;
+  const found = [];
+  for (const line of section.split('\n')) {
+    if (line.startsWith('**Known tasks')) group = 'known';
+    if (line.startsWith('**Original tasks')) group = 'original';
+    const cells = line.startsWith('| ') ? cellsOf(line) : [];
+    if (group !== null && labels.includes(cells[0])) found.push([group, cells[1]]);
+  }
+  const count = (g, tasks) => found.filter(([group, task]) => group === g && tasks.includes(task)).length;
+  assert.equal(count('known', ['05', '06']), 2 * 10 * 2, 'two sets, ten measures, two known tasks');
+  assert.equal(count('original', ['04', '07', '08', '10']), 2 * 10 * 4, 'two sets, ten measures, four original tasks');
+  assert.equal(found.length, 2 * 10 * 2 + 2 * 10 * 4, 'and each group lists its own tasks only');
+  assert.equal(/\bmedian\b|geometric mean/i.test(section), false, 'no summary line');
+  const plain = section.split('\n').filter(l => l.startsWith('| ')).join('\n').replaceAll('undefined: ', '');
+  assert.equal(['NaN', 'Infinity', 'undefined'].some(word => plain.includes(word)), false, 'no NaN, no Infinity, no undefined value');
+});
+
+/** Task 04: TS wall 0 with C# at 1000 (the TS value is zero); task 06: both walls 0 (both zero). */
+const ZERO_SPECS = () => defaultSpecs(({ task, stack }) => {
+  if (task === '04') return { wall: stack === 'csharp' ? 1000 : 0 };
+  return task === '06' ? { wall: 0 } : {};
+});
+
+test('A_ratio_with_a_TS_value_of_zero_and_one_with_both_values_zero_are_undefined_with_their_reason_in_the_listings_never_one_and_never_Infinity', async () => {
+  const { text } = await world({ specs: ZERO_SPECS() });
+  const section = sectionOf(text, 8);
+  assert.deepEqual(ratiosIn(listingRows({ section, label: 'wall', task: '04' })), [['undefined: the TS value is 0', 'undefined: the TS value is 0'], ['undefined: the TS value is 0', 'undefined: the TS value is 0']], 'C# 1000 over TS 0');
+  assert.deepEqual(ratiosIn(listingRows({ section, label: 'wall', task: '06' })), [['undefined: the TS value is 0', 'undefined: the TS value is 0'], ['undefined: the TS value is 0', 'undefined: the TS value is 0']], 'both zero: undefined, not 1.00');
+  assert.equal(/Infinity|NaN/.test(section), false);
+  assert.ok(ratiosIn(listingRows({ section, label: 'model_api', task: '04' })).every(([p, r]) => p === '1.00' && r === '1.00'), 'the other measures of the same task are untouched');
 });

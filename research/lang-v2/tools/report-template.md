@@ -78,7 +78,7 @@ The limit of the claim, the sentence of threat T3, stands here beside the ratios
 
 {{quote:threat:T3}}
 
-The known tasks may be familiar to the model. The two groups are listed apart and no line sums them.
+The known tasks may be familiar to the model. The two groups are listed apart and no line sums them. Every measure of the per-task figures above is listed for each task of each group, with the values of the two stacks, the missing counts and the ratio of C# to TS under both readings, over all the pairs and without the flagged pairs; the rules for the ratios, the direction words and the undefined cases are the same as above, and the twin spread stands beside them as a reference.
 
 {{block:known-original}}
 
