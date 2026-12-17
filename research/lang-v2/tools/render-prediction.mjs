@@ -8,7 +8,7 @@
 // "Higher" is a ratio above 1, "cheaper" or "shorter" one below 1; a ratio of exactly 1 is neither. A ratio that prints as 1.00 and is not exactly 1 is printed with the words of its direction beside it ("C# longer", "C# shorter", "C# higher", "C# cheaper"), from the unrounded value. A ratio that is not defined cannot contradict a direction; the observation says how many were defined. Pure.
 import { createHash } from 'node:crypto';
 import { KINDS } from './record-constants.mjs';
-import { DASH, SETS, ratio, setCaption, table } from './render-format.mjs';
+import { CAN_BE_MISSING, DASH, SETS, directionOf, ratio, setCaption, sideSign, statText, table } from './render-format.mjs';
 import { twinReference } from './render-twin.mjs';
 
 const TASKS = Object.freeze([...KINDS.daemon, ...KINDS.web].toSorted());
@@ -19,15 +19,18 @@ const outcomesOf = (fig, tasks, measure) => tasks.map(task => ({ task, measure, 
 const isDefined = o => o.case === 'defined';
 const higher = o => isDefined(o) && o.value > 1;
 const lower = o => isDefined(o) && o.value < 1;
-/** The words for a ratio that prints as 1.00 and is not exactly one (the printed value would hide the direction a line is judged on): above one, below one, for the cost measure and for the wall. */
-const DIRECTION = Object.freeze({ cpc: ['C# higher', 'C# cheaper'], wallMs: ['C# longer', 'C# shorter'] });
-const roundsToOne = o => isDefined(o) && o.value !== 1 && ratio(o.value) === ratio(1);
-const directionNote = o => (roundsToOne(o) ? ` (${DIRECTION[o.measure][higher(o) ? 0 : 1]})` : '');
-const shown = o => `${o.task} ${isDefined(o) ? `${ratio(o.value)}${directionNote(o)}` : 'undefined'}`;
+/** The words for a ratio that prints as 1.00 and is not exactly one (the printed value would hide the direction a line is judged on): from the unrounded values of the two stacks. */
+const directionWords = o => (isDefined(o) ? directionOf({ measure: o.measure, value: o.value, sign: sideSign(o) }) : null);
+/** The count of the attempts each stack's median leaves out (C:159-160), beside the ratio of a measure that can leave one out. */
+const missingWords = o => (CAN_BE_MISSING(o.measure) ? `missing C# ${o.csharp.missing}, TS ${o.node.missing}` : null);
+const notesOf = o => [directionWords(o), missingWords(o)].filter(Boolean);
+const noteText = o => (notesOf(o).length === 0 ? '' : ` (${notesOf(o).join('; ')})`);
+const shown = o => `${o.task} ${isDefined(o) ? ratio(o.value) : 'undefined'}${noteText(o)}`;
 const listOf = outs => outs.map(shown).join(', ');
 const definedCount = outs => outs.filter(isDefined).length;
 const countOf = (outs, test) => outs.filter(test).length;
-const medianText = s => (s.median === null ? DASH : ratio(s.median));
+/** The median of a summary of CPC ratios, with its direction when it prints as one and is not exactly one. */
+const medianText = s => (s.median === null ? DASH : statText({ x: s.median, measure: 'cpc' }));
 const notBelowOne = s => s.median !== null && s.median >= 1;
 /** All the ratios of a list are defined and all on one side of 1. */
 const allOnOneSide = outs => definedCount(outs) === outs.length && (outs.every(lower) || outs.every(higher));

@@ -63,7 +63,7 @@ test('The_data_ness_of_a_session_has_one_source_the_run_map_and_a_record_that_di
 
 test('The_summary_file_must_be_complete_like_the_revised_file_and_the_refusal_names_the_file', async () => {
   const f = await recordFixture({ adjudicationOver: { summary: { complete: false } } });
-  await refused(f, /adjudication\/summary\.json holds 1 row\(s\) and is not complete/);
+  await refused(f, /adjudication\/summary\.json holds 12 row\(s\) and is not complete/);
 });
 
 test('A_revised_row_that_names_another_identity_or_primary_verdict_than_the_run_map_and_the_record_is_refused_naming_the_rid_and_the_field', async () => {

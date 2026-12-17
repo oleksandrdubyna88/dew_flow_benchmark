@@ -1,5 +1,7 @@
 // The record blocks of the report (F3.S3, PR 13, item 6): the identities, the pilot's table with the twin spread, the amendments, the prediction beside the observation, the memory causes, the culture and `run.sh` block, every attempt, the quiet flags, the five
 // spend lines, the voids replayed with the current scan, the adjudication's counts, and the exploratory controls. Every cell is from the data file. Pure.
+import { harnessCounts } from './render-adjudication.mjs';
+import { g18Words, scopeWords } from './render-present.mjs';
 import { DASH, STACK_LABEL, table, usd } from './render-format.mjs';
 import { twinSummary } from './render-twin.mjs';
 
@@ -15,16 +17,25 @@ export function identities(data) {
   return table(['Identity', 'Value'], [...own, ...registered, [`tool ${data.head.tool.name}`, `tag ${data.head.tag.name} at ${data.head.tag.commit}`], ...tools]);
 }
 
+/** The words after the verdict when some rows rest on a dated plan entry (a later reading than the tag's text), the rows in the table's order with their entry; nothing when no row does. */
+function datedReadings(rows) {
+  const dated = rows.filter(r => r.readUnder !== null);
+  return dated.length === 0 ? '' : `; rows read under a dated entry: ${dated.map(r => `${r.id} (${r.readUnder})`).join(', ')}`;
+}
+
+/** The observed text of a row: row G-18's from the fields the extraction read (its figures rounded as the others are), a string as it is, any other value as JSON. */
+const observedOf = ({ row, g18 }) => (row.id === 'G-18' && g18 !== null ? g18Words(g18) : typeof row.observed === 'string' ? row.observed : JSON.stringify(row.observed));
+
 /** The pilot's table: each rule's row and verdict, then the twin spread the table recorded (G-9, and G-19 when it was run). */
 export function pilot(data) {
   const p = data.pilot;
-  const rows = p.rows.map(r => [r.id, dash(r.title), dash(r.verdict), dash(typeof r.observed === 'string' ? r.observed : JSON.stringify(r.observed))]);
-  return `The GO table is the immutable copy named \`verdicts:${p.verdictsSha12}\` (computed ${p.computedAt}, verdict ${p.verdict}).\n\n${table(['Rule', 'Title', 'Verdict', 'Observed'], rows)}\n\n${twinSummary(data)}`;
+  const rows = p.rows.map(r => [r.id, dash(r.title), dash(r.verdict), dash(observedOf({ row: r, g18: p.g18 }))]);
+  return `The GO table is the immutable copy named \`verdicts:${p.verdictsSha12}\` (computed ${p.computedAt}, verdict ${p.verdict}${datedReadings(p.rows)}).\n\n${table(['Rule', 'Title', 'Verdict', 'Observed'], rows)}\n\n${twinSummary(data)}`;
 }
 
 /** The rows of the registered amendments, each kind by the word the file's own line form uses: the owner's go, the caps, the pilot's GO, a by-hand verdict (`G-<n> holds|refuted|explained`, G-1 being the read-back's) and an instrument line. */
 const amendmentRows = a => [
-  ...a.ownerGo.map(l => [l.date, 'owner-go', JSON.stringify(l.scope), l.words]), ...a.caps.map(l => [l.date, 'caps', `wall ${l.wallMs} ms, stall ${l.stallMs} ms`, l.reason]),
+  ...a.ownerGo.map(l => [l.date, 'owner-go', scopeWords(l.scope), l.words]), ...a.caps.map(l => [l.date, 'caps', `wall ${l.wallMs} ms, stall ${l.stallMs} ms`, l.reason]),
   ...a.pilotGo.map(l => [l.date, 'pilot GO', `verdicts:${l.verdicts12}`, l.who]), ...a.byHand.map(l => [l.date, `${l.g} ${l.verdict}`, l.rid, l.who]),
   ...a.instrument.map(l => [l.date, 'instrument', `harness:${l.identity}`, l.reason]), ...a.inputs.map(l => [l.date, 'instrument', `input:${l.file}:${l.hash12}`, l.reason]),
 ];
@@ -54,14 +65,23 @@ export function attempts(data) {
   return table(['Session', 'Slot', 'Round', 'Task', 'Stack', 'Attempt', 'Label', 'Class', 'Verdict', 'Revised verdict', 'Cost', 'Flags'], rows);
 }
 
-/** The flags of a pair: the pair record's own and those of its sessions, each once (the record's flags and the run's flags overlap, and a session can carry a flag the pair record lacks). */
-const pairFlagsOf = ({ data, pair }) => [...new Set([...pair.flags, ...data.sessions.filter(s => s.slot === pair.slot).flatMap(flagsOf)])];
+const byRid = (a, b) => (a.rid < b.rid ? -1 : Number(a.rid > b.rid));
 
-/** The quiet flags: each pair's (the union of its own flags and its sessions' flags), and each session's own flags and run flags with its label; every column has a header. */
+/**
+ * The flags of a pair, each with the session it belongs to (a flag two sessions carry is shown for both: no merging of identical strings across sessions), then the flags the pair record alone holds as `pair record: <flag>`. A session's own flags are its record's and its run's, each once
+ * (the record's flags and the run's flags overlap, and a session can carry a flag the pair record lacks).
+ */
+function pairFlagEntries({ data, pair }) {
+  const sessions = data.sessions.filter(s => s.slot === pair.slot).toSorted(byRid);
+  const carried = new Set(sessions.flatMap(flagsOf));
+  return [...sessions.flatMap(s => flagsOf(s).map(flag => `${s.rid}: ${flag}`)), ...pair.flags.filter(flag => !carried.has(flag)).map(flag => `pair record: ${flag}`)];
+}
+
+/** The quiet flags: each pair's, each flag with its session, and each session's own flags and run flags with its label; every column has a header. */
 export function quiet(data) {
-  const pairs = data.pairs.map(p => [`pair ${p.slot}`, p.task, pairFlagsOf({ data, pair: p }).join('; ') || 'none', p.unpaired ? 'unpaired' : 'paired']);
+  const pairs = data.pairs.map(p => [`pair ${p.slot}`, p.task, pairFlagEntries({ data, pair: p }).join('; ') || 'none', p.unpaired ? 'unpaired' : 'paired']);
   const own = data.sessions.filter(s => flagsOf(s).length > 0).map(s => [s.rid, s.task, flagsText(s), s.label]);
-  return `${table(['Pair', 'Task', 'Flags (the pair and its sessions)', 'State'], pairs)}\n\n${own.length === 0 ? 'No session carries a flag of its own.' : table(['Session', 'Task', 'Flags', 'Label'], own)}`;
+  return `${table(['Pair', 'Task', 'Flags (each with its session)', 'State'], pairs)}\n\n${own.length === 0 ? 'No session carries a flag of its own.' : table(['Session', 'Task', 'Flags', 'Label'], own)}`;
 }
 
 /** The adjudication's counts and the files it names by their sha256 (the evidence stays in the private folder). */
@@ -70,7 +90,7 @@ export function adjudication(data) {
   const rows = [['sessions with a revised row', c.rows], ['rejected, accepted on revision', c.rejectedToAccepted], ['accepted, rejected on revision', c.acceptedToRejected], ['packets', c.packets], ['sessions whose build failed', c.buildFailed],
     ['sessions with a harness case', c.harnessSessions.length], ['sessions where the harness case was pivotal', c.harnessPivotalSessions.length]];
   const lists = `Harness cases: ${c.harnessSessions.join(', ') || 'none'}. Pivotal: ${c.harnessPivotalSessions.join(', ') || 'none'}.`;
-  return `${table(['Count', 'Value'], rows)}\n\n${lists}\n\nThe revised file hashes to ${data.adjudication.revisedSha256}; the summary file to ${data.adjudication.summarySha256}.`;
+  return `${table(['Count', 'Value'], rows)}\n\n${lists}\n\n${harnessCounts(data.adjudication.counts)}\n\nThe revised file hashes to ${data.adjudication.revisedSha256}; the summary file to ${data.adjudication.summarySha256}.`;
 }
 
 /** The exploratory controls, by file and sha256. */

@@ -109,15 +109,29 @@ function writePilot({ series, tamper = false, rules = GO_RULES }) {
 
 const amendmentsText = ({ hex12 }) => `# amendments\n\n2026-12-03 | owner-go | pilot | go\n2026-12-05 | pilot | GO | verdicts:${hex12} | the team lead\n`;
 
-/** The adjudication's two files of the registered shape, over the data sessions of `specs`. `revised` is `{ rid: revisedVerdict }`; `over` changes the files' top level; `skip` leaves a file out. */
+/** The row of `summary.json` of one task and stack (counts only), from the specs of its data sessions: `harness` and `product` are the packets of each step-2 class, `specAmbiguity` the packets step 1 judged `spec-ambiguity`; the packets are the two classes together. */
+function summaryRowOf({ task, stack, own }) {
+  const sum = key => own.reduce((n, s) => n + (s[key] ?? 0), 0);
+  const [harness, product, ambiguous] = [sum('harness'), sum('product'), sum('specAmbiguity')];
+  const packets = harness + product;
+  return { task, stack, packets, buildFailed: 0, step1: { 'spec-ambiguity': ambiguous, 'not-ambiguous': packets - ambiguous }, step2: { product, harness }, mixed: 0, alwaysFailing: 0 };
+}
+
+/** The rows of `summary.json`: one for each task and stack of the data sessions, in the order of the task and then the stack. */
+function summaryRowsOf(data) {
+  const groups = [...new Set(data.map(s => `${s.task} ${s.stack}`))].sort();
+  return groups.map(group => { const [task, stack] = group.split(' '); return summaryRowOf({ task, stack, own: data.filter(s => s.task === task && s.stack === stack) }); });
+}
+
+/** The adjudication's two files of the registered shape, over the data sessions of `specs`. `revised` is `{ rid: revisedVerdict }`; `over` changes the files' top level; `skip` leaves a file out. A spec's `harness`, `product` and `specAmbiguity` are its packets by class. */
 export function writeAdjudication({ series, specs, revised = {}, over = {}, skip = [] }) {
   const data = specs.filter(s => s.data === true);
   const head = { tool: { name: 'adjudicate', files: {} }, tag: { name: TAG, commit: 'b'.repeat(40) }, rules: { file: 'adjudication-rules.json', sha256: 'c'.repeat(64) }, reads: [] };
-  const rows = data.map(s => { const verdict = revised[s.rid] ?? s.verdict; return { rid: s.rid, task: s.task, stack: s.stack, round: s.round, attempt: s.attempt, primaryVerdict: s.verdict, revisedVerdict: verdict, primaryAccepted: s.verdict === 'accepted', revisedAccepted: verdict === 'accepted', packets: 0, droppedCases: 0, buildFailed: false, harnessCases: s.harness ?? 0, harnessPivotal: s.harnessPivotal === true }; });
+  const rows = data.map(s => { const verdict = revised[s.rid] ?? s.verdict; return { rid: s.rid, task: s.task, stack: s.stack, round: s.round, attempt: s.attempt, primaryVerdict: s.verdict, revisedVerdict: verdict, primaryAccepted: s.verdict === 'accepted', revisedAccepted: verdict === 'accepted', packets: (s.harness ?? 0) + (s.product ?? 0), droppedCases: 0, buildFailed: false, harnessCases: s.harness ?? 0, harnessPivotal: s.harnessPivotal === true }; });
   const fingerprint = scoreFingerprint({ series, rids: data.map(s => s.rid) });
   const files = {
     'adjudication/revised.json': { head, rows, droppedCasesPerTask: Object.fromEntries(TASKS.map(t => [t, 0])), complete: true, fingerprint: fingerprint.value, ...over.revised },
-    'adjudication/summary.json': { head, rows: [{ task: '04', stack: 'csharp', packets: 3, buildFailed: 0, step1: { 'spec-ambiguity': 1, 'not-ambiguous': 2 }, step2: { product: 2, harness: 0 }, mixed: 1, alwaysFailing: 2 }], complete: true, ...over.summary },
+    'adjudication/summary.json': { head, rows: summaryRowsOf(data), complete: true, ...over.summary },
   };
   for (const [rel, value] of Object.entries(files)) if (!skip.includes(rel)) writeFiles(series, { [rel]: `${JSON.stringify(value, null, 2)}\n` });
 }

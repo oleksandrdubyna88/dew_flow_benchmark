@@ -25,7 +25,7 @@ test('The_spend_lines_hold_exactly_the_sessions_the_contract_names', async () =>
   assert.equal(data.spend.ledgerTotal, 46, 'the lines and the other line add up to what the ledger holds');
   assert.deepEqual(sessions['re-run'], ['08n2']);
   assert.deepEqual(sessions.void, ['08n1']);
-  assert.match(sectionOf(text, 11), /The spend is shown on 5 lines: pilot, A\/A, data, void, re-run, and an `other` line/);
+  assert.match(sectionOf(text, 11), /The spend is shown on the contract's five spend lines: pilot, A\/A, data, void, re-run, and an `other` line/);
 });
 
 test('Every_spend_line_is_shown_twice_over_all_pairs_and_without_the_flagged_pairs', async () => {
@@ -41,7 +41,7 @@ test('A_pair_record_the_harness_wrote_has_no_task_and_the_pair_table_takes_it_fr
   const { data, text } = await spendFixture();
   assert.deepEqual(data.pairs.map(p => [p.slot, p.task]), [[1, '05'], [2, '07'], [3, '10'], [4, '04'], [5, '06'], [6, '08']], 'the fixture writes no task and no round into a pair record, as the harness does');
   assert.ok(data.pairs.every(p => Number.isInteger(p.round)));
-  assert.match(text, /\| pair 2 \| 07 \| foreign load: 3 cpus busy \| paired \|/, 'the quiet table fills the task column');
+  assert.match(text, /\| pair 2 \| 07 \| 07n1: foreign load: 3 cpus busy \| paired \|/, 'the quiet table fills the task column, and the flag has its session');
 });
 
 test('A_flag_that_the_record_and_the_run_both_hold_is_shown_once_and_the_flags_column_names_the_flags', async () => {

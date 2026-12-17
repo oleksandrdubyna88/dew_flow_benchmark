@@ -6,6 +6,7 @@ import path from 'node:path';
 import { fail, ok } from '../../../spikes/minigit-bench/lib/result.mjs';
 import { REVISED_FILE, SUMMARY_FILE, completeProblem, dataRowsProblem, revisedProblems, scoreFingerprint, staleProblem, summaryProblems } from './adjudication-contract.mjs';
 import { sha256Of } from './boundary.mjs';
+import { harnessByTaskStack, harnessProblem } from './extract-harness.mjs';
 
 /** One file: `ok({ file, bytes })` | `fail` naming the file when it cannot be read or is not JSON. */
 function readFileOf({ series, rel, need }) {
@@ -44,7 +45,7 @@ const flipOf = row => {
   return row.revisedAccepted ? 'rejectedToAccepted' : 'acceptedToRejected';
 };
 
-/** The counts of the revised file: how many rows turned either way, the dropped cases per task and the sessions with a harness case, those where it was pivotal listed apart. Counts and rids only. */
+/** The counts of the revised file: how many rows turned either way, the dropped cases per task and the sessions with a harness case, those where it was pivotal listed apart; and the harness and pivotal cases per task and stack (`extract-harness.mjs`). Counts and rids only. */
 export function countsOf({ revised, summary }) {
   const flips = Object.groupBy(revised.rows, flipOf);
   const harness = revised.rows.filter(r => r.harnessCases > 0);
@@ -53,7 +54,7 @@ export function countsOf({ revised, summary }) {
       rows: revised.rows.length, rejectedToAccepted: (flips.rejectedToAccepted ?? []).length, acceptedToRejected: (flips.acceptedToRejected ?? []).length, packets: revised.rows.reduce((n, r) => n + r.packets, 0), buildFailed: revised.rows.filter(r => r.buildFailed).length,
       droppedCasesPerTask: revised.droppedCasesPerTask, harnessSessions: harness.map(r => r.rid).sort(), harnessPivotalSessions: harness.filter(r => r.harnessPivotal).map(r => r.rid).sort(),
     },
-    summary: { rows: summary.rows },
+    summary: { rows: summary.rows }, harnessByTaskStack: harnessByTaskStack({ revised, summary }),
   };
 }
 
@@ -68,7 +69,7 @@ export function adjudicationOf({ series, sessions }) {
   const [revised, summary] = [readFileOf({ series, rel: REVISED_FILE, need: `${rids.length} data session(s) need a row` }), readFileOf({ series, rel: SUMMARY_FILE, need: 'its counts are in the report' })];
   const missing = [revised, summary].find(r => !r.ok);
   if (missing) return missing;
-  const bad = shapeProblem({ rel: SUMMARY_FILE, problems: summaryProblems(summary.value.file) }) ?? completeProblem(summary.value.file, SUMMARY_FILE) ?? revisedRefusal({ file: revised.value.file, series, sessions });
+  const bad = shapeProblem({ rel: SUMMARY_FILE, problems: summaryProblems(summary.value.file) }) ?? completeProblem(summary.value.file, SUMMARY_FILE) ?? revisedRefusal({ file: revised.value.file, series, sessions }) ?? harnessProblem({ revised: revised.value.file, summary: summary.value.file });
   if (bad !== null) return fail(bad);
   const byRid = Object.fromEntries(revised.value.file.rows.map(r => [r.rid, revisedOf(r)]));
   return ok({ byRid, counts: countsOf({ revised: revised.value.file, summary: summary.value.file }), revisedSha256: sha256Of(revised.value.bytes), summarySha256: sha256Of(summary.value.bytes) });

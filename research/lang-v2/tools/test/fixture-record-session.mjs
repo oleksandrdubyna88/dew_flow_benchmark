@@ -32,15 +32,23 @@ export function casesOf(spec) {
 const tokensOf = spec => ({ [spec.model]: { input: spec.tokens / 2, output: spec.tokens / 4, cacheRead: spec.tokens / 8, cacheWrite: spec.tokens / 8 } });
 const checks = () => leaf(Object.fromEntries(['t1', 't2', 't3', 't4', 't5'].map(t => [t, { status: 'pass' }])));
 
+/** The four cost views of a session: all the ledger's `usd`, unless the spec gives a `headline` recompute that differs (a void's charge and recompute can differ) or `costUnknown` (no view of the cost is known) or `headlineUnknown` (only the headline recompute is not known). */
+function costViews(spec) {
+  if (spec.costUnknown === true) return { cliTotalUsd: unknown('no cost'), brokerUsd: unknown('no cost'), headlineUsd: unknown('no cost'), stopRuleUsd: unknown('no cost') };
+  const headline = spec.headline ?? spec.usd;
+  const headlineUsd = spec.headlineUnknown === true ? unknown('no headline recompute') : leaf({ usd: headline, exact: true, basis: 'recompute' });
+  return { cliTotalUsd: leaf(spec.usd), brokerUsd: leaf(spec.usd), headlineUsd, stopRuleUsd: leaf(spec.usd) };
+}
+
 function costPart(spec) {
   return {
-    cliTotalUsd: leaf(spec.usd), brokerUsd: leaf(spec.usd), headlineUsd: leaf({ usd: spec.usd, exact: true, basis: 'recompute' }), stopRuleUsd: leaf(spec.usd), censoredAtUsd: spec.cls.startsWith('killed') ? leaf(spec.usd) : unknown('not censored'),
+    ...costViews(spec), censoredAtUsd: spec.cls.startsWith('killed') ? leaf(spec.usd) : unknown('not censored'),
     firstTurnCacheRead: leaf(0), checks: checks(), perModel: leaf({ [spec.model]: { usd: spec.usd, exact: true, share1h: leaf(0.5) } }), tokens: leaf(tokensOf(spec)), aliases: leaf({ aliases: { opus: spec.model }, check: { verdict: 'ok' } }),
   };
 }
 
 const timePart = spec => ({
-  wallMs: leaf(spec.wall), modelApiMs: leaf(spec.api), activeMs: leaf(spec.api + spec.active), activeMinusModelApiMs: leaf(spec.active),
+  wallMs: spec.wallUnknown === true ? unknown('no wall time') : leaf(spec.wall), modelApiMs: leaf(spec.api), activeMs: leaf(spec.api + spec.active), activeMinusModelApiMs: leaf(spec.active),
   partition: leaf({ categories: { model_api: spec.api, build_test: 100, other_tool: 50, hooks: 10 }, unattributed: spec.active - 160 }), descriptive: leaf({ durationApiMs: spec.api }), turns: leaf({ envelope: 5, agree: true }), children: leaf({ launched: 0 }),
 });
 
