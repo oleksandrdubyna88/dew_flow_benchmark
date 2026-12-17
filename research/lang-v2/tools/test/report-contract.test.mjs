@@ -97,8 +97,9 @@ test('The_extraction_refuses_a_GO_table_with_no_row_G_9_and_names_the_row', asyn
 
 test('The_limit_of_the_claim_T3_stands_in_every_section_that_holds_a_ratio', async () => {
   const { text } = await spendFixture();
-  const sentence = /\nThe limit of the claim[^\n]*threat T3[^\n]*\n/;
-  for (const n of [4, 5, 7, 8]) assert.match(sectionOf(text, n), sentence, `section ${n} repeats the sentence of threat T3 beside its ratios`);
+  const quoted = /It is the sentence of threat T3:\n\n(> [^\n]+)\n/.exec(sectionOf(text, 1));
+  assert.notEqual(quoted, null, 'section 1 quotes the sentence of threat T3');
+  for (const n of [4, 5, 7, 8]) assert.ok(sectionOf(text, n).includes(`\n${quoted[1]}\n`), `section ${n} repeats the sentence of threat T3 itself beside its ratios`);
 });
 
 test('Each_line_of_the_prediction_is_beside_its_observation_and_a_contradicted_line_says_so', async () => {
