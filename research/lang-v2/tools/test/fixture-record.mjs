@@ -23,7 +23,7 @@ const sha = text => createHash('sha256').update(text).digest('hex');
 export const defaultSpecs = (over = () => ({})) => TASKS.flatMap((task, i) => ['csharp', 'node'].map(stack => specOf({ slot: i + 1, task, stack, usd: stack === 'csharp' ? 2 : 1, ...over({ slot: i + 1, task, stack }) })));
 
 const exploreJson = () => `${JSON.stringify({ cli: { version: '2.1.329', model: 'opus', effort: 'high', sha256: 'c'.repeat(64) }, caps: { capUsd: 50, wallMs: 4500000, stallMs: 2700000 }, locale: 'de_DE.UTF-8' }, null, 2)}\n`;
-const contractText = parent => `# Analysis contract, Stage 1\n\nThe blocks below are quoted word for word from \`${PARENT}\` at \`${parent}\`, a commit of origin/main.\n`;
+const contractText = parent => `# Analysis contract, Stage 1\n\nThe blocks below are quoted word for word from \`${PARENT}\` at \`${parent}\`, a commit of origin/main.\n\n- **The memory causes** are counted per task and stack: the kernel kill and each runtime's own abort, with the flags\n  \`abort-below-evidence\` and \`child-abort-line\` and the 50 % evidence threshold of D56.\n`;
 
 let template;
 /** The repository: commit A holds the parent plan, commit B the registered files and the tag. Made once per process and copied. -> `{ repo, tag, commit, parent }`. */
@@ -70,15 +70,18 @@ const hashesOf = over => {
   return Object.fromEntries(kept.map(cell => [cell, merged[cell]]));
 };
 
-function writeSeriesFiles({ series, specs, pair, hashes }) {
+/** The run-map entry and the ledger line of a pilot-side session (`kind` `pilot` or `aa`; a recorded twin of the other stack is kind `pilot`, task of the A/A, the other stack). */
+const extraEntry = x => ({ rid: x.rid, pair: 0, stack: x.stack, phase: 'v1', attempt: 1, kind: x.kind, task: x.task, status: 'scored', class: 'completed', data: true, usd: x.usd });
+
+function writeSeriesFiles({ series, specs, pair, hashes, extra = [] }) {
   const entries = Object.fromEntries(specs.map(s => [s.rid, entryOf(s)]));
   const pilot = { rid: 'pl0001', pair: 0, stack: 'node', phase: 'v1', attempt: 1, kind: 'pilot', task: '05', status: 'scored', class: 'completed', data: true, usd: 3 };
   writeFiles(series, {
     'explore-series.json': `${JSON.stringify({ seriesId: SERIES_ID, createdAt: '2026-12-01T09:00:00.000Z', stage: 1, arm: 'bare', tasks: [...TASKS].sort(), rounds: 5, preregTag: TAG, preregCommit: pair.commit, seedSha256: 'd'.repeat(64), pilot: { aa: { task: '05', stack: 'node' }, daemon: '10', web: '04' } }, null, 2)}\n`,
     'inputs.json': `${JSON.stringify({ stage: 1, arm: 'bare', harnessIdentity: HARNESS, caps: { capUsd: 50 }, locale: 'de_DE.UTF-8', tasks: {}, templateHashes: hashesOf(hashes) })}\n`,
-    'run-map.json': `${JSON.stringify({ seriesId: SERIES_ID, stage: 1, preregTag: TAG, caps: { capUsd: 50 }, sessions: { ...entries, pl0001: pilot } }, null, 2)}\n`,
+    'run-map.json': `${JSON.stringify({ seriesId: SERIES_ID, stage: 1, preregTag: TAG, caps: { capUsd: 50 }, sessions: { ...entries, pl0001: pilot, ...Object.fromEntries(extra.map(x => [x.rid, extraEntry(x)])) } }, null, 2)}\n`,
     'aliases.json': `${JSON.stringify({ aliases: { opus: 'claude-sonnet-5-5' }, internal: [] })}\n`,
-    'ledger.ndjson': lines([{ kind: 'pilot', usd: 3, what: 'completed', rid: 'pl0001', t: '2026-12-02T10:00:00Z' }, ...specs.map(spec => ledgerLineOf({ spec, date: ledgerDate(spec.slot) }))]),
+    'ledger.ndjson': lines([{ kind: 'pilot', usd: 3, what: 'completed', rid: 'pl0001', t: '2026-12-02T10:00:00Z' }, ...extra.map(x => ({ kind: x.kind, usd: x.usd, what: 'completed', rid: x.rid, t: '2026-12-02T11:00:00Z' })), ...specs.map(spec => ledgerLineOf({ spec, date: ledgerDate(spec.slot) }))]),
   });
 }
 
@@ -86,15 +89,17 @@ function writeSeriesFiles({ series, specs, pair, hashes }) {
 function writePairs({ series, specs }) {
   for (const slot of [...new Set(specs.map(s => s.slot))]) {
     const own = specs.filter(s => s.slot === slot);
-    writeFiles(series, { [`pairs/p${slot}.json`]: `${JSON.stringify({ pair: slot, task: own[0].task, round: own[0].round, masks: Object.fromEntries(own.map(s => [s.rid, '0-5'])), spawnStamps: Object.fromEntries(own.map(s => [s.rid, 1800000000000 + slot])), skewsMs: Object.fromEntries(own.map(s => [s.rid, 12])), barrierAtMs: null, labels: Object.fromEntries(own.map(s => [s.rid, { stack: s.stack, attempt: s.attempt, label: s.label, class: s.cls }])), flags: [...new Set(own.flatMap(s => s.runFlags))] })}\n` });
+    writeFiles(series, { [`pairs/p${slot}.json`]: `${JSON.stringify({ pair: slot, masks: Object.fromEntries(own.map(s => [s.rid, '0-5'])), spawnStamps: Object.fromEntries(own.map(s => [s.rid, 1800000000000 + slot])), skewsMs: Object.fromEntries(own.map(s => [s.rid, 12])), barrierAtMs: null, labels: Object.fromEntries(own.map(s => [s.rid, { stack: s.stack, attempt: s.attempt, label: s.label, class: s.cls }])), flags: [...new Set(own.flatMap(s => s.runFlags))] })}\n` });
   }
 }
 
-const GO_RULES = Object.freeze([{ id: 'G-1', verdict: 'holds' }, { id: 'G-9', verdict: 'recorded' }]);
+export const G9_OBSERVED = 'ac304d against 14c363: {"costRatio":1.25,"wallRatio":1.1,"modelApiRatio":1.5,"activeMinusModelApiRatio":2,"heldoutPercentDiff":0,"heldoutDefectsDiff":0,"cpuPerMask":{"0-5":0.1}}';
+export const G19_OBSERVED = 'node: a ac304d: wall 7.1 min; spread wall 1.10x';
+const GO_RULES = Object.freeze([{ id: 'G-1', verdict: 'holds' }, { id: 'G-9', verdict: 'recorded', observed: G9_OBSERVED }, { id: 'G-19', verdict: 'recorded', observed: G19_OBSERVED }]);
 
 /** The verdict file of the GO table and its immutable copy; the GO line and two hand lines go to the amendments text. -> `{ hex12, text }` of the copy. */
-function writePilot({ series, tamper = false }) {
-  const body = `${JSON.stringify({ schema: 'pilot-verdicts/1', computedAt: '2026-12-05T10:00:00.000Z', verdict: 'GO', stops: [], failing: [], rows: GO_RULES, figures: { twinSpread: { costRatio: 1.25, wallRatio: 1.1 } } }, null, 2)}\n`;
+function writePilot({ series, tamper = false, rules = GO_RULES }) {
+  const body = `${JSON.stringify({ schema: 'pilot-verdicts/1', computedAt: '2026-12-05T10:00:00.000Z', verdict: 'GO', stops: [], failing: [], rows: rules, figures: { longestGap: { ms: 1 } } }, null, 2)}\n`;
   const hex12 = sha(body).slice(0, 12);
   writeFiles(series, { [`derived/pilot-verdicts-${hex12}.json`]: tamper ? body.replace('1.25', '9.99') : body, 'derived/pilot-verdicts.json': body });
   return { hex12, body };
@@ -116,19 +121,19 @@ export function writeAdjudication({ series, specs, revised = {}, over = {}, skip
 }
 
 /**
- * The whole fixture. `specs` are the session specs (`defaultSpecs()`), `adjudication` false leaves the adjudication out, `revised`/`adjudicationOver` shape it, `tamper` changes the bytes of the verdict copy, `noGo` leaves the GO line out, `hashes` changes (or drops, with `null`) the registered `templateHashes` of a cell.
+ * The whole fixture. `specs` are the session specs (`defaultSpecs()`), `adjudication` false leaves the adjudication out, `revised`/`adjudicationOver` shape it, `tamper` changes the bytes of the verdict copy, `noGo` leaves the GO line out, `hashes` changes (or drops, with `null`) the registered `templateHashes` of a cell, `rules` the rows of the GO table, `extra` more pilot-side sessions `[{ rid, kind, task, stack, usd }]`.
  * -> `{ home, series, repo, tag, commit, parent, specs, amendments, options }`.
  */
-export async function recordFixture({ specs = defaultSpecs(), adjudication = true, revised, adjudicationOver, tamper = false, noGo = false, amendmentsExtra = '', hashes = {} } = {}) {
+export async function recordFixture({ specs = defaultSpecs(), adjudication = true, revised, adjudicationOver, tamper = false, noGo = false, amendmentsExtra = '', hashes = {}, rules, extra = [] } = {}) {
   const home = tmpDir('lv2-rec-home');
   const registered = await fixtureRepo();
   const series = path.join(home, 'rsd', 'lang-v2', 'explore', SERIES_ID);
   mkdirSync(series, { recursive: true });
-  writeSeriesFiles({ series, specs, pair: registered, hashes });
+  writeSeriesFiles({ series, specs, pair: registered, hashes, extra });
   for (const spec of specs) writeSession({ series, spec, stream: streamOf({ spec, home }) });
-  mkdirSync(path.join(series, 's', 'pl0001'), { recursive: true });
+  for (const rid of ['pl0001', ...extra.map(x => x.rid)]) mkdirSync(path.join(series, 's', rid), { recursive: true });
   writePairs({ series, specs });
-  const pilot = writePilot({ series, tamper });
+  const pilot = writePilot({ series, tamper, rules });
   const dir = tmpDir('lv2-rec-amend');
   const text = amendmentsText({ hex12: pilot.hex12 });
   writeFiles(dir, { 'amendments.md': noGo ? text.replace(/^.*pilot \| GO.*$/m, '') + amendmentsExtra : text + amendmentsExtra });

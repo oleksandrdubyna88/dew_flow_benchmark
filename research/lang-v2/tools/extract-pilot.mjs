@@ -7,29 +7,60 @@ import { fail, ok } from '../../../spikes/minigit-bench/lib/result.mjs';
 import { parseStageAmendments, pilotGoProblem } from '../../../spikes/lang-explore/lib/stage-amendments.mjs';
 import { sha256Of } from './boundary.mjs';
 
+/** The by-hand verdict lines (`G-<n> | holds|refuted|explained | rid`), the instrument lines (an accepted harness identity, an amended input) as the report shows them: the evidence path is not kept (it names a private folder). */
+function handLinesOf(v1) {
+  return {
+    byHand: v1.verdicts.map(v => ({ date: v.date, g: v.g, verdict: v.verdict, rid: v.rid, who: v.who })),
+    instrument: v1.instrument.map(l => ({ date: l.date, identity: l.identity, reason: l.reason })), inputs: v1.inputs.map(l => ({ date: l.date, file: l.file, hash12: l.hash12, reason: l.reason })),
+  };
+}
+
 /** The amendments' own lines as the report shows them. */
 export function amendmentsOf(text) {
   const lines = parseStageAmendments(text);
   return {
     sha256: sha256Of(text), ownerGo: lines.ownerGo.map(l => ({ date: l.date, scope: l.scope, words: l.words })), caps: lines.caps.map(l => ({ date: l.date, wallMs: l.wallMs, stallMs: l.stallMs, reason: l.reason })),
-    pilotGo: lines.pilotGo.map(l => ({ date: l.date, verdicts12: l.verdicts12, who: l.who })), malformed: [...lines.malformed, ...lines.v1.malformed].map(m => m.why), readback: lines.v1.verdicts.map(v => ({ rid: v.rid, date: v.date, verdict: v.verdict })),
+    pilotGo: lines.pilotGo.map(l => ({ date: l.date, verdicts12: l.verdicts12, who: l.who })), malformed: [...lines.malformed, ...lines.v1.malformed].map(m => m.why), ...handLinesOf(lines.v1),
   };
 }
 
 /** The sentence refusing the pilot's GO, or null: a dated GO line must exist. */
 export const goProblem = text => pilotGoProblem({ lines: parseStageAmendments(text) });
 
-/** What the report keeps of the GO table: its verdict, the rules' rows and the figures (the twin spread). */
-const tableOf = ({ table, hex12 }) => ({ verdictsSha12: hex12, computedAt: table.computedAt, verdict: table.verdict, stops: table.stops ?? [], failing: table.failing ?? [], rows: table.rows ?? [], figures: table.figures ?? null });
+/** What the report keeps of the GO table: its verdict, the rules' rows, the figures and the twin spread. */
+const tableOf = ({ table, hex12, twinSpread }) => ({ verdictsSha12: hex12, computedAt: table.computedAt, verdict: table.verdict, stops: table.stops ?? [], failing: table.failing ?? [], rows: table.rows ?? [], figures: table.figures ?? null, twinSpread });
 
-/** The copy the GO line names: `ok({ verdictsSha12, ... })` | `fail` (no GO line; no copy; a copy whose bytes do not hash to the 12 hex of the line). */
+/** The ratios of row G-9 as the table's row holds them: `<twin> against <twin>: {json}` (or the object itself): `ok({ pair, ratios })` | `fail`. */
+function g9Of(observed) {
+  if (observed !== null && typeof observed === 'object') return ok({ pair: '', ratios: observed });
+  const text = String(observed);
+  try { return ok({ pair: text.slice(0, text.indexOf('{')).replace(/:\s*$/, '').trim(), ratios: JSON.parse(text.slice(text.indexOf('{'))) }); } catch { return fail('row G-9 of the GO table does not hold its ratios as JSON: the twin spread cannot be read'); }
+}
+
+/** The twin spread the GO table records (contract G-9, shown beside every ratio as a reference; G-19 for the other stack's twins when it was run): `ok({ g9, g19 })` | `fail` naming the row that is missing. */
+function twinSpreadOf(rows) {
+  const g9 = rows.find(r => r.id === 'G-9');
+  if (g9 === undefined) return fail('the GO table holds no row G-9: the twin spread, which the report shows beside every ratio, has no source');
+  const parsed = g9Of(g9.observed);
+  return parsed.ok ? ok({ g9: parsed.value, g19: rows.find(r => r.id === 'G-19')?.observed ?? null }) : parsed;
+}
+
+/** The bytes of the immutable copy a GO line names: `ok(bytes)` | `fail` (no copy; a copy whose bytes do not hash to the 12 hex of the line). */
+function copyBytesOf({ series, hex12 }) {
+  const file = path.join(series, 'derived', `pilot-verdicts-${hex12}.json`);
+  let bytes;
+  try { bytes = readFileSync(file); } catch { return fail(`the GO line names verdicts:${hex12}, and ${path.relative(series, file)} cannot be read: the immutable copy of the GO table is missing`); }
+  return sha256Of(bytes).slice(0, 12) === hex12 ? ok(bytes) : fail(`the copy derived/pilot-verdicts-${hex12}.json does not hash to ${hex12} (its sha256 differs from the one the GO line names): the copy was changed`);
+}
+
+/** The copy the GO line names: `ok({ verdictsSha12, ... })` | `fail` (no GO line; no copy; a copy whose bytes do not hash to the 12 hex of the line; a table with no row G-9). */
 export function pilotOf({ series, text }) {
   const bad = goProblem(text);
   if (bad !== null) return fail(`${bad} (the report needs the GO line: the pilot's table is the copy it names)`);
   const hex12 = parseStageAmendments(text).pilotGo[0].verdicts12;
-  const file = path.join(series, 'derived', `pilot-verdicts-${hex12}.json`);
-  let bytes;
-  try { bytes = readFileSync(file); } catch { return fail(`the GO line names verdicts:${hex12}, and ${path.relative(series, file)} cannot be read: the immutable copy of the GO table is missing`); }
-  if (sha256Of(bytes).slice(0, 12) !== hex12) return fail(`the copy derived/pilot-verdicts-${hex12}.json does not hash to ${hex12} (its sha256 differs from the one the GO line names): the copy was changed`);
-  return ok(tableOf({ table: JSON.parse(bytes.toString('utf8')), hex12 }));
+  const copy = copyBytesOf({ series, hex12 });
+  if (!copy.ok) return copy;
+  const table = JSON.parse(copy.value.toString('utf8'));
+  const spread = twinSpreadOf(table.rows ?? []);
+  return spread.ok ? ok(tableOf({ table, hex12, twinSpread: spread.value })) : spread;
 }
