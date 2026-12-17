@@ -99,11 +99,11 @@ test('The_median_the_geometric_mean_and_the_count_are_over_the_defined_ratios_on
 
 test('Every_measure_has_its_median_geometric_mean_and_count_with_its_own_denominator_and_not_CPC_alone', () => {
   const rows = [...task('a', [{ usd: 2, accepted: true }], [{ usd: 4, accepted: true }]), ...task('b', [{ usd: 3, accepted: true, tokens: null }], [{ usd: 3, accepted: true }])];
-  const { overall } = figuresOf({ rows, tasks: ['a', 'b'], kinds: { x: ['a', 'b'] }, acceptedOf });
-  assert.deepEqual(Object.keys(overall).sort(), ['activeMinusModelApiMs', 'cpc', 'cpcAll', 'modelApiMs', 'successRate', 'tokens', 'wallMs'], 'the seven measures of the parent\'s section 9');
+  const { overall } = figuresOf({ rows, tasks: ['a', 'b'], kinds: { x: ['a', 'b'] }, acceptedOf, models: ['opus'] });
+  assert.deepEqual(Object.keys(overall).sort(), ['activeMinusModelApiMs', 'cpc', 'cpcAll', 'modelApiMs', 'successRate', 'tokens:opus:cacheRead', 'tokens:opus:cacheWrite', 'tokens:opus:input', 'tokens:opus:output', 'wallMs'], 'the measures of the parent\'s section 9, the tokens one measure for each model and kind');
   for (const [measure, s] of Object.entries(overall)) assert.deepEqual(Object.keys(s).filter(k => ['k', 'n', 'median', 'geomean', 'higher'].includes(k)).sort(), ['geomean', 'higher', 'k', 'median', 'n'], measure);
   assert.deepEqual([overall.cpc.k, overall.cpc.n], [2, 2]);
-  assert.deepEqual([overall.tokens.k, overall.tokens.n], [1, 2], 'a measure that is not known for a task has its own denominator');
+  assert.deepEqual([overall['tokens:opus:input'].k, overall['tokens:opus:input'].n], [1, 2], 'a measure that is not known for a task has its own denominator');
   assert.equal(overall.cpc.median, 0.75, 'the ratios of the cost per correct solution are 0.5 and 1');
 });
 
