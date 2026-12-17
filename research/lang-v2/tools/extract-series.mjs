@@ -4,7 +4,6 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fail, ok } from '../../../spikes/minigit-bench/lib/result.mjs';
 import { readLedger } from '../../../spikes/minigit-bench/lib/ledger.mjs';
-import { spendLines } from '../../../spikes/lang-explore/lib/stage-status.mjs';
 import { loadStageSeries } from '../../../spikes/lang-explore/lib/stage-series.mjs';
 
 export const DATA_KIND = 'data';
@@ -35,20 +34,14 @@ export const sessionPaths = entry => SESSION_FILES.map(f => `s/${entry.rid}/${f}
 export const dataEntries = map => Object.values(map.sessions).filter(e => e.kind === DATA_KIND).toSorted((a, b) => a.pair - b.pair || a.stack.localeCompare(b.stack) || a.attempt - b.attempt);
 
 
-/** The five spend lines and what the ledger holds. */
-export function spendOf({ map, ledger }) {
-  const { lines, other, total } = spendLines({ map, ledger });
-  return { lines, other, ledgerTotal: total };
-}
-
 const readJson = file => { try { return ok(JSON.parse(readFileSync(file, 'utf8'))); } catch (e) { return fail(`${file} cannot be read as JSON: ${e.code ?? e.message}`); } };
 
-/** The record of one slot's pair, with the slot's masks, stamps and flags, and whether the slot is unpaired (a session of it ran unpaired). */
+/** The record of one slot's pair, with the slot's masks, stamps and flags, and whether the slot is unpaired (a session of it ran unpaired). The pair record does not hold the task or the round (the harness writes neither): they are the slot's own sessions'. */
 function pairOf({ series, slot, entries }) {
   const record = readJson(path.join(series, 'pairs', `p${slot}.json`));
   if (!record.ok) return fail(`slot ${slot} has data sessions but no readable pair record: ${record.reason}`);
-  const { masks, spawnStamps, skewsMs, barrierAtMs, labels, flags, task, round } = record.value;
-  return ok({ slot, task, round, masks, spawnStamps, skewsMs, barrierAtMs, labels, flags: flags ?? [], unpaired: entries.some(e => e.label === 'ran unpaired') });
+  const { masks, spawnStamps, skewsMs, barrierAtMs, labels, flags } = record.value;
+  return ok({ slot, task: entries[0].task, round: entries[0].round, masks, spawnStamps, skewsMs, barrierAtMs, labels, flags: flags ?? [], unpaired: entries.some(e => e.label === 'ran unpaired') });
 }
 
 /** The pair records of the slots the data entries hold: `ok([pair])` | the first `fail`. */

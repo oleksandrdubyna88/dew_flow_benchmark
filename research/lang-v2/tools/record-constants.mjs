@@ -5,20 +5,34 @@ export const KINDS = Object.freeze({ daemon: Object.freeze(['05', '07', '10']), 
 export const KNOWN_TASKS = Object.freeze(['05', '06']);
 export const ORIGINAL_TASKS = Object.freeze(['04', '07', '08', '10']);
 
-/** The measures, in the order the report shows them: the cost per correct solution and the same with the voids, the success rate, the tokens and the three times. `label` is what the report prints and `means` what the heading says the measure is. */
-export const MEASURES = Object.freeze([
+/** The measures, in the order the report shows them: the cost per correct solution and the same with the voids, the success rate and the three times; the tokens come after them, one measure for each model and kind (`measuresOf`). `label` is what the report prints and `means` what the heading says the measure is. */
+const BASE = [
   { id: 'cpc', label: 'CPC', means: 'the cost of the data attempts per accepted attempt; the voids are not in it' },
   { id: 'cpcAll', label: 'CPC_all', means: 'the cost of every attempt, the voids included, per accepted attempt' },
   { id: 'successRate', label: 'success rate', means: 'accepted attempts over data attempts' },
-  { id: 'tokens', label: 'tokens', means: 'the tokens of the data attempts per accepted attempt' },
-  { id: 'wallMs', label: 'wall', means: 'the wall time of the data attempts per accepted attempt' },
-  { id: 'modelApiMs', label: 'model_api', means: 'the model API time of the data attempts per accepted attempt' },
-  { id: 'activeMinusModelApiMs', label: 'active − model_api', means: 'the active time less the model API time of the data attempts per accepted attempt' },
-].map(Object.freeze));
+  { id: 'wallMs', label: 'wall', means: 'the median over the data attempts of the wall time' },
+  { id: 'modelApiMs', label: 'model_api', means: 'the median over the data attempts of the model API time' },
+  { id: 'activeMinusModelApiMs', label: 'active − model_api', means: 'the median over the data attempts of the active time less the model API time' },
+].map(Object.freeze);
+export const MEASURES = Object.freeze(BASE);
 export const MEASURE_IDS = Object.freeze(MEASURES.map(m => m.id));
 
-/** The five cases of a ratio (the parent's section 9) and the case a figure that is not known makes. */
-export const CASES = Object.freeze({ defined: 'defined', tsNone: 'ts-none', csNone: 'cs-none', neither: 'neither', notRun: 'not-run', unknown: 'unknown' });
+/** The four kinds of token a record holds for each model, with the field that holds each and the words the report prints. */
+export const TOKEN_KINDS = Object.freeze([
+  { kind: 'input', field: 'input', label: 'input' }, { kind: 'output', field: 'output', label: 'output' }, { kind: 'cacheRead', field: 'cacheRead', label: 'cache read' }, { kind: 'cacheWrite', field: 'cacheWrite', label: 'cache write' },
+].map(Object.freeze));
+const TOKEN_PREFIX = 'tokens:';
+export const tokenMeasureId = ({ model, kind }) => `${TOKEN_PREFIX}${model}:${kind}`;
+export const isTokenMeasure = id => id.startsWith(TOKEN_PREFIX);
+
+/** The measures of a run whose data attempts used `models`: the base measures, then one for each model and kind (a model name holds no colon: the kind is after the last one). */
+export const measuresOf = (models = []) => [...MEASURES, ...models.flatMap(model => TOKEN_KINDS.map(k => Object.freeze({ id: tokenMeasureId({ model, kind: k.kind }), label: `tokens (${model}, ${k.label})`, means: `the median over the data attempts of the ${k.label} tokens of ${model}` })))];
+export const measureIdsOf = models => measuresOf(models).map(m => m.id);
+/** The measures whose per-task value is a cost over the accepted attempts: the five cases of the pre-registration's first section hold for them alone. */
+export const COST_MEASURES = Object.freeze(['cpc', 'cpcAll']);
+
+/** The five cases of a ratio (the parent's section 9), the case a measure with no known value makes, and the case a TypeScript value of 0 makes. */
+export const CASES = Object.freeze({ defined: 'defined', tsNone: 'ts-none', csNone: 'cs-none', neither: 'neither', notRun: 'not-run', unknown: 'unknown', tsZero: 'ts-zero' });
 
 /** The run-map class of a void whose scoring the environment exhausted, and the verdict words the record counts. */
 export const UNSCORED_CLASS = 'void: unscored environment';

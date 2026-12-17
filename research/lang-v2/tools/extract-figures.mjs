@@ -13,12 +13,12 @@ export function figureRows({ sessions, adjudication, reading }) {
   });
 }
 
-/** `{ primary: { all, withoutFlagged }, revised: { all, withoutFlagged } }`. `flagged` are the slots a "without" line leaves out. */
-export function figuresOfReadings({ sessions, adjudication, flagged }) {
+/** `{ primary: { all, withoutFlagged }, revised: { all, withoutFlagged } }`. `flagged` are the slots a "without" line leaves out, `models` the models of the series' data attempts (`tokenModelsOf`, computed once by the caller). */
+export function figuresOfReadings({ sessions, adjudication, flagged, models }) {
   const keep = row => !flagged.includes(row.entry.pair);
   const reading = name => {
     const rows = figureRows({ sessions, adjudication, reading: name });
-    const call = filter => figuresOf({ rows, tasks: TASKS, kinds: KINDS, acceptedOf: r => r.accepted, ...(filter ? { keep } : {}) });
+    const call = filter => figuresOf({ rows, tasks: TASKS, kinds: KINDS, acceptedOf: r => r.accepted, models, ...(filter ? { keep } : {}) });
     return { all: call(false), withoutFlagged: call(true) };
   };
   return { primary: reading('primary'), revised: reading('revised') };

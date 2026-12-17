@@ -132,7 +132,7 @@ export function writeSession({ series, spec, stream = '' }) {
   put(layout.files.argv, { bwrap: ['--bind', layout.work, layout.work, '--bind', layout.home, layout.home], envKeys: ['LANG', 'LC_ALL'] });
   mkdirSync(layout.work, { recursive: true });
   mkdirSync(layout.home, { recursive: true });
-  put(layout.files.stream, stream);
+  if (stream !== null) put(layout.files.stream, stream);
 }
 
 /** The ledger line of a session's charge, dated `date` (a UTC day). */

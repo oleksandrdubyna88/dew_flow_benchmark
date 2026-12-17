@@ -1,7 +1,9 @@
 // The registry of the report's placeholders (F3.S3, PR 13, item 4): each `{{block:<name>}}` is a function of the data file, each `{{quote:<name>}}` a quotation stored in it. A name that is not here fails the render and lists the legal ones. Pure.
 import { fail, ok } from '../../../spikes/minigit-bench/lib/result.mjs';
 import { knownOriginal, outcomes, overall, perTask } from './render-figures.mjs';
-import { adjudication, amendments, attempts, controls, culture, identities, memory, pilot, prediction, quiet, replay, spend } from './render-records.mjs';
+import { memory, replay, spend } from './render-audit.mjs';
+import { prediction } from './render-prediction.mjs';
+import { adjudication, amendments, attempts, controls, culture, identities, pilot, quiet } from './render-records.mjs';
 import { costChecks, v1Metrics } from './render-v1.mjs';
 
 /** The blocks, by name. */
