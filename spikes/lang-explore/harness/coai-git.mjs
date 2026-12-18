@@ -90,22 +90,33 @@ const NOT_HOST_CONFIG = 'the repository config is not the host-owned one';
  * (a read that never ends and fills memory) is a refusal by its kind and its size. The kind and size come from the opened descriptor (no link followed, no waiting on a FIFO), so the file cannot be swapped between the look and the read. `compareBytes`: also read it.
  */
 function configRefusal(sessionConfig, hostConfig, compareBytes) {
-  let fd;
+  const fd = openConfig(sessionConfig);
+  if (typeof fd === 'string') return fd;
   try {
-    fd = openSync(sessionConfig, OPEN_NO_BLOCK_NO_LINK);
-  } catch (e) {
-    if (e.code === 'ELOOP') return 'the repository config is a link, not a regular file';
-    throw e;
-  }
-  try {
-    const seen = fstatSync(fd);
-    if (!seen.isFile()) return 'the repository config is not a regular file';
-    if (seen.size !== statSync(hostConfig).size) return NOT_HOST_CONFIG;
-    return !compareBytes || readFileSync(fd).equals(readFileSync(hostConfig)) ? null : NOT_HOST_CONFIG;
+    return refusalOfOpened(fd, hostConfig, compareBytes);
   } finally {
     closeSync(fd);
   }
 }
+
+/** The descriptor of the session's config, opened without following a link or waiting on a FIFO; or the refusal when it is a link. */
+function openConfig(sessionConfig) {
+  try {
+    return openSync(sessionConfig, OPEN_NO_BLOCK_NO_LINK);
+  } catch (e) {
+    if (e.code === 'ELOOP') return 'the repository config is a link, not a regular file';
+    throw e;
+  }
+}
+
+function refusalOfOpened(fd, hostConfig, compareBytes) {
+  const seen = fstatSync(fd);
+  if (!seen.isFile()) return 'the repository config is not a regular file';
+  if (seen.size !== statSync(hostConfig).size) return NOT_HOST_CONFIG;
+  return compareBytes ? bytesRefusal(fd, hostConfig) : null;
+}
+
+const bytesRefusal = (fd, hostConfig) => (readFileSync(fd).equals(readFileSync(hostConfig)) ? null : NOT_HOST_CONFIG);
 
 const preRefusal = options => {
   const bad = forbiddenEnv() ?? forbiddenOption(options);
