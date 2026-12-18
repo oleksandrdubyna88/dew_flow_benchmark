@@ -1,0 +1,92 @@
+// The git guard of coai's box (E10 PR 1, spec 3.3): `node coai-git.mjs <realGit> <sessionGitDir> <coaiDir> -- <git args>`, run by `cbox/bin/git` (which is first on coai's PATH), so every `git` that `coai-mcp` and agy start goes through it. Node builtins only.
+//
+// Why: the read-only bind over `.git/config` sits on a directory entry that the agent can change from its own box, and a rename over a mount point of another mount namespace removes that mount on Linux (each `git config` write is a lock file
+// renamed over `config`). So before git runs, the guard checks that the repository IS the session's and that its config is still the host-owned one. A second layer, not a proof: there is a window of microseconds between the check and git's own read.
+//
+//   1. `--version` / `version` alone -> the real git.     2. GIT_DIR, GIT_COMMON_DIR, GIT_WORK_TREE in the environment, or --git-dir / --work-tree before the subcommand -> exit 128.
+//   3. no repository here (the probe fails) -> the real git.     4. the common dir under <coaiDir>/ or /tmp/ -> the real git (coai's own folders).
+//   5. the common dir is not the session's `.git` -> exit 128.     6. the session's `.git/config` differs from `gitconfig` beside this script -> exit 128.     7. else the real git, same arguments and stdio.
+import { spawn, spawnSync } from 'node:child_process';
+import { readFileSync, realpathSync } from 'node:fs';
+import path from 'node:path';
+import { constants } from 'node:os';
+import { fileURLToPath } from 'node:url';
+
+const sep = process.argv.indexOf('--');
+const [realGit, sessionGitDir, coaiDir] = process.argv.slice(2, sep);
+const args = process.argv.slice(sep + 1);
+const HOST_CONFIG = path.join(path.dirname(fileURLToPath(import.meta.url)), 'gitconfig');
+const FORBIDDEN_ENV = Object.freeze(['GIT_DIR', 'GIT_COMMON_DIR', 'GIT_WORK_TREE']);
+const FORBIDDEN_OPTIONS = Object.freeze(['--git-dir', '--work-tree']);
+
+function die(message) {
+  process.stderr.write(`bench git guard: ${message}\n`);
+  process.exit(128);
+}
+
+// a check that cannot be made (a missing session folder, an unreadable config) is a refusal, never a pass
+process.on('uncaughtException', e => die(`a check could not be made (${e.code ?? 'error'})`));
+
+/** Run the real git with the same arguments and stdio; its exit code, or 128 plus the signal number. */
+function runGit() {
+  const child = spawn(realGit, args, { stdio: 'inherit' });
+  child.on('error', e => die(`could not run ${realGit} (${e.code ?? 'error'})`));
+  child.on('exit', (code, signal) => process.exit(code ?? 128 + (constants.signals[signal] ?? 1)));
+}
+
+const isVersion = list => list.length === 1 && (list[0] === '--version' || list[0] === 'version');
+const nameOfOption = a => a.split('=')[0];
+
+const takesValue = a => a === '-C' || a === '-c';
+
+/** The global options before the subcommand, each as its words (`-C <path>` and `-c <key=value>` are two): the first word that is no option ends them. */
+function leadingOptions(list) {
+  const options = [];
+  let i = 0;
+  while (i < list.length && list[i].startsWith('-')) {
+    const width = takesValue(list[i]) ? 2 : 1;
+    options.push(list.slice(i, i + width));
+    i += width;
+  }
+  return options;
+}
+
+const forbiddenEnv = () => FORBIDDEN_ENV.find(k => process.env[k] !== undefined);
+const forbiddenOption = options => options.map(o => nameOfOption(o[0])).find(n => FORBIDDEN_OPTIONS.includes(n));
+const underDir = (p, dir) => p === dir || p.startsWith(`${dir}/`);
+
+/** The real path of the repository's common git dir for the current directory and `-C` pairs, or null when there is no repository. */
+function commonDirOf(options) {
+  const dashC = options.filter(o => o[0] === '-C').flat();
+  const probe = spawnSync(realGit, [...dashC, 'rev-parse', '--path-format=absolute', '--git-common-dir'], { encoding: 'utf8' });
+  return probe.status === 0 ? realpathSync(probe.stdout.trim()) : null;
+}
+
+const sameBytes = (a, b) => readFileSync(a).equals(readFileSync(b));
+
+const preRefusal = options => {
+  const bad = forbiddenEnv() ?? forbiddenOption(options);
+  return bad === undefined ? null : `${bad} is not allowed`;
+};
+const isOwn = common => common === null || underDir(common, coaiDir) || underDir(common, '/tmp');
+const repoRefusal = common => {
+  if (common !== realpathSync(sessionGitDir)) return "the repository is not the session's repository";
+  return sameBytes(path.join(sessionGitDir, 'config'), HOST_CONFIG) ? null : 'the repository config is not the host-owned one';
+};
+
+/** The reason to refuse this call, or null. */
+function refusalFor(options) {
+  const pre = preRefusal(options);
+  if (pre !== null) return pre;
+  const common = commonDirOf(options);
+  return isOwn(common) ? null : repoRefusal(common);
+}
+
+function main() {
+  if (isVersion(args)) return runGit();
+  const why = refusalFor(leadingOptions(args));
+  if (why !== null) die(why);
+  return runGit();
+}
+
+main();
