@@ -35,7 +35,7 @@ add `harness/` to its measured set):
 | `lib/coai-settings.mjs` | `loadCoaiSettings(file)`, `snapshotBytes(snapshot)`, `settingsProblems(view)`, `writeCoaiSettings({ layout, view })` |
 | `lib/coai-pin.mjs` | `loadCoaiPin(file)`, `coaiPinPaths(pin, home)`, `coaiPinProblems({ pin, home })` |
 | `lib/coai-hosts.mjs` | `candidateOk(host)`, `DENY_PATTERNS`, `measureStep({ lines, allow })` → `{ add, knownRefused, outside }`, `loadCoaiHosts(file)`, `hostsFileProblems(obj)` |
-| `harness/coai-pipe.mjs` | agent-box half: `node coai-pipe.mjs <socket>`; stdin → socket, socket → stdout, no parsing; exit 0 on stdin end, exit 1 with one stderr line on a socket error; node builtins only |
+| `harness/coai-pipe.mjs` | agent-box half: `node coai-pipe.mjs <socket>`; stdin → socket, socket → stdout, no parsing; exit 0 on stdin end; on the socket's `end`/`close` it drains stdout and exits 1 with one stderr line (`bench bridge closed`); exit 1 with one stderr line on a socket error; node builtins only |
 | `harness/coai-git.mjs` | coai-box git guard (§3.3) |
 | `inputs/coai-settings.json`, `inputs/coai-pin.json`, `inputs/coai-hosts.json` | §6, §2.3, §5 |
 | `lib/commands.mjs` + `explore.mjs` | one new command `coai-measure` (§5) |
@@ -65,6 +65,7 @@ and coai's box never binds `net/`.
 ```
 bwrap --ro-bind / /  --dev /dev --proc /proc
   --tmpfs <each of hiddenPaths({ operatorHome, exists })>          # home, /mnt, /run, /tmp, /var/tmp
+  --tmpfs <each of COAI_EXTRA_HIDDEN that exists>                   # /home, /root, /srv, /media, /opt, /var, /boot, /snap
   --perms 0700 --dir <home>/.gemini  --perms 0700 --dir <home>/.gemini/antigravity-cli
   --perms 0600 --file <loginFd> <home>/.gemini/antigravity-cli/antigravity-oauth-token   # only when loginFd is given
   --ro-bind <agyBinary> <home>/.local/bin/agy
@@ -80,6 +81,11 @@ bwrap --ro-bind / /  --dev /dev --proc /proc
   <nodeDir>/bin/node <layout.files.cboxInit> 3128:<layout.sockets.coaiProxy> -- <coaiMcpDir>/coai-mcp
 ```
 
+- **Host data outside the session is hidden too** (gate finding): `COAI_EXTRA_HIDDEN` = `/home`, `/root`, `/srv`, `/media`,
+  `/opt`, `/var`, `/boot`, `/snap` are tmpfs'd before the binds (the operator's home is re-created under the `/home` tmpfs
+  by the later `--dir` and binds; the session root under `~/rsd/` is bound back by its own binds). What stays visible is the
+  read-only system: `/usr`, `/lib*`, `/bin`, `/sbin`, `/etc` (agy needs `/etc/ssl` and `/etc/resolv.conf`). T-EP1 pins the
+  list; T-EP3c adds a canary under `/srv` (or a temp folder under `/var/tmp` of the host) that coai's box cannot read.
 - Built from the primitives of `bwrap.mjs`. `command` (tests) replaces `coai-mcp`. No `--setenv`, no `--clearenv`: the
   environment is the spawn's `env` (the rule of `sandbox.mjs:6`).
 - `cbox/box-init.mjs` is a byte copy of `spikes/minigit-bench/harness/box-init.mjs` (the forwarder; unchanged).
@@ -251,15 +257,17 @@ client's reply still delivered.
 
 1. Refuse unless `--live` and `--quiet-confirmed`, the pin holds, `stageAgyLogin` passes, and the operator's agy login file
    is younger than 10 minutes. Fingerprint the operator's agy file and `~/.codex/auth.json` (memory only).
-2. Pass k from `allow = []`, at most 6: a new session folder under `~/rsd/lang-v2/engage/measure-<date>/p<k>`, a stub
+2. Pass k from `allow = []`, at most 6: a new session folder under `~/rsd/lang-v2/engage/measure-<date>-<HHMMSS>/p<k>`
+   (one folder per run, so a same-day retry never collides), a stub
    repository (one commit, a 3-line `PLAN.md`), `egressProxy({ socketPath: sockets.coaiProxy, allow, log })`, coai's box, the
    bridge; through the bridge `initialize`, `tools/list`, `providers`, `open`, `review_plan` with `planText`; stop all.
 3. `measureStep` over the refused lines: not `candidateOk` → `outside`; `DENY_PATTERNS` → `knownRefused`; else `add`.
 4. `outside` not empty → stop, exit 2, write nothing, print the names for the owner. No refused host and no answered round →
    stop, exit 2 (agy may need local DNS; §9).
 5. A verdict `proceed`, `revise` or `good_enough` with a reviewer answering → step 6; else `allow += add`, next pass.
-6. Write `inputs/coai-hosts.json` `{ measuredOn, coaiMcpSha256, agyVersion, agySha256, model, hosts, knownRefused, passes }`;
-   one more pass with exactly `hosts` must pass with no new `add`.
+6. Keep the candidate `{ measuredOn, coaiMcpSha256, agyVersion, agySha256, model, hosts, knownRefused, passes }` in the run
+   folder only; one more pass with exactly `hosts` must pass with no new `add`; only then publish `inputs/coai-hosts.json`
+   atomically (write a temporary file beside it, then rename). A failed, timed-out or killed confirming pass publishes nothing.
 7. After the last box is gone: `storeUnchanged` for both operator files, then `hostAgyCheck`; print both.
 
 `hostsFileProblems` (unit): sorted; every host passes `candidateOk`; none in `EGRESS_HOSTS.bare` or `.process`; none matches
@@ -268,7 +276,7 @@ client's reply still delivered.
 ## 6. The settings snapshot (EP-D11)
 
 `inputs/coai-settings.json` = `{ decidedOn, reason, sha256, snapshot: { COAI_VENDORS: [ { id: "antigravity", runtime:
-"antigravity", plan: true, code: true, document: false, feature: false } ], COAI_CONS_ENABLED: "0", COAI_CONSASK_ENABLED: "0"
+"antigravity", plan: true, code: true, document: true, feature: false } ], COAI_CONS_ENABLED: "0", COAI_CONSASK_ENABLED: "0"
 } }`. `snapshotBytes` = `JSON.stringify(snapshot, null, 2) + '\n'`; `writeCoaiSettings` writes `<session>/coai/settings.json`
 (`0o600`, `wx`) and checks the sha256 read back. `settingsProblems`: keys a subset of those three; exactly one vendor row,
 runtime `antigravity`, optional `model`, no `key`, `baseUrl`, `executablePath`, `remoteVendor`; no name matching
@@ -295,7 +303,7 @@ seen red first.
   `round` from the stub's two `status` answers; two calls for one key reach the upstream in turn; no new round → `round: null`;
   a canary in `planText` is in no log line.
 - **T-EP3** (sandbox, `test/coai-bridge-box.test.mjs`): through the pipe inside a real agent box, `initialize` and the filtered
-  `tools/list`; a call with this repository as `repoPath` → `repo-outside`; a raw client on `net/coai.sock` without the pipe
+  `tools/list`; when the bridge closes the client, the pipe exits within 2 s; a call with this repository as `repoPath` → `repo-outside`; a raw client on `net/coai.sock` without the pipe
   gets the same; `ls <session>/cbox` and `ls <session>/coai` fail inside the agent box.
 - **T-EP3b** (sandbox, `test/coai-git-box.test.mjs`): an agent-written `.git/config` with `diff.external`, `core.pager`,
   `filter.x.smudge`/`clean`, `core.fsmonitor`, `core.hooksPath` (a folder with `post-checkout`), `include.path`,
@@ -304,7 +312,9 @@ seen red first.
   (1) no marker; (2) control without the config bind, the two keys and the guard makes a marker; (3) a host `git config a.b
   c` in `box/work` while a coai box waits, then `git diff HEAD~1`: no marker, and the test prints
   `overlay-survives-rewrite: true|false`; (4) `.git` replaced by a `git init`: exit 128, no marker; (5) `git -C <wt>/evil
-  status`: exit 128; (6) with `COAI_FAKECLI`, a real `review_code` round through the bridge completes with no marker.
+  status`: exit 128; (6) with `COAI_FAKECLI`, a real `review_code` round through the bridge completes with no marker. Cases
+  (1)-(5) are gated on bwrap only; case (6) is gated on the pin and `COAI_FAKECLI` with T-EP5 fake's skip and
+  `BENCH_REQUIRE_SANDBOX=1` rule.
 - **T-EP3c** (sandbox, same file): `docs` swapped to a link to a folder under the real home after the bridge accepted
   `committedPlan: 'docs/plan.md'`: `cat` fails in coai's box, succeeds on the host (control); same for another session's
   `box/work`. Stated limit: a link to a system path under the read-only root still reads; the hide list is the boundary there.
@@ -313,7 +323,7 @@ seen red first.
   agy row's `executablePath` = the fake (`extraRo`): (a) save the unfiltered `tools/list` as
   `spikes/minigit-bench/test/fixtures/real/coai-mcp-<sha12>-tools-list.json` and compare `GATE_TOOLS` with it (the fixture
   wins); (b) `open`, `review_plan`, `resolve`, a commit, `review_code`, `resolve` answer without error, the bridge log ties
-  each review call to one round, `coai.db` has those rows, the box's home holds only `.gemini`, `.local` and the session
+  each review call to one round, a `review_document` round on a stub document answers too, `coai.db` has those rows, the box's home holds only `.gemini`, `.local` and the session
   path's skeleton, the egress log has no `allowed` line.
 - **T-EP4** (live, `test/coai-live.test.mjs`, `ENGAGE_LIVE=1`, after the operator ran agy on the host): §5 (or its same-day
   result); `providers` shows the agy row with its CLI and a sign-in; one plan round not `not_reviewed`; in coai's box `ls
