@@ -140,6 +140,17 @@ test('A_tool_that_is_not_the_gates_a_hidden_alias_an_unknown_argument_a_missing_
   assert.equal((await r.client.next()).error.message, refusedMessage('argument-type', 'arguments'));
 });
 
+test('An_argument_named_like_a_member_every_object_has_is_refused_as_unknown_and_never_reaches_coai_even_with_a_null_value', async () => {
+  const r = await rig();
+  const work = r.f.layout.work;
+  for (const [i, name] of ['constructor', 'toString', 'hasOwnProperty', '__proto__'].entries()) {
+    await refusal(r, { ...argsFor(work).status, [name]: null }, 'status', 'unknown-argument', name, 100 + i);
+    await refusal(r, { ...argsFor(work).status, [name]: 'x' }, 'status', 'unknown-argument', name, 200 + i);
+  }
+  r.client.send(call(300, 'status', argsFor(work).status));
+  assert.equal((await r.client.next()).error, undefined, 'the control: the same call without the odd name is forwarded');
+});
+
 test('tools_list_is_filtered_to_the_ten_gate_names_and_the_other_fields_of_the_answer_pass', async () => {
   const r = await rig();
   r.client.send({ jsonrpc: '2.0', id: 1, method: 'tools/list' });

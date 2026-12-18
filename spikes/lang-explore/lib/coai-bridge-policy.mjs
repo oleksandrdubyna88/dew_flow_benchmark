@@ -70,7 +70,7 @@ const typeOk = (kind, v) => (kind === 'bool' ? typeof v === 'boolean' : STRING_K
 
 /** Rule 1: the arguments' names and types, `null` when they hold, else the refusal. */
 const shapeRefusal = (row, args) => firstRefusal([
-  () => named(Object.keys(args).find(k => row[k] === undefined), 'unknown-argument'),
+  () => named(Object.keys(args).find(k => !Object.hasOwn(row, k)), 'unknown-argument'),
   () => named(Object.keys(row).find(k => row[k].required && absent(args[k])), 'missing-argument'),
   () => named(Object.keys(args).find(k => args[k] !== null && !typeOk(row[k].kind, args[k])), 'argument-type'),
 ]);
