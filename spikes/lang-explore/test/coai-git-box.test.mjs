@@ -1,9 +1,10 @@
 // T-EP3b and T-EP3c (E10 PR 1, sandbox): a hostile `.git/config`, hooks, attributes and links, in coai's REAL box. Every command that could run an agent-written program touches `MARK-<name>` in coai's data folder; a marker is the failure.
 // Each case has its control (the same thing with the protection taken away makes a marker, or the probe sees what is bound), so a pass is not an empty pass. Skips with a reason without bwrap; fails under BENCH_REQUIRE_SANDBOX=1.
 import assert from 'node:assert/strict';
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, readFileSync, renameSync, symlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
+import { ownedFor } from '../../../.agents/conventions/tools/lib/owned.mjs';
 import { homeDir, sandboxGate } from '../../minigit-bench/test/helpers.mjs';
 import { coaiRig, hostGit, markers, waitFor, withoutBind } from './coai-box-fixture.mjs';
 import { LONG, call, gate, initialize, start, textOf } from './coai-real-fixture.mjs';
@@ -100,8 +101,7 @@ test('Case_5_git_on_a_repository_under_wt_that_is_not_the_sessions_ends_with_exi
   assert.deepEqual(markers(rig.layout), []);
 });
 
-const VAR_TMP_CANARIES = [];
-process.once('exit', () => { for (const d of VAR_TMP_CANARIES) rmSync(d, { recursive: true, force: true }); });
+const owned = ownedFor({ token: 'bench' });
 
 test('T_EP3c_a_docs_link_swapped_to_a_folder_of_the_home_another_sessions_work_folder_or_a_var_tmp_folder_cannot_be_read_in_coais_box_but_can_on_the_host', async t => {
   if (!sandboxGate(t)) return;
@@ -110,8 +110,7 @@ test('T_EP3c_a_docs_link_swapped_to_a_folder_of_the_home_another_sessions_work_f
   writeFileSync(path.join(other.layout.work, 'canary.txt'), 'CANARY-OTHER-SESSION\n');
   const secretHome = homeDir('secret');
   writeFileSync(path.join(secretHome, 'plan.md'), 'CANARY-HOME\n');
-  const secretVar = mkdtempSync('/var/tmp/testsToDelete-coai-canary-');
-  VAR_TMP_CANARIES.push(secretVar);
+  const secretVar = owned.ownedDir(t, 'coai-canary', { parent: '/var/tmp' }); // /var/tmp on purpose: the test proves the box hides it
   writeFileSync(path.join(secretVar, 'plan.md'), 'CANARY-VARTMP\n');
   const targets = { home: [secretHome, 'plan.md', 'CANARY-HOME'], other: [other.layout.work, 'canary.txt', 'CANARY-OTHER-SESSION'], vartmp: [secretVar, 'plan.md', 'CANARY-VARTMP'] };
   for (const [name, [dir]] of Object.entries(targets)) symlinkSync(dir, path.join(rig.layout.work, `link-${name}`));
