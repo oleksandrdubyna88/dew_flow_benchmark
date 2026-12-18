@@ -869,7 +869,7 @@ reported as `knownRefused`). `hostsFileProblems` checks a file: sorted, every ho
 after the first answered round runs ONE confirming pass with exactly the found hosts; only then it writes `inputs/coai-hosts.json` by a rename. Afterwards it checks that the operator's agy and Codex login files are unchanged and that the host's own agy still
 answers. The file does not exist yet: the command calls the vendor and has not been run.
 
-**Tests** (all red-green-red): `coai-box`, `coai-login`, `coai-pin`, `coai-settings`, `coai-hosts`, `coai-measure`, `coai-measure-command`, `coai-bridge` (+ `-wire`), `coai-pipe`, `coai-git`, `coai-launch` run anywhere. The sandbox tests need bwrap (they
+**Tests** (all red-green-red): `coai-box`, `coai-login`, `coai-pin`, `coai-settings`, `coai-hosts`, `coai-measure`, `coai-measure-command`, `coai-measure-pass` (a pass's session is ready, settings written inside `coai/`, without the vendor; found by the first live run), `coai-bridge` (+ `-wire`), `coai-pipe`, `coai-git`, `coai-launch` run anywhere. The sandbox tests need bwrap (they
 skip with a reason without it and fail under `BENCH_REQUIRE_SANDBOX=1`): `coai-bridge-box` (T-EP3), `coai-git-box` (T-EP3b cases 1 to 5, T-EP3c), and, with the pin in place and `COAI_FAKECLI` set to the built fake CLI of coai (`src_mcp/tests_fakecli` of
 `dew_flow_connect_other_ais`), `coai-real` (T-EP5 fake) and case 6 of `coai-git-box`. `coai-live` (T-EP4, T-EP5 live) runs only with `ENGAGE_LIVE=1`; it was not run in PR 1.
 

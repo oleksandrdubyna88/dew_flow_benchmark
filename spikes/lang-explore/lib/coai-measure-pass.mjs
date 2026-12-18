@@ -75,16 +75,14 @@ async function startAll({ layout, home, nodeDir, pin, allow, lines }) {
   return ok({ proxy, box: box.value, bridge });
 }
 
-/** The session folder of one pass: layout, stub repository, settings, coai's folders. */
-async function prepareSession({ runDir, k, view }) {
+/** The session folder of one pass: layout and stub repository (coai's folders need the repository's `.git/config`). */
+async function prepareSession({ runDir, k }) {
   const made = sessionLayout(runDir, `p${k}`);
   if (!made.ok) return made;
   const layout = made.value;
   mkdirSync(layout.work, { recursive: true });
   const repo = await stubRepository(layout.work);
-  if (!repo.ok) return repo;
-  const written = writeCoaiSettings({ layout, view });
-  return written.ok ? ok(layout) : written;
+  return repo.ok ? ok(layout) : repo;
 }
 
 /** The pass proper, with everything started: one conversation through the bridge, and a small record of it (no text of a reply). */
@@ -99,10 +97,14 @@ async function runConversation({ layout, allow, lines }) {
   }
 }
 
-/** The session of one pass, ready: folder, repository, settings, coai's folders. */
-async function readySession({ runDir, k, view, nodeDir }) {
-  const session = await prepareSession({ runDir, k, view });
-  return session.ok ? prepareCoaiDirs({ layout: session.value, nodeDir, harnessSources: HARNESS }) : session;
+/** The session of one pass, ready, in this order: folder and repository, coai's folders, then the settings snapshot inside `coai/`. */
+export async function readySession({ runDir, k, view, nodeDir }) {
+  const session = await prepareSession({ runDir, k });
+  if (!session.ok) return session;
+  const dirs = prepareCoaiDirs({ layout: session.value, nodeDir, harnessSources: HARNESS });
+  if (!dirs.ok) return dirs;
+  const written = writeCoaiSettings({ layout: session.value, view });
+  return written.ok ? ok(session.value) : written;
 }
 
 /**
