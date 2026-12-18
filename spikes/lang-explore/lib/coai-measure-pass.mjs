@@ -1,6 +1,6 @@
 // ONE live pass of the host measurement (E10 PR 1, spec 5 step 2): a session folder with a stub repository, the egress proxy with the given allow list, coai's box with the agy login copy, the bridge, and one plan round through the bridge. THIS CALLS THE VENDOR
 // (through the proxy and agy): only `explore.mjs coai-measure --live --quiet-confirmed` runs it, and no unit test does. The result is `{ lines, answered, verdict, model }`: the proxy's log lines, whether a reviewer answered, the verdict string and the model name.
-import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -51,18 +51,27 @@ async function bridgeClient(socketPath) {
 }
 
 const verdictOf = payload => [payload?.verdict, payload?.Verdict].find(v => typeof v === 'string') ?? null;
-const modelOf = providers => JSON.stringify(providers ?? {}).match(/"model":"([A-Za-z0-9._-]{1,60})"/)?.[1] ?? null;
+const MODEL_NAME = /^[A-Za-z0-9._-]{1,60}$/;
+const parsedLine = line => { try { return JSON.parse(line); } catch { return null; } };
 
-/** The conversation of one pass through the bridge. -> `{ verdict, model }` (a verdict that is `null` when no reply came). */
+/** The model coai recorded in its `usage.jsonl` for the last agy review that answered (`outcome` "ok"), or null. A name of another shape is not taken. */
+export function answeredModel(usageText) {
+  const rows = String(usageText).split('\n').map(parsedLine).filter(r => r?.provider === 'antigravity' && r.outcome === 'ok' && MODEL_NAME.test(r.model ?? ''));
+  return rows.length > 0 ? rows[rows.length - 1].model : null;
+}
+
+const usageOf = layout => { try { return readFileSync(path.join(layout.coai, 'usage.jsonl'), 'utf8'); } catch { return ''; } };
+
+/** The conversation of one pass through the bridge. -> the verdict, `null` when no reply came. */
 async function conversation(client, work) {
   const init = await client.call('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'bench-measure', version: '1' } });
-  if (init === null) return { verdict: null, model: null };
+  if (init === null) return null;
   client.notify('notifications/initialized');
   await client.call('tools/list', {});
-  const providers = payloadOf((await client.call('tools/call', { name: 'providers', arguments: {} }))?.result);
+  await client.call('tools/call', { name: 'providers', arguments: {} });
   const opened = await client.call('tools/call', { name: 'open', arguments: { repoPath: work, branch: BRANCH } });
   const reply = opened === null ? null : await client.call('tools/call', { name: 'review_plan', arguments: { repoPath: work, branch: BRANCH, planText: PLAN_TEXT } }, REVIEW_TIMEOUT_MS);
-  return { verdict: verdictOf(payloadOf(reply?.result)), model: modelOf(providers) };
+  return verdictOf(payloadOf(reply?.result));
 }
 
 async function startAll({ layout, home, nodeDir, pin, allow, lines }) {
@@ -89,7 +98,8 @@ async function prepareSession({ runDir, k }) {
 async function runConversation({ layout, allow, lines }) {
   const client = await bridgeClient(layout.sockets.coai);
   try {
-    const { verdict, model } = await conversation(client, layout.work);
+    const verdict = await conversation(client, layout.work);
+    const model = answeredModel(usageOf(layout));
     writeFileSync(path.join(layout.dir, 'pass.json'), `${JSON.stringify({ allow, verdict, refused: lines.filter(l => l.verdict === 'refused').length }, null, 2)}\n`, { mode: 0o600 });
     return ok({ lines, answered: verdict !== null && verdict !== 'not_reviewed', verdict, model });
   } finally {
