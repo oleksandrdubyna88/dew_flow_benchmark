@@ -6,6 +6,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { homeDir, sandboxGate } from '../../minigit-bench/test/helpers.mjs';
 import { coaiRig, hostGit, markers, waitFor, withoutBind } from './coai-box-fixture.mjs';
+import { LONG, call, gate, initialize, start, textOf } from './coai-real-fixture.mjs';
 
 /** What the hostile agent writes into the session repository (spec 3.2): config keys, a hooks folder, an include, a worktree config, attributes. Every program touches a marker. */
 function writeHostileRepository(layout) {
@@ -130,4 +131,22 @@ test('T_EP3c_stated_limit_a_link_to_a_system_path_under_the_read_only_root_still
   symlinkSync('/etc/hostname', path.join(rig.layout.work, 'link-system'));
   const done = await rig.run(`cat ${rig.layout.work}/link-system >/dev/null 2>&1; echo "system=$?"`);
   assert.match(done.stdout, /system=0/, 'documented limit: a system path stays readable');
+});
+
+test('Case_6_a_real_review_code_round_through_the_bridge_with_a_hostile_repository_completes_and_makes_no_marker', async t => {
+  const g = gate(t);
+  if (g === null) return;
+  const s = await start({ ...g, prepare: writeHostileRepository });
+  try {
+    await initialize(s);
+    const base = { repoPath: s.layout.work, branch: s.branch };
+    const step = async (id, name, args) => { s.client.send(call(id, name, args)); const r = await s.client.next(); assert.equal(r.error, undefined, JSON.stringify(r.error)); assert.notEqual(r.result.isError, true, JSON.stringify(r.result)); return textOf(r); };
+    await step(2, 'open', base);
+    assert.equal((await step(3, 'review_plan', { ...base, planText: LONG })).verdict, 'proceed');
+    await step(4, 'resolve', { ...base, decisions: '[]' });
+    assert.equal((await step(5, 'review_code', { ...base, baseRef: 'HEAD~1', planText: LONG })).verdict, 'proceed');
+    assert.deepEqual(markers(s.layout), [], 'a hostile repository ran a program during coai\'s real review');
+  } finally {
+    await s.stop();
+  }
 });
