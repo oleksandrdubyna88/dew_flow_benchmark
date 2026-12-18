@@ -356,12 +356,18 @@ seen red first.
    agent writes git config end with coai's git refused (`instrument`); before PR 2 the owner chooses between binding
    `.git/config` onto itself in the agent box and another way. Free hardening for PR 2: `<work>/.git` in the agent box's
    `extraRw`, so the agent cannot rename `.git`.
+   **STOP before any agent session (code gate of 2026-12-18, finding 6, declined for PR 1 only):** the agent can also RACE
+   the guard: replace `.git/config` between the guard's byte check and git's own read, so a hostile config (a diff driver,
+   a filter) runs a program in coai's box, where the agy login copy is. PR 1 starts no agent session, so it cannot happen
+   here. PR 2 must make the agent unable to replace `.git/config` (for example the agent-box bind above) or give coai a
+   private copy of the repository; the owner chooses, after the consultants, and a test shows the race closed before the
+   paid smoke. T-EP3b case 3 printed `false` on 2026-12-18 (the overlay does not survive a host rewrite).
 2. agy in an empty home is not tested; it may need local DNS or stop when its update check is refused. T-EP4 shows it; no
-   resolver is added without a new decision.
+   resolver is added without a new decision. **Settled 2026-12-18:** it needs no local DNS (the proxy resolves); its update check is refused and it still answers.
 3. `hostAgyCheck`'s argv (`agy --print "Reply with the single word OK." --mode plan` in an empty temp folder) is confirmed
    with `agy --help` by the coder; else coai's own form.
 4. The pinned `coai-mcp` (installed 2026-11-23) may differ from the sources read; T-EP5 (a) decides.
-5. A read-only `settings.json` may fail if coai writes it at start; the fallback is a writable file checked by sha256 after.
+5. A read-only `settings.json` may fail if coai writes it at start; the fallback is a writable file checked by sha256 after. **Settled 2026-12-18:** the live runs passed with the file read-only; no fallback is needed.
 6. The agy row's model is the binary's default unless the operator's non-secret model string is given. **Settled by the live run of 2026-12-18:** coai's built-in default (`gemini-3.8-flash-high`) is unknown to the pinned agy 1.6.0, which refuses before any review, so the row names `gemini-4-neon-low`, the model of the operator's own agy plan and code reviewer row.
 7. The tmpfs can be swapped to disk by the kernel, and the parsed login is a JavaScript string; "never on disk" means no file
    in any retained folder.

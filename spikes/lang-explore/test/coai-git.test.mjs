@@ -80,6 +80,7 @@ test('Another_repository_outside_coais_folders_is_refused_by_cwd_and_by_dash_C_a
   refused(guarded(s, ['status'], { cwd: other }), "the repository is not the session's repository");
   refused(guarded(s, ['-C', other, 'status']), "the repository is not the session's repository");
   const wt = path.join(s.root, 'wt1');
+  // testsToDelete-exempt: raw-worktree — the linked worktree lives inside the owned session folder beside the repository it belongs to
   assert.equal(git(s.work, 'worktree', 'add', '-q', '-b', 'b1', wt).status, 0);
   assert.equal(guarded(s, ['status', '--porcelain'], { cwd: wt }).status, 0, 'a worktree has the session repository as its common dir');
 });

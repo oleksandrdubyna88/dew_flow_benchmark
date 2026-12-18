@@ -304,8 +304,8 @@ Pure over records; the writers are `policy-ab-quick`'s hook and process launcher
 `cboxInit`, `coaiGitGuard`, `coaiGitBin`, `coaiGitConfig` (all in `cbox/`), `coaiSettings` (`coai/settings.json`), `coaiBridgeLog`, `coaiEgressLog`, `coaiArgv`, `coaiLogin`, `coaiStderr`, `coaiProviders`. coai's proxy socket is not in `net/` on purpose:
 the agent box binds `net/` read-only and a unix socket in a read-only bind still accepts connections (v1 N-2), so a socket there would give the agent the vendor hosts; `cbox/` is bound only in coai's box and coai's box never binds `net/`. The two Google token
 shapes above are the other widening of this module. `lib/coai-usage.mjs` (the coai ledger reader) now has a REAL source: the pinned coai-mcp ran against coai's fake CLI in coai's box (test `coai-real` of lang-explore), and `coai.db` holds `sessions`,
-`rounds`, `reviewers`, `findings` and others; the real `rounds.stage` values are `PlanReview`, `CodeReview`, `DocumentReview`, `status` is `done` and `verdict` is `proceed`. The reader's REAL fixtures from a live round (`fixtures/real/coai-<12 hex>/db.json`, a
-scrubbed `usage.jsonl`) wait for the live step.
+`rounds`, `reviewers`, `findings` and others; the real `rounds.stage` values are `PlanReview`, `CodeReview`, `DocumentReview`, `status` is `done` and `verdict` is `proceed`. The reader's REAL fixtures from a live round are `fixtures/real/coai-7e65eab3997c/db.json` and
+`usage.jsonl`, written by lang-explore's live T-EP5 on 2026-12-18 (plan and code rounds with the real agy).
 
 - **`lib/canary-plan.mjs`** — `sessionCanaryTargets`: one canary in each existing operator project folder and its `memory/`,
   and one in the partner's `CLAUDE_CONFIG_DIR/projects/`. Planting stays `policy-ab-quick/lib/canaries.mjs` (`plantTargets`,
@@ -1041,7 +1041,7 @@ machine.
 - T-EP3c: a link in the work folder to a folder of the operator's home, to another session's work folder or to a folder under `/var/tmp` cannot be read in coai's box and can on the host (the control). Stated limit: a link to a system path under the read-only root
   (`/etc/hostname`) still reads; the hide list is the boundary there.
 - T-EP3: the agent box sees neither `<session>/cbox` nor `<session>/coai` (control: bound, it sees them); a raw client on `net/coai.sock` without the pipe gets the same refusals as the pipe; the pipe ends in under 2 s with exit 1 when the bridge closes the client.
-- Not verified: T-EP4's facts with the real agy (the writes beside the login copy, the operators' two login files unchanged, the host's agy still working after the step): the test is written and gated on `ENGAGE_LIVE=1` and has not run.
+- Verified live on 2026-12-18 (lang-explore's `coai-live`, `ENGAGE_LIVE=1`): T-EP4's facts with the real agy (no login shape in any retained file, the operator's two login files unchanged, the host's agy still working after the step).
 
 ## What it does not do yet
 

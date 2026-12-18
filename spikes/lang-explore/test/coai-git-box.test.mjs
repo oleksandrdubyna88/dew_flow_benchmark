@@ -29,6 +29,7 @@ function writeHostileRepository(layout) {
 }
 
 /** The four commands of spec 7 (T-EP3b), each allowed to fail: the test looks at the markers and the exit lines. */
+// testsToDelete-exempt: raw-worktree — coai's own worktree add runs in its box and makes the worktree inside the owned session folder of the test
 const COMMANDS = (layout, name = 'w1') => [`git -C ${layout.work} worktree add ${layout.coai}/local/${name} -q`, `git -C ${layout.work} diff HEAD~1`, `git -C ${layout.work} status`, `git -C ${layout.work} log -p -1`];
 const script = lines => `${lines.map((l, i) => `${l} >/dev/null 2>&1; echo "c${i}=$?"`).join('\n')}`;
 
