@@ -819,7 +819,7 @@ flowchart LR
 | File | What it is |
 |---|---|
 | `lib/coai-box.mjs` | `coaiBoxArgv` (the bwrap argv, in the literal order of the plan), `coaiEnv` (a fixed list of 19 keys, never the parent's environment; `extra` may only add), `COAI_GIT_CONFIG` (the host-owned `.git/config`), `coaiGitBin` (the text of `cbox/bin/git`) |
-| `lib/coai-launch.mjs` (I/O) | `prepareCoaiDirs` (folders, modes, the host-owned config, the wrapper), `startCoaiBox` (pin check, login on descriptor 3, the argv written to `coai-argv.json`, `stop()`: end stdin, wait 10 s, SIGKILL), `hostAgyCheck` |
+| `lib/coai-launch.mjs` (I/O) | `prepareCoaiDirs` (folders, modes, the host-owned config, the wrapper), `startCoaiBox` (pin check, login on descriptor 3, the argv written to `coai-argv.json`, `stop()`: end stdin, wait 10 s, SIGKILL), `hostAgyCheck` (agy on the host: exit 0, an answer on stdout and no sign-in error on stderr; the answer's words do not count, because plan mode answers with a plan) |
 | `lib/coai-login.mjs` (I/O) | `stageAgyLogin`: the ONLY code that opens an agy login file (see "The agy login copy"); `loginFingerprint`, `storeUnchanged` |
 | `lib/coai-bridge-policy.mjs` | `GATE_TOOLS`, the rules, `checkMessage`, `filterToolsList`, `roundKeyOf`, `statusArgsOf` |
 | `lib/coai-bridge.mjs` (I/O), `lib/coai-bridge-wire.mjs` | the host half of the bridge; the 8 MiB line reader, the canonical argument hash, the reading of coai's session answers |
@@ -864,7 +864,7 @@ no marker. A second layer, not a proof: there is a window of microseconds betwee
 agy row at coai's fake CLI write their own settings through the same writer.
 
 **The vendor host list.** `lib/coai-hosts.mjs`: a host is a candidate when it ends `.googleapis.com` or `.google.com`, or is `antigravity.google`; `DENY_PATTERNS` hold back updates, telemetry, analytics, crash and log intake, downloads and storage (they are
-reported as `knownRefused`). `hostsFileProblems` checks a file: sorted, every host a candidate, none in an arm's list, none under a deny pattern. `explore.mjs coai-measure --live --quiet-confirmed` runs passes from an empty allow list (a session folder
+reported as `knownRefused`, a candidate or not: agy's auto-updater lives on a `run.app` host, found by the live run of 2026-12-18, and it stays refused, so it is no owner question). `hostsFileProblems` checks a file: sorted, every host a candidate, none in an arm's list, none under a deny pattern. `explore.mjs coai-measure --live --quiet-confirmed` runs passes from an empty allow list (a session folder
 `~/rsd/lang-v2/engage/measure-<stamp>/p<k>`, a stub repository, the proxy, coai's box with the agy login copy, the bridge, one plan round), adds the refused hosts, stops (exit 2) on a refused host that is not a candidate or on a pass that adds nothing, and
 after the first answered round runs ONE confirming pass with exactly the found hosts; only then it writes `inputs/coai-hosts.json` by a rename. Afterwards it checks that the operator's agy and Codex login files are unchanged and that the host's own agy still
 answers. The file does not exist yet: the command calls the vendor and has not been run.

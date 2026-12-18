@@ -119,12 +119,16 @@ const HOST_CHECK_ARGS = Object.freeze(['--print', 'Reply with the single word OK
  * The host's own agy still works (spec 5 step 7 and T-EP4): run the operator's `agy` with its own login in an empty temp folder and look for the word OK in the answer. This is a REAL call to the vendor, on the host: only the live step calls it.
  * Never run by a unit test. `ok({ passed, exit })`: the answer text is not kept.
  */
+const SIGN_IN_ERROR = /authentication required|not (?:signed|logged) in|please (?:sign|log) in|unauthenticated|invalid_grant/i;
+/** agy answered on the host: exit 0, some answer on stdout, and no sign-in error on stderr (the answer's words do not matter: plan mode answers with a plan). */
+const signedIn = ({ code, stdout, stderr }) => code === 0 && String(stdout).trim() !== '' && !SIGN_IN_ERROR.test(String(stderr));
+
 export async function hostAgyCheck({ operatorHome, timeoutMs = 120_000, agyBinary = path.join(operatorHome, '.local', 'bin', 'agy') }) {
   const cwd = mkdtempSync(path.join(os.tmpdir(), 'testsToDelete-coai-hostcheck-'));
   try {
     const r = await runBounded(agyBinary, [...HOST_CHECK_ARGS], { cwd, env: { HOME: operatorHome, PATH: '/usr/bin:/bin', LANG: 'C.UTF-8' }, timeoutMs });
     if (!r.ok) return r;
-    return ok({ passed: r.value.code === 0 && /\bOK\b/.test(r.value.stdout), exit: r.value.code });
+    return ok({ passed: signedIn(r.value), exit: r.value.code });
   } finally {
     rmSync(cwd, { recursive: true, force: true });
   }

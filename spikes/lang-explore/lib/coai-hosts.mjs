@@ -21,14 +21,14 @@ const denied = host => DENY_PATTERNS.some(p => p.test(host));
 const sortedUnique = list => [...new Set(list)].sort();
 
 /**
- * What one pass taught: from its egress log `lines`, the refused hosts (an `allow`ed one is not a new name) split three ways. `add`: a candidate the rules allow; `knownRefused`: a candidate the deny patterns hold back;
+ * What one pass taught: from its egress log `lines`, the refused hosts (an `allow`ed one is not a new name) split three ways. `add`: a candidate the rules allow; `knownRefused`: any host the deny patterns hold back (a candidate or not: it stays refused, so it is no owner question);
  * `outside`: a host that is no candidate at all (the measurement stops on it: the owner decides). Each list is sorted and unique.
  */
 export function measureStep({ lines, allow }) {
   const refused = sortedUnique(lines.filter(l => l?.verdict === 'refused' && typeof l.host === 'string').map(l => l.host)).filter(h => !allow.includes(h));
-  const outside = refused.filter(h => !candidateOk(h));
-  const inside = refused.filter(candidateOk);
-  return { add: inside.filter(h => !denied(h)), knownRefused: inside.filter(denied), outside };
+  const knownRefused = refused.filter(denied);
+  const rest = refused.filter(h => !denied(h));
+  return { add: rest.filter(candidateOk), knownRefused, outside: rest.filter(h => !candidateOk(h)) };
 }
 
 const isList = v => Array.isArray(v) && v.every(x => typeof x === 'string');

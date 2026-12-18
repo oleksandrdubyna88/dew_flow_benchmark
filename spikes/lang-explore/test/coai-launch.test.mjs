@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { COAI_GIT_CONFIG } from '../lib/coai-box.mjs';
 import { loadCoaiPin } from '../lib/coai-pin.mjs';
-import { prepareCoaiDirs, startCoaiBox } from '../lib/coai-launch.mjs';
+import { hostAgyCheck, prepareCoaiDirs, startCoaiBox } from '../lib/coai-launch.mjs';
 import { layoutPaths } from '../../minigit-bench/lib/sandbox.mjs';
 import { tmpDir } from '../../minigit-bench/test/helpers.mjs';
 
@@ -83,4 +83,19 @@ test('The_box_does_not_start_when_the_pin_is_not_in_place_and_no_process_is_spaw
   const r = startCoaiBox({ layout, operatorHome: tmpDir('home'), nodeDir: '/opt/node', pin, cellId: 'c1' });
   assert.equal(r.ok, false);
   assert.match(r.reason, /pinned coai-mcp and agy are not in place/);
+});
+
+test('The_host_agy_check_passes_on_exit_0_with_any_answer_and_fails_on_a_sign_in_error', async () => {
+  // Found by the live run of 2026-12-18: agy in plan mode answers with a plan, not the word OK, so the old check failed on a
+  // working login. The check is about the sign-in, not about the answer's words.
+  const dir = tmpDir('hostcheck');
+  const fake = (name, body) => { const p = path.join(dir, name); writeFileSync(p, `#!/bin/sh\n${body}\n`); chmodSync(p, 0o755); return p; };
+  const plan = await hostAgyCheck({ operatorHome: dir, agyBinary: fake('plan', 'echo "I have created the implementation plan."; exit 0') });
+  assert.equal(plan.ok && plan.value.passed, true);
+  const auth = await hostAgyCheck({ operatorHome: dir, agyBinary: fake('auth', 'echo "error: authentication required" >&2; exit 1') });
+  assert.equal(auth.ok && auth.value.passed, false);
+  const silent = await hostAgyCheck({ operatorHome: dir, agyBinary: fake('silent', 'exit 0') });
+  assert.equal(silent.ok && silent.value.passed, false);
+  const authZero = await hostAgyCheck({ operatorHome: dir, agyBinary: fake('auth0', 'echo "x"; echo "Please sign in: authentication required" >&2; exit 0') });
+  assert.equal(authZero.ok && authZero.value.passed, false);
 });

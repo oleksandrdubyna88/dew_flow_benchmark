@@ -71,3 +71,12 @@ test('There_is_no_committed_hosts_file_before_the_live_measurement_and_a_committ
   if (existsSync(COAI_HOSTS_FILE)) assert.equal(loadCoaiHosts().ok, true, loadCoaiHosts().reason);
   else assert.match(loadCoaiHosts().reason, /coai-measure first/);
 });
+
+test('A_refused_host_under_a_deny_pattern_is_known_refused_even_when_it_is_no_vendor_candidate', () => {
+  // Found by the live run of 2026-12-18: agy's auto-updater lives on a run.app host; it stays refused, so it is no owner question.
+  const updater = 'antigravity-cli-auto-updater-974169037036.us-central1.run.app';
+  const step = measureStep({ lines: [refused(updater), refused('evil.example.net')], allow: [] });
+  assert.deepEqual(step.knownRefused, [updater]);
+  assert.deepEqual(step.outside, ['evil.example.net']);
+  assert.deepEqual(step.add, []);
+});
