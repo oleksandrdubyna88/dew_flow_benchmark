@@ -1,7 +1,7 @@
 // The wire helpers of the coai bridge (E10 PR 1): the line reader and its bound, the canonical hash, the reading of coai's session answers.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { LineReader, argsSha256, canonicalJson, newRounds, payloadOf, refusalMessage, rpcError, sessionOf, toolUseIdOf } from '../lib/coai-bridge-wire.mjs';
+import { LineReader, argsSha256, canonicalJson, newRounds, payloadOf, refusalMessage, rpcError, sessionOf, statusKind, toolUseIdOf } from '../lib/coai-bridge-wire.mjs';
 
 function reader(maxBytes = 16) {
   const out = { lines: [], oversize: 0 };
@@ -79,4 +79,15 @@ test('The_new_rounds_are_those_of_after_that_before_did_not_have_and_no_session_
   assert.deepEqual(newRounds(before, after).map(r => `${r.stage}${r.number}`), ['code1', 'plan2']);
   assert.equal(newRounds(null, after).length, 3);
   assert.equal(newRounds(before, null).length, 0);
+});
+
+test('A_status_answer_is_a_session_a_clean_no_session_yet_or_untrusted_and_only_the_first_two_can_be_a_before_snapshot', () => {
+  const text = obj => ({ content: [{ type: 'text', text: JSON.stringify(obj) }] });
+  assert.equal(statusKind({ result: text(ANSWER) }), 'session');
+  assert.equal(statusKind({ result: text({ sessionId: null, rounds: [] }) }), 'none', 'a clean answer that says there is no session');
+  assert.equal(statusKind({ result: { isError: true, content: [{ type: 'text', text: 'no session' }] } }), 'untrusted', 'an error answer');
+  assert.equal(statusKind({ result: { isError: true, ...text({ sessionId: 's1', rounds: [] }) } }), 'untrusted', 'an error answer is no snapshot even when it holds an id');
+  assert.equal(statusKind({ error: { code: -32000, message: 'x' } }), 'untrusted', 'a JSON-RPC error');
+  assert.equal(statusKind({ result: { content: [{ type: 'text', text: 'no session yet' }] } }), 'untrusted', 'text that is no object');
+  assert.equal(statusKind({ result: { content: [] } }), 'untrusted');
 });

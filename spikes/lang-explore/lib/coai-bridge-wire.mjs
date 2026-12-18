@@ -110,6 +110,18 @@ export function sessionOf(result) {
   return { sessionId, rounds: Array.isArray(rounds) ? rounds.map(roundOf) : [] };
 }
 
+/** Whether a reply is a JSON-RPC error or a tool result that says it is one. */
+export const isErrorAnswer = msg => msg.error !== undefined || msg.result?.isError === true;
+
+/**
+ * What a `status` answer is worth as a snapshot to compare with a later one: `'session'` (a valid one), `'none'` (a clean answer that says there is no session yet: no error, a JSON object, no session id) or `'untrusted'` (an error, or text that is no JSON object).
+ * Only a snapshot that is one of the first two says which rounds were there before a review.
+ */
+export function statusKind(msg) {
+  if (sessionOf(msg.result) !== null) return 'session';
+  return !isErrorAnswer(msg) && payloadOf(msg.result) !== null ? 'none' : 'untrusted';
+}
+
 const keyOf = r => `${r.stage}\u0000${r.number}`;
 
 /** The rounds of `after` that `before` (a `sessionOf` value or null) did not have. */

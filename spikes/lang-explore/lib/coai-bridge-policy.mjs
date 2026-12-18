@@ -9,7 +9,7 @@ import path from 'node:path';
 /** The refusal rules and the JSON-RPC code each answers with. A refusal's message is `bench bridge: <rule>: '<the argument or tool name>'`, never an argument's value. */
 export const RULES = Object.freeze({
   'argument-type': -32001, 'unknown-argument': -32001, 'missing-argument': -32001, 'ref-shape': -32001, 'repo-outside': -32001, 'repo-not-session': -32001, 'path-dotdot': -32001, 'path-link-outside': -32001,
-  'unknown-tool': -32001, 'method-not-allowed': -32601, oversized: -32600, 'reserved-id': -32600, 'invalid-request': -32600, 'second-client': -32001, 'upstream-closed': -32001, 'status-timeout': null,
+  'unknown-tool': -32001, 'method-not-allowed': -32601, oversized: -32600, 'reserved-id': -32600, 'invalid-request': -32600, 'second-client': -32001, 'upstream-closed': -32001, 'status-timeout': null, 'status-untrusted': null, 'status-session-changed': null,
 });
 
 /** The methods forwarded as they are; every `notifications/*` is forwarded too. `tools/call` goes through the table below. */

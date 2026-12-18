@@ -6,7 +6,7 @@
 import { appendFileSync, chmodSync, rmSync } from 'node:fs';
 import net from 'node:net';
 import { BRIDGE_ID_PREFIX, NAME_SHAPE, REAL_FS, REVIEW_TOOLS, checkMessage, filterToolsList, isReservedId, roundKeyOf, statusArgsOf } from './coai-bridge-policy.mjs';
-import { LineReader, MAX_LINE_BYTES, argsSha256, newRounds, refusalMessage, rpcError, sessionOf, toolUseIdOf } from './coai-bridge-wire.mjs';
+import { LineReader, MAX_LINE_BYTES, argsSha256, isErrorAnswer, newRounds, refusalMessage, rpcError, sessionOf, statusKind, toolUseIdOf } from './coai-bridge-wire.mjs';
 
 export const STATUS_TIMEOUT_MS = 30_000;
 const UPSTREAM_MAX_LINE_BYTES = 64 * 1024 * 1024;
@@ -14,7 +14,6 @@ const UPSTREAM_MAX_LINE_BYTES = 64 * 1024 * 1024;
 const FIELDS = ['t', 'seq', 'kind', 'id', 'method', 'tool', 'verdict', 'rule', 'arg', 'argNames', 'argsSha256', 'toolUseId', 'ms', 'isError', 'sessionId', 'round', 'rounds'];
 const idOf = id => (typeof id === 'string' || typeof id === 'number' ? id : null);
 const keyOfId = id => JSON.stringify(id);
-const isErrorAnswer = msg => msg.error !== undefined || msg.result?.isError === true;
 const parseLine = text => {
   try {
     return JSON.parse(text);
@@ -74,15 +73,23 @@ function callFacts(msg) {
   };
 }
 
-const exactRound = (fresh, timedOut) => (!timedOut && fresh.length === 1 ? fresh[0] : null);
-const extraRounds = (fresh, round) => (round !== null || fresh.length === 0 ? null : fresh);
+const anyTimedOut = (...statuses) => statuses.some(x => x.timedOut);
+const sessionMoved = (before, after) => { const ids = [before.session, after.session].filter(x => x !== null).map(x => x.sessionId); return ids.length === 2 && ids[0] !== ids[1]; };
 
-/** The ids a review's reply line carries, from the `status` answers before and after it (spec 4.5): the ONE new round, else `round: null` and the list of the new ones. */
+/** Why the new round of a review cannot be named, or null. Only a `status` before the review that is a session or a clean "no session yet" says which rounds were there, and only the same session in both can have a new round. */
+function distrustOf(before, after) {
+  if (anyTimedOut(before, after)) return 'status-timeout';
+  if (before.kind === 'untrusted') return 'status-untrusted';
+  return sessionMoved(before, after) ? 'status-session-changed' : null;
+}
+
+const sessionIdOf = (before, after) => after.session?.sessionId ?? before.session?.sessionId ?? null;
+
+/** The ids a review's reply line carries, from the `status` answers before and after it (spec 4.5): the ONE new round, else `round: null` and the list of the new ones (no list when the answers cannot say which rounds are new: then `rule` says why). */
 function reviewFacts(before, after) {
-  const fresh = newRounds(before.session, after.session);
-  const timedOut = before.timedOut || after.timedOut;
-  const round = exactRound(fresh, timedOut);
-  return { sessionId: after.session?.sessionId ?? before.session?.sessionId ?? null, round, rounds: extraRounds(fresh, round), rule: timedOut ? 'status-timeout' : null };
+  const rule = distrustOf(before, after);
+  const fresh = rule === null ? newRounds(before.session, after.session) : [];
+  return { sessionId: sessionIdOf(before, after), round: fresh.length === 1 ? fresh[0] : null, rounds: fresh.length > 1 ? fresh : null, rule };
 }
 
 class Bridge {
@@ -229,12 +236,12 @@ class Bridge {
     this.#log({ kind: 'reply', id: idOf(entry.id), method: entry.method, tool: entry.tool, verdict: 'forwarded', ms: this.now() - entry.t0, isError: isErrorAnswer(reply.msg), ...extra });
   }
 
-  /** One `status` call of the bridge's own: `{ session, timedOut }`; an error answer (no session yet) is `session: null`. */
+  /** One `status` call of the bridge's own: `{ session, timedOut, kind }` (`kind`: see `statusKind`); an error answer is `session: null`, kind `'untrusted'`. */
   #statusOf(args) {
     const id = `${BRIDGE_ID_PREFIX}${++this.#statusN}`;
     this.upstream.send(JSON.stringify({ jsonrpc: '2.0', id, method: 'tools/call', params: { name: 'status', arguments: args } }));
     return new Promise(resolve => {
-      const timer = setTimeout(() => { this.#internal.delete(id); this.#log({ kind: 'bridge-status', id, verdict: 'answered', rule: 'status-timeout' }); resolve({ session: null, timedOut: true }); }, this.statusTimeoutMs);
+      const timer = setTimeout(() => { this.#internal.delete(id); this.#log({ kind: 'bridge-status', id, verdict: 'answered', rule: 'status-timeout' }); resolve({ session: null, timedOut: true, kind: 'untrusted' }); }, this.statusTimeoutMs);
       this.#internal.set(id, { resolve, timer });
     });
   }
@@ -246,7 +253,7 @@ class Bridge {
     clearTimeout(waiting.timer);
     const session = sessionOf(msg.result);
     this.#log({ kind: 'bridge-status', id: msg.id, verdict: 'answered', isError: isErrorAnswer(msg), sessionId: session?.sessionId ?? null, rounds: session?.rounds ?? null });
-    waiting.resolve({ session, timedOut: false });
+    waiting.resolve({ session, timedOut: false, kind: statusKind(msg) });
   }
 
   #onUpstreamLine(text) {
@@ -279,7 +286,7 @@ class Bridge {
   #onUpstreamClosed() {
     this.#upstreamClosed = true;
     for (const entry of [...this.#pending.values()]) this.#answerClosed(entry);
-    for (const waiting of this.#internal.values()) { clearTimeout(waiting.timer); waiting.resolve({ session: null, timedOut: false }); }
+    for (const waiting of this.#internal.values()) { clearTimeout(waiting.timer); waiting.resolve({ session: null, timedOut: false, kind: 'untrusted' }); }
     this.#internal.clear();
     this.#client?.end();
   }

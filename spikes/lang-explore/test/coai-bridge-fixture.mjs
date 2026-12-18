@@ -33,19 +33,24 @@ const text = obj => ({ content: [{ type: 'text', text: JSON.stringify(obj) }] })
 
 /**
  * A stub of `coai-mcp` behind the bridge's `upstream` seam. It answers `initialize`, `tools/list` (all thirteen tools) and `tools/call`: `status` gives the session's rounds, a review adds one round (unless `addRound` is false),
- * every other tool an empty text. `hold` keeps a request unanswered until `release()`; `sent` is every line the bridge sent, in order.
+ * every other tool an empty text. `noSession` is what `status` says before any session: an error answer (the default), a clean answer that says there is no session yet (`'clean'`), or text that is no JSON object (`'garbage'`). `hold` keeps a request unanswered until `release()`; `sent` is every line the bridge sent, in order.
  */
-export function stubUpstream({ addRound = true, answerStatus = true } = {}) {
+export function stubUpstream({ addRound = true, answerStatus = true, noSession = 'error' } = {}) {
   const lineCbs = [];
   const closeCbs = [];
   const stub = { sent: [], rounds: [], held: [], hold: new Set(), sessionId: 'sess-1' };
+  const NO_SESSION = {
+    error: { isError: true, content: [{ type: 'text', text: 'no session' }] },
+    clean: text({ sessionId: null, stage: null, rounds: [] }),
+    garbage: { content: [{ type: 'text', text: 'there is no session yet' }] },
+  };
   const emit = o => setImmediate(() => lineCbs.forEach(cb => cb(typeof o === 'string' ? o : JSON.stringify(o))));
   const answer = msg => {
     if (msg.method === 'initialize') return emit({ jsonrpc: '2.0', id: msg.id, result: { protocolVersion: '2025-06-18', capabilities: {}, serverInfo: { name: 'stub', version: '0' } } });
     if (msg.method === 'tools/list') return emit({ jsonrpc: '2.0', id: msg.id, result: { tools: ALL_TOOLS.map(name => ({ name, inputSchema: { type: 'object' } })), nextCursor: null } });
     if (msg.method !== 'tools/call') return emit({ jsonrpc: '2.0', id: msg.id, result: {} });
     const { name } = msg.params;
-    if (name === 'status') return answerStatus && emit({ jsonrpc: '2.0', id: msg.id, result: stub.rounds.length === 0 && !stub.opened ? { isError: true, content: [{ type: 'text', text: 'no session' }] } : text({ sessionId: stub.sessionId, stage: 'plan', rounds: stub.rounds }) });
+    if (name === 'status') return answerStatus && emit({ jsonrpc: '2.0', id: msg.id, result: stub.rounds.length === 0 && !stub.opened ? NO_SESSION[noSession] : text({ sessionId: stub.sessionId, stage: 'plan', rounds: stub.rounds }) });
     if (name === 'open') { stub.opened = true; return emit({ jsonrpc: '2.0', id: msg.id, result: text({ sessionId: stub.sessionId, stage: 'plan', rounds: stub.rounds }) }); }
     if (name.startsWith('review_') && addRound) stub.rounds.push({ stage: name === 'review_code' ? 'code' : 'plan', number: stub.rounds.length + 1, verdict: 'proceed', status: 'complete' });
     return emit({ jsonrpc: '2.0', id: msg.id, result: text({ findings: [], verdict: 'proceed' }) });

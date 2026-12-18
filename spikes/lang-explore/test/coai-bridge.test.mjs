@@ -299,6 +299,8 @@ test('A_review_that_adds_no_round_logs_round_null_and_a_status_that_never_answer
 
 test('A_review_that_adds_two_rounds_logs_round_null_and_the_list_of_the_new_ones', async () => {
   const r = await rig();
+  r.client.send(call(60, 'open', argsFor(r.f.layout.work).open));
+  await r.client.next();
   const stub = r.stub;
   const realSend = stub.send;
   stub.send = line => { realSend(line); if (JSON.parse(line).params?.name === 'review_code') stub.rounds.push({ stage: 'code', number: 9, verdict: 'revise', status: 'complete' }); };
@@ -369,4 +371,50 @@ test('The_ids_of_the_bridges_own_status_calls_are_exactly_the_ids_the_policy_res
   assert.equal(NAME_SHAPE.test('odd name'), false);
   r.client.send(call(601, 'status', { ...argsFor(r.f.layout.work).status, [`bad ${'x'.repeat(3)}`]: 'v' }));
   assert.match((await r.client.next()).error.message, /<odd name>/, "the bridge's log and message shape is the exported one");
+});
+
+/** A review of `review_plan` and the reply line the bridge logged for it (the id is the call's). */
+async function reviewed(r, id = 700) {
+  r.client.send(call(id, 'review_plan', argsFor(r.f.layout.work).review_plan));
+  assert.equal((await r.client.next()).id, id);
+  return r.log().find(l => l.kind === 'reply' && l.id === id);
+}
+
+test('A_review_whose_status_before_it_was_an_error_or_text_is_not_tied_to_the_one_round_found_after_it_and_says_status_untrusted', async () => {
+  for (const noSession of ['error', 'garbage']) {
+    const r = await rig({ noSession });
+    const reply = await reviewed(r);
+    assert.equal(r.stub.rounds.length, 1, `${noSession}: the review did add one round (the after status will show exactly one)`);
+    assert.equal(reply.round, null, `${noSession}: that round is not claimed`);
+    assert.equal(reply.rounds, null);
+    assert.equal(reply.rule, 'status-untrusted');
+    assert.equal(r.log().filter(l => l.kind === 'bridge-status').length, 2);
+  }
+});
+
+test('A_review_whose_status_before_it_said_cleanly_that_there_is_no_session_yet_is_tied_to_the_one_round_it_made', async () => {
+  const r = await rig({ noSession: 'clean' });
+  const reply = await reviewed(r);
+  assert.deepEqual(reply.round, { stage: 'plan', number: 1, verdict: 'proceed', status: 'complete' });
+  assert.equal(reply.rule, null);
+  assert.equal(reply.sessionId, 'sess-1');
+});
+
+test('A_review_after_open_is_tied_to_its_one_round_and_a_session_that_changed_between_the_two_status_calls_is_not', async () => {
+  const same = await rig();
+  same.client.send(call(31, 'open', argsFor(same.f.layout.work).open));
+  await same.client.next();
+  const tied = await reviewed(same);
+  assert.deepEqual(tied.round, { stage: 'plan', number: 1, verdict: 'proceed', status: 'complete' });
+  assert.equal(tied.rule, null);
+
+  const moved = await rig();
+  moved.client.send(call(31, 'open', argsFor(moved.f.layout.work).open));
+  await moved.client.next();
+  const realSend = moved.stub.send;
+  moved.stub.send = line => { realSend(line); if (JSON.parse(line).params?.name === 'review_plan') { moved.stub.sessionId = 'sess-2'; moved.stub.rounds.splice(0, moved.stub.rounds.length, { stage: 'plan', number: 1, verdict: 'proceed', status: 'complete' }); } };
+  const reply = await reviewed(moved);
+  assert.equal(reply.round, null, 'round 1 of another session is not round 1 of this one');
+  assert.equal(reply.rounds, null);
+  assert.equal(reply.rule, 'status-session-changed');
 });
