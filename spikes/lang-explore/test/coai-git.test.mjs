@@ -2,7 +2,7 @@
 // the guard lets /tmp through as coai's own).
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -146,4 +146,35 @@ test('A_repository_probe_that_never_answers_is_killed_and_refused_it_is_not_take
   assert.match(r.stderr, /^bench git guard: the repository probe ran longer than 500 ms and was killed\n$/);
   assert.equal(existsSync(ran), false, 'the real git ran after a probe that timed out');
   assert.ok(Date.now() - started < 15_000, 'the bound, not the test timeout, ended it');
+});
+
+/** Put `make(config)` in place of the session's config and expect the guard to refuse at once: exit 128 with the sentence, well inside the bound of the run. */
+function refusedAtOnce(make, text) {
+  const s = session();
+  const config = path.join(s.work, '.git', 'config');
+  rmSync(config);
+  make(config);
+  const started = Date.now();
+  const r = guarded(s, ['status']);
+  assert.equal(r.status, 128, `the guard did not end by itself (signal ${r.signal}) ${r.stderr}`);
+  refused(r, text);
+  assert.ok(Date.now() - started < 10_000, 'refused slowly');
+}
+
+test('A_config_that_is_a_FIFO_is_refused_at_once_with_128_and_never_read', () => {
+  refusedAtOnce(config => assert.equal(spawnSync('mkfifo', [config], { timeout: 10_000 }).status, 0, 'the FIFO was made'), 'the repository config is not a regular file');
+});
+
+test('A_config_that_is_a_link_to_dev_zero_is_refused_at_once_with_128_and_never_read', () => {
+  refusedAtOnce(config => symlinkSync('/dev/zero', config), 'the repository config is a link, not a regular file');
+});
+
+test('A_regular_config_of_another_size_is_refused_by_its_size_and_a_regular_config_of_the_same_size_but_other_bytes_by_its_bytes', () => {
+  const s = session();
+  const config = path.join(s.work, '.git', 'config');
+  writeFileSync(config, COAI_GIT_CONFIG.slice(0, -1));
+  refused(guarded(s, ['status']), 'the repository config is not the host-owned one');
+  writeFileSync(config, COAI_GIT_CONFIG.replace('fsmonitor = false', 'fsmonitor = fals_'));
+  assert.equal(readFileSync(config).length, Buffer.byteLength(COAI_GIT_CONFIG), 'the fixture has the size of the host config');
+  refused(guarded(s, ['status']), 'the repository config is not the host-owned one');
 });

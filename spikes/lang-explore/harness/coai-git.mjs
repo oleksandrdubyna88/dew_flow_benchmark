@@ -10,7 +10,7 @@
 // Time bounds (this file runs inside coai's box and cannot import the lib launcher): the repository probe ends after 30 s and the forwarded git after 20 minutes; either ends with exit 128 and a sentence on stderr. A probe that timed out is a refusal, never "no repository".
 // The forwarded git runs in a process group of its own, and the whole group gets SIGKILL on the timeout. `BENCH_GIT_GUARD_PROBE_TIMEOUT_MS` and `BENCH_GIT_GUARD_FORWARD_TIMEOUT_MS` can only make a bound SHORTER (tests).
 import { spawn, spawnSync } from 'node:child_process';
-import { readFileSync, realpathSync } from 'node:fs';
+import { closeSync, constants as fsConstants, fstatSync, openSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { constants } from 'node:os';
 import { fileURLToPath } from 'node:url';
@@ -81,16 +81,41 @@ function commonDirOf(options) {
   return probe.status === 0 ? realpathSync(probe.stdout.trim()) : null;
 }
 
-const sameBytes = (a, b) => readFileSync(a).equals(readFileSync(b));
+const OPEN_NO_BLOCK_NO_LINK = fsConstants.O_RDONLY | fsConstants.O_NOFOLLOW | fsConstants.O_NONBLOCK;
+
+const NOT_HOST_CONFIG = 'the repository config is not the host-owned one';
+
+/**
+ * Why the session's config cannot be the host-owned one, or null. It is looked at BEFORE the real git is asked anything (the probe reads `.git/config` too), and before it is read: the agent owns the entry, and a FIFO (a read that never ends) or a link to /dev/zero
+ * (a read that never ends and fills memory) is a refusal by its kind and its size. The kind and size come from the opened descriptor (no link followed, no waiting on a FIFO), so the file cannot be swapped between the look and the read. `compareBytes`: also read it.
+ */
+function configRefusal(sessionConfig, hostConfig, compareBytes) {
+  let fd;
+  try {
+    fd = openSync(sessionConfig, OPEN_NO_BLOCK_NO_LINK);
+  } catch (e) {
+    if (e.code === 'ELOOP') return 'the repository config is a link, not a regular file';
+    throw e;
+  }
+  try {
+    const seen = fstatSync(fd);
+    if (!seen.isFile()) return 'the repository config is not a regular file';
+    if (seen.size !== statSync(hostConfig).size) return NOT_HOST_CONFIG;
+    return !compareBytes || readFileSync(fd).equals(readFileSync(hostConfig)) ? null : NOT_HOST_CONFIG;
+  } finally {
+    closeSync(fd);
+  }
+}
 
 const preRefusal = options => {
   const bad = forbiddenEnv() ?? forbiddenOption(options);
-  return bad === undefined ? null : `${bad} is not allowed`;
+  if (bad !== undefined) return `${bad} is not allowed`;
+  return configRefusal(path.join(sessionGitDir, 'config'), HOST_CONFIG, false);
 };
 const isOwn = common => common === null || underDir(common, coaiDir) || underDir(common, '/tmp');
 const repoRefusal = common => {
   if (common !== realpathSync(sessionGitDir)) return "the repository is not the session's repository";
-  return sameBytes(path.join(sessionGitDir, 'config'), HOST_CONFIG) ? null : 'the repository config is not the host-owned one';
+  return configRefusal(path.join(sessionGitDir, 'config'), HOST_CONFIG, true);
 };
 
 /** The reason to refuse this call, or null. */
