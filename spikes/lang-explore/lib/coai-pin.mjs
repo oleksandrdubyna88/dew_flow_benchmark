@@ -11,19 +11,23 @@ export const COAI_PIN_FILE = path.join(INPUTS, 'coai-pin.json');
 const SHA256 = /^[0-9a-f]{64}$/;
 const FILE_NAME = /^[A-Za-z0-9._-]{1,80}$/;
 const DATE = /^\d{4}-\d\d-\d\d$/;
-const partsOk = a => Array.isArray(a) && a.length > 0 && a.every(x => typeof x === 'string' && /^[A-Za-z0-9._-]+$/.test(x) && x !== '..' && x !== '.');
+const partOk = x => typeof x === 'string' && /^[A-Za-z0-9._-]+$/.test(x) && !['.', '..'].includes(x);
+const partsOk = a => Array.isArray(a) && a.length > 0 && a.every(partOk);
+
+const isMap = v => v !== null && typeof v === 'object';
+const filesMapOk = (files, exe) => isMap(files) && SHA256.test(files[exe] ?? '') && Object.entries(files).every(([n, h]) => FILE_NAME.test(n) && SHA256.test(h));
+const versionsOk = pin => typeof pin?.coaiMcp?.versionText === 'string' && typeof pin?.agy?.version === 'string' && SHA256.test(pin?.agy?.sha256 ?? '');
+const folderNameOk = (files, exe, parts) => SHA256.test(files?.[exe] ?? '') && parts?.at(-1) === `coai-mcp-${files[exe].slice(0, 12)}`;
 
 /** What is wrong with the shape of a pin, as sentences (empty = well formed). */
 function shapeProblems(pin) {
-  const files = pin?.coaiMcp?.files;
-  const exe = pin?.coaiMcp?.exe;
-  const entries = files !== null && typeof files === 'object' ? Object.entries(files) : [];
+  const { files, exe, dirParts } = { ...pin?.coaiMcp };
   return [
     [DATE.test(pin?.decidedOn ?? ''), 'decidedOn is not a date (yyyy-mm-dd)'],
-    [partsOk(pin?.coaiMcp?.dirParts) && partsOk(pin?.agy?.pathParts), 'dirParts and pathParts are not path parts under the home'],
-    [typeof exe === 'string' && entries.length > 0 && entries.every(([n, h]) => FILE_NAME.test(n) && SHA256.test(h)) && SHA256.test(files?.[exe] ?? ''), 'coaiMcp.files is not a name-to-sha256 map that holds the executable'],
-    [typeof pin?.coaiMcp?.versionText === 'string' && typeof pin?.agy?.version === 'string' && SHA256.test(pin?.agy?.sha256 ?? ''), 'versionText, agy.version or agy.sha256 is missing'],
-    [files?.[exe] !== undefined && pin?.coaiMcp?.dirParts?.at(-1) === `coai-mcp-${files[exe].slice(0, 12)}`, 'the folder name is not coai-mcp-<first 12 hex of the executable\'s sha256>'],
+    [partsOk(dirParts) && partsOk(pin?.agy?.pathParts), 'dirParts and pathParts are not path parts under the home'],
+    [filesMapOk(files, exe), 'coaiMcp.files is not a name-to-sha256 map that holds the executable'],
+    [versionsOk(pin), 'versionText, agy.version or agy.sha256 is missing'],
+    [folderNameOk(files, exe, dirParts), 'the folder name is not coai-mcp-<first 12 hex of the executable\'s sha256>'],
   ].filter(([holds]) => !holds).map(([, why]) => why);
 }
 
