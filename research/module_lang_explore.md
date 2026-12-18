@@ -818,7 +818,7 @@ flowchart LR
 
 | File | What it is |
 |---|---|
-| `lib/coai-box.mjs` | `coaiBoxArgv` (the bwrap argv, in the literal order of the plan), `coaiEnv` (a fixed list of 19 keys, never the parent's environment; `extra` may only add), `COAI_GIT_CONFIG` (the host-owned `.git/config`), `coaiGitBin` (the text of `cbox/bin/git`) |
+| `lib/coai-box.mjs` | `coaiBoxArgv` (the bwrap argv, in the literal order of the plan), `coaiEnv` (a fixed list of 20 keys, never the parent's environment; `extra` may only add; `GODEBUG=tlsechgrease=0` stops agy's Go TLS from sending a GREASE ECH extension, which the egress proxy refuses), `COAI_GIT_CONFIG` (the host-owned `.git/config`), `coaiGitBin` (the text of `cbox/bin/git`) |
 | `lib/coai-launch.mjs` (I/O) | `prepareCoaiDirs` (folders, modes, the host-owned config, the wrapper), `startCoaiBox` (pin check, login on descriptor 3, the argv written to `coai-argv.json`, `stop()`: end stdin, wait 10 s, SIGKILL), `hostAgyCheck` (agy on the host: exit 0, an answer on stdout and no sign-in error on stderr; the answer's words do not count, because plan mode answers with a plan) |
 | `lib/coai-login.mjs` (I/O) | `stageAgyLogin`: the ONLY code that opens an agy login file (see "The agy login copy"); `loginFingerprint`, `storeUnchanged` |
 | `lib/coai-bridge-policy.mjs` | `GATE_TOOLS`, the rules, `checkMessage`, `filterToolsList`, `roundKeyOf`, `statusArgsOf` |

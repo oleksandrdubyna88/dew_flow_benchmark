@@ -106,6 +106,7 @@ bwrap --ro-bind / /  --dev /dev --proc /proc
 `BENCH_CELL`=cellId · `COAI_DATA_DIR`=`layout.coai` · `GIT_ATTR_NOSYSTEM`=`1` · `GIT_CONFIG_COUNT`=`2` ·
 `GIT_CONFIG_GLOBAL`=`/dev/null` · `GIT_CONFIG_KEY_0`=`core.hooksPath` · `GIT_CONFIG_KEY_1`=`core.fsmonitor` ·
 `GIT_CONFIG_NOSYSTEM`=`1` · `GIT_CONFIG_VALUE_0`=`/dev/null` · `GIT_CONFIG_VALUE_1`=`false` · `GIT_TERMINAL_PROMPT`=`0` ·
+`GODEBUG`=`tlsechgrease=0` (added 2026-12-18 after the live run: agy is Go `crypto/tls` and sends a GREASE ECH extension on every hello, which the egress proxy refuses; the proxy rule is unchanged) ·
 `HOME`=operatorHome · `HTTPS_PROXY`=`HTTP_PROXY`=`http://127.0.0.1:3128` · `LANG`=`C.UTF-8` · `NO_PROXY`=`127.0.0.1,localhost`
 · `PATH`=`<layout.cbox>/bin:/usr/bin:/bin` · `TMPDIR`=`/tmp` · `XDG_DATA_HOME`=`<layout.coai>/local`.
 

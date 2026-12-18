@@ -97,7 +97,7 @@ test('The_environment_keys_are_the_literal_sorted_list_and_carry_the_values_of_t
   assert.deepEqual([...COAI_ENV_KEYS], [...COAI_ENV_KEYS].sort());
   assert.deepEqual(env, {
     BENCH_CELL: 'cell-s1', COAI_DATA_DIR: layout.coai, GIT_ATTR_NOSYSTEM: '1', GIT_CONFIG_COUNT: '2', GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_KEY_0: 'core.hooksPath', GIT_CONFIG_KEY_1: 'core.fsmonitor',
-    GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_VALUE_0: '/dev/null', GIT_CONFIG_VALUE_1: 'false', GIT_TERMINAL_PROMPT: '0', HOME: operatorHome, HTTPS_PROXY: 'http://127.0.0.1:3128', HTTP_PROXY: 'http://127.0.0.1:3128',
+    GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_VALUE_0: '/dev/null', GIT_CONFIG_VALUE_1: 'false', GIT_TERMINAL_PROMPT: '0', GODEBUG: 'tlsechgrease=0', HOME: operatorHome, HTTPS_PROXY: 'http://127.0.0.1:3128', HTTP_PROXY: 'http://127.0.0.1:3128',
     LANG: 'C.UTF-8', NO_PROXY: '127.0.0.1,localhost', PATH: `${layout.cbox}/bin:/usr/bin:/bin`, TMPDIR: '/tmp', XDG_DATA_HOME: `${layout.coai}/local`,
   });
 });
@@ -123,4 +123,12 @@ test('The_git_wrapper_script_runs_the_guard_with_the_real_git_the_session_reposi
   assert.equal(text, `#!/bin/sh\nexec ${nodeDir}/bin/node ${layout.cbox}/coai-git.mjs /usr/bin/git ${layout.work}/.git ${layout.coai} -- "$@"\n`);
   const odd = coaiGitBin({ layout, nodeDir: "/o'dd dir/node", realGit: '/usr/bin/git' });
   assert.match(odd, /exec '\/o'\\''dd dir\/node\/bin\/node' /);
+});
+
+test('Coai_s_environment_turns_off_Go_s_GREASE_ECH_so_the_strict_proxy_can_pass_agy', () => {
+  // Found by the live run of 2026-12-18: agy (Go crypto/tls) sends a GREASE encrypted_client_hello on every hello, and the
+  // egress proxy refuses any ECH. Go's own switch `tlsechgrease=0` stops it inside coai's box; the proxy's rule is unchanged.
+  const env = coaiEnv({ layout: layoutPaths('/series/s', 'r1'), operatorHome: '/home/nobody', cellId: 'c' });
+  assert.equal(env.GODEBUG, 'tlsechgrease=0');
+  assert.equal(COAI_ENV_KEYS.includes('GODEBUG'), true);
 });

@@ -13,8 +13,11 @@ export const COAI_EXTRA_HIDDEN = Object.freeze(['/home', '/root', '/srv', '/medi
 /** The one literal key list of coai's environment, sorted (a test diffs it against `coaiEnv`'s keys; `extra` may add its own). */
 export const COAI_ENV_KEYS = Object.freeze([
   'BENCH_CELL', 'COAI_DATA_DIR', 'GIT_ATTR_NOSYSTEM', 'GIT_CONFIG_COUNT', 'GIT_CONFIG_GLOBAL', 'GIT_CONFIG_KEY_0', 'GIT_CONFIG_KEY_1', 'GIT_CONFIG_NOSYSTEM', 'GIT_CONFIG_VALUE_0', 'GIT_CONFIG_VALUE_1',
-  'GIT_TERMINAL_PROMPT', 'HOME', 'HTTPS_PROXY', 'HTTP_PROXY', 'LANG', 'NO_PROXY', 'PATH', 'TMPDIR', 'XDG_DATA_HOME',
+  'GIT_TERMINAL_PROMPT', 'GODEBUG', 'HOME', 'HTTPS_PROXY', 'HTTP_PROXY', 'LANG', 'NO_PROXY', 'PATH', 'TMPDIR', 'XDG_DATA_HOME',
 ]);
+
+/** Go's switch that stops `crypto/tls` from sending a GREASE encrypted_client_hello: agy is Go, and the egress proxy refuses any ECH (live run, 2026-12-18). The proxy stays strict. */
+const GODEBUG_NO_ECH_GREASE = 'tlsechgrease=0';
 
 /** The host-owned `.git/config` bound read-only over the agent's (spec 3.1): exactly these lines. Nothing in it can run a program, include a file or name a driver. */
 export const COAI_GIT_CONFIG = '[core]\n\trepositoryformatversion = 0\n\tfilemode = true\n\tbare = false\n\tlogallrefupdates = true\n\thooksPath = /dev/null\n\tfsmonitor = false\n';
@@ -27,7 +30,7 @@ export function coaiEnv({ layout, operatorHome, cellId, extra = {} }) {
   const proxy = `http://127.0.0.1:${BOX_PROXY_PORT}`;
   const base = {
     BENCH_CELL: cellId, COAI_DATA_DIR: layout.coai, GIT_ATTR_NOSYSTEM: '1', GIT_CONFIG_COUNT: '2', GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_KEY_0: 'core.hooksPath', GIT_CONFIG_KEY_1: 'core.fsmonitor',
-    GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_VALUE_0: '/dev/null', GIT_CONFIG_VALUE_1: 'false', GIT_TERMINAL_PROMPT: '0', HOME: operatorHome, HTTPS_PROXY: proxy, HTTP_PROXY: proxy, LANG: 'C.UTF-8',
+    GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_VALUE_0: '/dev/null', GIT_CONFIG_VALUE_1: 'false', GIT_TERMINAL_PROMPT: '0', GODEBUG: GODEBUG_NO_ECH_GREASE, HOME: operatorHome, HTTPS_PROXY: proxy, HTTP_PROXY: proxy, LANG: 'C.UTF-8',
     NO_PROXY: '127.0.0.1,localhost', PATH: `${layout.cbox}/bin:/usr/bin:/bin`, TMPDIR: '/tmp', XDG_DATA_HOME: `${layout.coai}/local`,
   };
   const byLower = new Map(Object.keys(base).map(k => [k.toLowerCase(), k]));
