@@ -80,3 +80,12 @@ test('A_refused_host_under_a_deny_pattern_is_known_refused_even_when_it_is_no_ve
   assert.deepEqual(step.outside, ['evil.example.net']);
   assert.deepEqual(step.add, []);
 });
+
+test('Google_user_content_hosts_stay_refused_as_known_and_are_no_owner_question', () => {
+  // Found by the live run of 2026-12-18 (agy fetches the account picture): googleusercontent.com serves anyone's content,
+  // so it is never allowed; it stays refused and does not stop the measurement.
+  const step = measureStep({ lines: [refused('lh3.googleusercontent.com'), refused('aicode.googleapis.com')], allow: [] });
+  assert.deepEqual(step.knownRefused, ['lh3.googleusercontent.com']);
+  assert.deepEqual(step.add, ['aicode.googleapis.com']);
+  assert.deepEqual(step.outside, []);
+});

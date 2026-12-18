@@ -8,7 +8,7 @@ import { INPUTS } from './paths.mjs';
 
 export const COAI_HOSTS_FILE = path.join(INPUTS, 'coai-hosts.json');
 /** Hosts that are never added, though they end in a vendor suffix: updates, telemetry, crash and log intake, downloads, storage. They are reported as `knownRefused`. */
-export const DENY_PATTERNS = Object.freeze([/updat|telemetry|analytics|crash|firebaselogging|play\.googleapis\.com|dl\.google\.com|storage\.googleapis\.com/]);
+export const DENY_PATTERNS = Object.freeze([/updat|telemetry|analytics|crash|firebaselogging|play\.googleapis\.com|dl\.google\.com|storage\.googleapis\.com|googleusercontent\.com/]);
 const SHA256 = /^[0-9a-f]{64}$/;
 const DATE = /^\d{4}-\d\d-\d\d$/;
 const HOST = /^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?$/;
