@@ -1,10 +1,11 @@
 // The refusals of `explore.mjs coai-measure` and the publishing of the hosts file (E10 PR 1, spec 5). No vendor is called: every case here stops before the first box, and `publishHosts` only writes a file.
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { main } from '../explore.mjs';
 import { cmdCoaiMeasure, publishHosts } from '../lib/coai-measure-command.mjs';
+import { ok } from '../../minigit-bench/lib/result.mjs';
 import { tmpDir } from '../../minigit-bench/test/helpers.mjs';
 
 const GOOD = { measuredOn: '2026-12-18', coaiMcpSha256: 'a'.repeat(64), agySha256: 'b'.repeat(64), agyVersion: '1.6.0', model: 'm', hosts: ['antigravity.google'], knownRefused: [], passes: 3 };
@@ -58,4 +59,35 @@ test('An_unsound_candidate_publishes_nothing_and_an_old_file_stays_as_it_was', (
   assert.match(bad.reason, /not a vendor host/);
   assert.equal(readFileSync(file, 'utf8'), before);
   assert.equal(existsSync(path.join(dir, 'none')), false);
+});
+
+const PIN = { coaiMcp: { exe: 'coai-mcp', files: { 'coai-mcp': 'a'.repeat(64) } }, agy: { version: '1.6.0', sha256: 'b'.repeat(64) } };
+const VALUES = { live: true, 'quiet-confirmed': true };
+const NOW = Date.UTC(2026, 11, 18, 12);
+const refusedLine = host => ({ verdict: 'refused', host, port: 443, status: 403 });
+/** The passes of a measurement that finds one host: the first is refused it, the second and the confirming pass are answered. */
+const scriptedPasses = () => {
+  const answers = [{ lines: [refusedLine('a.googleapis.com')], answered: false, verdict: 'not_reviewed' }, { lines: [], answered: true, verdict: 'proceed', model: 'm1' }, { lines: [], answered: true, verdict: 'proceed', model: 'm1' }];
+  const asked = [];
+  return { asked, makePass: () => async req => { asked.push(req); return ok(answers[asked.length - 1]); } };
+};
+
+/** `cmdCoaiMeasure` with every step that would touch the operator's home or the vendor replaced; `afterChecks` says whether the end checks passed. */
+async function runCommand({ afterChecks, hostsFile, home = tmpDir('measure') }) {
+  const said = [];
+  const passes = scriptedPasses();
+  const seams = { prerequisites: () => ok({ pin: PIN, view: {}, facts: {} }), fingerprints: () => ok({ agy: ok('x'), codex: ok('y') }), makePass: passes.makePass, afterChecks: async () => afterChecks };
+  const code = await cmdCoaiMeasure(VALUES, { home, say: line => said.push(line), nowFn: () => NOW, hostsFile, seams });
+  return { code, said, asked: passes.asked, home };
+}
+
+test('A_measurement_whose_end_checks_pass_publishes_the_hosts_file_and_exits_0', async () => {
+  const hostsFile = path.join(tmpDir('measure-file'), 'coai-hosts.json');
+  const r = await runCommand({ afterChecks: true, hostsFile });
+  assert.equal(r.code, 0, r.said.join('\n'));
+  assert.equal(r.asked.length, 3, 'two passes and the confirming pass ran');
+  const published = JSON.parse(readFileSync(hostsFile, 'utf8'));
+  assert.deepEqual(published.hosts, ['a.googleapis.com']);
+  assert.equal(published.measuredOn, '2026-12-18');
+  assert.equal(published.passes, 3);
 });

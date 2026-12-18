@@ -1,5 +1,7 @@
 // `explore.mjs coai-measure --live --quiet-confirmed` (E10 PR 1, spec 5): measure which hosts agy needs inside coai's box and publish `inputs/coai-hosts.json`. IT CALLS THE VENDOR WITH THE OPERATOR'S agy LOGIN (a per-pass copy), so it refuses
 // without both flags, without the pin, without a standard agy login younger than 10 minutes, and it checks at the end that the operator's login files are unchanged and that the host's own agy still works.
+//
+// Seams (tests, never the vendor): `io.seams` replaces any of `prerequisites(home, now)`, `fingerprints(home)`, `makePass(options)` (-> the `runPass` of `measureHosts`) and `afterChecks({ home, before, io })` (-> whether the end checks passed); `io.hostsFile` is where the list is published.
 import { closeSync, mkdirSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fail, ok } from '../../minigit-bench/lib/result.mjs';
@@ -77,36 +79,39 @@ async function afterChecks({ home, before, io }) {
   return agy.ok && codex.ok && hostPassed(host);
 }
 
+const REAL_STEPS = Object.freeze({ prerequisites, fingerprints, makePass: livePass, afterChecks });
+
 /** The measurement itself, in a new run folder: -> `ok({ found, checksOk })` or the stop. */
-async function measureRun({ io, need, before, now }) {
+async function measureRun({ io, need, before, now, steps }) {
   const runDir = path.join(io.home, 'rsd', 'lang-v2', 'engage', `measure-${stamp(new Date(now))}`);
   mkdirSync(runDir, { recursive: true, mode: 0o700 });
-  const runPass = livePass({ home: io.home, nodeDir: path.dirname(path.dirname(process.execPath)), pin: need.pin, view: need.view, runDir });
+  const runPass = steps.makePass({ home: io.home, nodeDir: path.dirname(path.dirname(process.execPath)), pin: need.pin, view: need.view, runDir });
   const found = await measureHosts({ runPass });
-  return { found, checksOk: await afterChecks({ home: io.home, before, io }) };
+  return { found, checksOk: await steps.afterChecks({ home: io.home, before, io }) };
 }
 
 /** Write the file after a passing measurement; -> the exit code. */
 function publishRun({ io, found, need, now, checksOk }) {
-  const published = publishHosts(candidateOf({ found, pin: need.pin, measuredOn: new Date(now).toISOString().slice(0, 10) }));
+  const published = publishHosts(candidateOf({ found, pin: need.pin, measuredOn: new Date(now).toISOString().slice(0, 10) }), io.hostsFile ?? COAI_HOSTS_FILE);
   io.say(published.ok ? `hosts published: ${published.value}` : published.reason);
   return published.ok && checksOk ? EXIT.done : EXIT.failed;
 }
 
 /** Step 1: the flags, the pin, the settings, a fresh login, the fingerprints of the operator's two login files. -> `ok({ need, before })` or `fail(sentence)`. */
-function begin(values, io, now) {
+function begin(values, io, now, steps) {
   const flags = needFlags(values);
-  const need = flags === null ? prerequisites(io.home, now) : fail(flags);
-  const before = need.ok ? fingerprints(io.home) : need;
+  const need = flags === null ? steps.prerequisites(io.home, now) : fail(flags);
+  const before = need.ok ? steps.fingerprints(io.home) : need;
   return before.ok ? ok({ need: need.value, before: before.value }) : before;
 }
 
 /** `coai-measure --live --quiet-confirmed` -> exit code. */
 export async function cmdCoaiMeasure(values, io) {
   const now = (io.nowFn ?? Date.now)();
-  const start = begin(values, io, now);
+  const steps = { ...REAL_STEPS, ...io.seams };
+  const start = begin(values, io, now, steps);
   if (!start.ok) { io.say(start.reason); return EXIT.config; }
-  const { found, checksOk } = await measureRun({ io, need: start.value.need, before: start.value.before, now });
+  const { found, checksOk } = await measureRun({ io, need: start.value.need, before: start.value.before, now, steps });
   if (!found.ok) { io.say(`coai-measure stopped: ${found.reason}`); return EXIT.stop; }
   return publishRun({ io, found: found.value, need: start.value.need, now, checksOk });
 }
