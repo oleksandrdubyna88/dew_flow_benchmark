@@ -6,7 +6,7 @@ import path from 'node:path';
 import { after, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { startBridge } from '../lib/coai-bridge.mjs';
-import { GATE_TOOLS } from '../lib/coai-bridge-policy.mjs';
+import { BRIDGE_ID_PREFIX, GATE_TOOLS, NAME_SHAPE, isReservedId } from '../lib/coai-bridge-policy.mjs';
 import { GATE_NAMES, addWorktree, call, lineClient, link, sessionFolder, stubUpstream } from './coai-bridge-fixture.mjs';
 
 const closers = [];
@@ -353,4 +353,20 @@ test('A_second_client_that_drops_the_connection_before_it_reads_the_refusal_does
   const r = spawnSync(process.execPath, [fixture], { encoding: 'utf8', timeout: 30_000, killSignal: 'SIGKILL', env: { PATH: process.env.PATH } });
   assert.equal(r.status, 0, `the bridge process ended (signal ${r.signal}): ${r.stderr}`);
   assert.equal(r.stdout, 'served\n');
+});
+
+test('The_ids_of_the_bridges_own_status_calls_are_exactly_the_ids_the_policy_reserves_and_the_policy_names_the_safe_shape_the_log_uses', async () => {
+  const r = await rig();
+  r.client.send(call(600, 'review_plan', argsFor(r.f.layout.work).review_plan));
+  await r.client.next();
+  const own = r.stub.sent.map(l => JSON.parse(l)).filter(m => m.params?.name === 'status');
+  assert.equal(own.length, 2, 'one status before and one after the review');
+  assert.deepEqual(own.map(m => m.id), [`${BRIDGE_ID_PREFIX}1`, `${BRIDGE_ID_PREFIX}2`]);
+  assert.ok(own.every(m => isReservedId(m.id)), 'the policy refuses a client the very ids the bridge uses');
+  assert.equal(isReservedId('bench-bridge'), false);
+  assert.equal(isReservedId(7), false);
+  assert.equal(NAME_SHAPE.test('review_plan'), true);
+  assert.equal(NAME_SHAPE.test('odd name'), false);
+  r.client.send(call(601, 'status', { ...argsFor(r.f.layout.work).status, [`bad ${'x'.repeat(3)}`]: 'v' }));
+  assert.match((await r.client.next()).error.message, /<odd name>/, "the bridge's log and message shape is the exported one");
 });

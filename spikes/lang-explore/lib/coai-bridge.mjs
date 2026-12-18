@@ -5,7 +5,7 @@
 // number (spec F1), so around each review call the bridge sends its own `status` calls (ids `bench-bridge/<n>`, never shown to the client) and ties the call to the ONE round that appeared. Reviews of one key are forwarded one at a time.
 import { appendFileSync, chmodSync, rmSync } from 'node:fs';
 import net from 'node:net';
-import { REAL_FS, REVIEW_TOOLS, checkMessage, filterToolsList, roundKeyOf, statusArgsOf } from './coai-bridge-policy.mjs';
+import { BRIDGE_ID_PREFIX, NAME_SHAPE, REAL_FS, REVIEW_TOOLS, checkMessage, filterToolsList, isReservedId, roundKeyOf, statusArgsOf } from './coai-bridge-policy.mjs';
 import { LineReader, MAX_LINE_BYTES, argsSha256, newRounds, refusalMessage, rpcError, sessionOf, toolUseIdOf } from './coai-bridge-wire.mjs';
 
 export const STATUS_TIMEOUT_MS = 30_000;
@@ -59,10 +59,8 @@ class ChildUpstream {
 
 export const upstreamOfChild = child => new ChildUpstream(child);
 
-const NAME = /^[A-Za-z0-9_./-]{1,64}$/;
 const isObj = v => v !== null && typeof v === 'object';
-const isBenchId = id => typeof id === 'string' && id.startsWith('bench-bridge/');
-const safeName = v => (typeof v === 'string' ? (NAME.test(v) ? v : '<odd name>') : null);
+const safeName = v => (typeof v === 'string' ? (NAME_SHAPE.test(v) ? v : '<odd name>') : null);
 const toolArgs = msg => (msg?.method === 'tools/call' && isObj(msg.params?.arguments) ? msg.params.arguments : null);
 const SESSION_TOOLS = Object.freeze(['open', 'status']);
 const kindOf = (method, tool) => (REVIEW_TOOLS.includes(tool) ? 'review' : SESSION_TOOLS.includes(tool) ? 'session' : method === 'tools/list' ? 'list' : 'plain');
@@ -233,7 +231,7 @@ class Bridge {
 
   /** One `status` call of the bridge's own: `{ session, timedOut }`; an error answer (no session yet) is `session: null`. */
   #statusOf(args) {
-    const id = `bench-bridge/${++this.#statusN}`;
+    const id = `${BRIDGE_ID_PREFIX}${++this.#statusN}`;
     this.upstream.send(JSON.stringify({ jsonrpc: '2.0', id, method: 'tools/call', params: { name: 'status', arguments: args } }));
     return new Promise(resolve => {
       const timer = setTimeout(() => { this.#internal.delete(id); this.#log({ kind: 'bridge-status', id, verdict: 'answered', rule: 'status-timeout' }); resolve({ session: null, timedOut: true }); }, this.statusTimeoutMs);
@@ -265,7 +263,7 @@ class Bridge {
   }
 
   #onUpstreamReply(msg, text) {
-    if (isBenchId(msg.id)) return this.#onInternal(msg);
+    if (isReservedId(msg.id)) return this.#onInternal(msg);
     const entry = this.#pending.get(keyOfId(msg.id));
     if (entry === undefined) return this.#log({ kind: 'reply', id: idOf(msg.id), verdict: 'dropped', rule: 'unknown-id' });
     if (entry.kind === 'review') return entry.waiter?.({ msg, text });

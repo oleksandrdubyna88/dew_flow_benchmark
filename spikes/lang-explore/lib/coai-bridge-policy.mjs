@@ -43,7 +43,12 @@ export const GATE_TOOLS = Object.freeze({
 export const REVIEW_TOOLS = Object.freeze(['review_plan', 'review_code', 'review_document']);
 
 const REF_SHAPE = /^[A-Za-z0-9][A-Za-z0-9._/@^~{}-]{0,199}$/;
-const NAME_SHAPE = /^[A-Za-z0-9_./-]{1,64}$/;
+/** The shape of a name that may appear in a log line or an error message (a tool, a method, an argument); anything else is shown as `<odd name>`. */
+export const NAME_SHAPE = /^[A-Za-z0-9_./-]{1,64}$/;
+
+/** The prefix of the ids of the bridge's own `status` calls: a client may not use it (`reserved-id`), and an upstream reply carrying it is the bridge's own. */
+export const BRIDGE_ID_PREFIX = 'bench-bridge/';
+export const isReservedId = id => typeof id === 'string' && id.startsWith(BRIDGE_ID_PREFIX);
 const WORKTREE_ID = /^[A-Za-z0-9._-]+$/;
 const GITDIR_LINE = /^gitdir: (.+?)\r?\n?$/;
 const STRING_KINDS = new Set(['text', 'ref', 'repo', 'path', 'paths']);
@@ -219,10 +224,9 @@ function checkToolCall(params, ctx) {
 export const REAL_FS = Object.freeze({ realpathSync, lstatSync, readFileSync });
 
 const isForwarded = m => FORWARD_METHODS.includes(m) || m.startsWith('notifications/');
-const isReserved = id => typeof id === 'string' && id.startsWith('bench-bridge/');
 const notAllowed = msg => (msg.id === undefined ? { action: 'drop', rule: 'method-not-allowed', method: msg.method } : { ...refuse('method-not-allowed', msg.method), method: msg.method });
 
-const envelopeRefusal = msg => (!isObject(msg) || msg.jsonrpc !== '2.0' ? refuse('invalid-request') : isReserved(msg.id) ? refuse('reserved-id', 'id') : null);
+const envelopeRefusal = msg => (!isObject(msg) || msg.jsonrpc !== '2.0' ? refuse('invalid-request') : isReservedId(msg.id) ? refuse('reserved-id', 'id') : null);
 
 /** The verdict on one client request or notification, by its method. */
 function checkMethod(msg, ctx) {

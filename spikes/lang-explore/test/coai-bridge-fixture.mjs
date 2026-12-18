@@ -2,6 +2,7 @@
 import { mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
+import { isReservedId } from '../lib/coai-bridge-policy.mjs';
 import { layoutPaths } from '../../minigit-bench/lib/sandbox.mjs';
 import { tmpDir } from '../../minigit-bench/test/helpers.mjs';
 
@@ -53,7 +54,7 @@ export function stubUpstream({ addRound = true, answerStatus = true } = {}) {
     stub.sent.push(line);
     const msg = JSON.parse(line);
     if (msg.id === undefined) return;
-    if (stub.hold.has(msg.params?.name) && !String(msg.id).startsWith('bench-bridge/')) { stub.held.push(msg); return; }
+    if (stub.hold.has(msg.params?.name) && !isReservedId(msg.id)) { stub.held.push(msg); return; }
     answer(msg);
   };
   stub.release = () => { for (const msg of stub.held.splice(0)) answer(msg); };
@@ -61,7 +62,7 @@ export function stubUpstream({ addRound = true, answerStatus = true } = {}) {
   stub.onClose = cb => closeCbs.push(cb);
   stub.emit = emit;
   stub.close = () => closeCbs.forEach(cb => cb());
-  stub.callsOf = name => stub.sent.map(l => JSON.parse(l)).filter(m => m.method === 'tools/call' && m.params.name === name && !String(m.id).startsWith('bench-bridge/'));
+  stub.callsOf = name => stub.sent.map(l => JSON.parse(l)).filter(m => m.method === 'tools/call' && m.params.name === name && !isReservedId(m.id));
   return stub;
 }
 
