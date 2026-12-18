@@ -91,3 +91,23 @@ test('A_measurement_whose_end_checks_pass_publishes_the_hosts_file_and_exits_0',
   assert.equal(published.measuredOn, '2026-12-18');
   assert.equal(published.passes, 3);
 });
+
+test('A_measurement_whose_end_checks_fail_publishes_nothing_exits_5_and_says_so', async () => {
+  const hostsFile = path.join(tmpDir('measure-file'), 'coai-hosts.json');
+  const r = await runCommand({ afterChecks: false, hostsFile });
+  assert.equal(r.code, 5, r.said.join('\n'));
+  assert.equal(r.asked.length, 3, 'the measurement itself ran to its end');
+  assert.equal(existsSync(hostsFile), false, 'no hosts file after a failed end check');
+  assert.match(r.said.join('\n'), /not published/);
+});
+
+test('A_measurement_whose_end_checks_fail_leaves_an_existing_hosts_file_byte_for_byte_as_it_was', async () => {
+  const dir = tmpDir('measure-file');
+  const hostsFile = path.join(dir, 'coai-hosts.json');
+  writeFileSync(hostsFile, `${JSON.stringify(GOOD, null, 2)}\n`);
+  const before = readFileSync(hostsFile);
+  const r = await runCommand({ afterChecks: false, hostsFile });
+  assert.equal(r.code, 5);
+  assert.equal(readFileSync(hostsFile).equals(before), true, 'the old list is the list');
+  assert.deepEqual(readdirSync(dir), ['coai-hosts.json'], 'no temporary file either');
+});

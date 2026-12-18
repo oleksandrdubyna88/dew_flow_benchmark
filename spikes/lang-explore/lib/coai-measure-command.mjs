@@ -90,11 +90,15 @@ async function measureRun({ io, need, before, now, steps }) {
   return { found, checksOk: await steps.afterChecks({ home: io.home, before, io }) };
 }
 
-/** Write the file after a passing measurement; -> the exit code. */
+/** Write the file after a passing measurement AND passing end checks; -> the exit code. A failed end check (a login file changed, the host's agy broken) publishes nothing and leaves an old file as it was. */
 function publishRun({ io, found, need, now, checksOk }) {
+  if (!checksOk) {
+    io.say('hosts not published: an end check failed (the operator login files changed, or the host agy does not work); an existing hosts file is untouched');
+    return EXIT.failed;
+  }
   const published = publishHosts(candidateOf({ found, pin: need.pin, measuredOn: new Date(now).toISOString().slice(0, 10) }), io.hostsFile ?? COAI_HOSTS_FILE);
   io.say(published.ok ? `hosts published: ${published.value}` : published.reason);
-  return published.ok && checksOk ? EXIT.done : EXIT.failed;
+  return published.ok ? EXIT.done : EXIT.failed;
 }
 
 /** Step 1: the flags, the pin, the settings, a fresh login, the fingerprints of the operator's two login files. -> `ok({ need, before })` or `fail(sentence)`. */
