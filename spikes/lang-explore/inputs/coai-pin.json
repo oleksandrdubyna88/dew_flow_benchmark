@@ -1,0 +1,36 @@
+{
+  "decidedOn": "2026-12-18",
+  "coaiMcp": {
+    "dirParts": [
+      "rsd",
+      "lang-v2",
+      "toolchains",
+      "coai-mcp-7e65eab3997c"
+    ],
+    "exe": "coai-mcp",
+    "files": {
+      "coai-mcp": "7e65eab3997c2dd7faafc178e32b13a55b5c43a249d5ab6a1739ff89922dd8d2",
+      "libe_sqlite3.so": "eddcd4aa561d5b8f252db77e8272e7d1aed96bcab9fda3f177ca542f916290bf",
+      "libtree-sitter-c-sharp.so": "fdb175c9e3f94adf8c6f1d442a62a526f445db36f7075c9aed7e1bf9522ed77d",
+      "libtree-sitter-javascript.so": "8970df0ec00b358d8cf6f46ed52f5ef521a59baf9730fb3c46f5958bf6b6b8bf",
+      "libtree-sitter-php.so": "7df50a550df7855fb2d5dca2e8b90ce1fe28d8510341b2ab7f649c7648ffbee4",
+      "libtree-sitter-python.so": "0e2b0f38015f0afa1c81f20b73e83899c27c922ad7c2003e18efcae71046d933",
+      "libtree-sitter-rust.so": "ae9f8182e612c9959320f03af1da507ce9f9f03abf995d2dbab0ea9fa1ce19f6",
+      "libtree-sitter-tsx.so": "f5877b3eaed5fb3ea86f382ca9bf825a9e14f1916689a8b2048da573d6fc0905",
+      "libtree-sitter-typescript.so": "70ee2a64069ef2712090cb97f096e4ba0eec10e4f8208728a33e874ffd58b5ab",
+      "libtree-sitter.so": "5a943678c9e0dee06fe32eb362dc4acb6bfbe9f357d349d5f3ad3a155665f867"
+    },
+    "versionText": "coai-mcp 2.0.0-rc.1"
+  },
+  "agy": {
+    "pathParts": [
+      "rsd",
+      "lang-v2",
+      "toolchains",
+      "agy-1.6.0",
+      "agy"
+    ],
+    "sha256": "46f8a7a8ecf450c1beab8af0efc0de1093f910f87eb057f650952a74ded674df",
+    "version": "1.6.0"
+  }
+}
