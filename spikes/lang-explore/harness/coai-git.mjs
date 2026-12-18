@@ -6,6 +6,9 @@
 //   1. `--version` / `version` alone -> the real git.     2. GIT_DIR, GIT_COMMON_DIR, GIT_WORK_TREE in the environment, or --git-dir / --work-tree before the subcommand -> exit 128.
 //   3. no repository here (the probe fails) -> the real git.     4. the common dir under <coaiDir>/ or /tmp/ -> the real git (coai's own folders).
 //   5. the common dir is not the session's `.git` -> exit 128.     6. the session's `.git/config` differs from `gitconfig` beside this script -> exit 128.     7. else the real git, same arguments and stdio.
+//
+// Time bounds (this file runs inside coai's box and cannot import the lib launcher): the repository probe ends after 30 s and the forwarded git after 20 minutes; either ends with exit 128 and a sentence on stderr. A probe that timed out is a refusal, never "no repository".
+// The forwarded git runs in a process group of its own, and the whole group gets SIGKILL on the timeout. `BENCH_GIT_GUARD_PROBE_TIMEOUT_MS` and `BENCH_GIT_GUARD_FORWARD_TIMEOUT_MS` can only make a bound SHORTER (tests).
 import { spawn, spawnSync } from 'node:child_process';
 import { readFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
@@ -18,6 +21,15 @@ const args = process.argv.slice(sep + 1);
 const HOST_CONFIG = path.join(path.dirname(fileURLToPath(import.meta.url)), 'gitconfig');
 const FORBIDDEN_ENV = Object.freeze(['GIT_DIR', 'GIT_COMMON_DIR', 'GIT_WORK_TREE']);
 const FORBIDDEN_OPTIONS = Object.freeze(['--git-dir', '--work-tree']);
+const PROBE_TIMEOUT_MS = 30_000;
+const FORWARD_TIMEOUT_MS = 20 * 60_000;
+
+/** A bound from the environment may only be shorter than the built-in one; anything else (not a positive integer, longer) is the built-in. */
+function boundOf(name, builtIn) {
+  const wanted = Number(process.env[name]);
+  return Number.isInteger(wanted) && wanted > 0 && wanted < builtIn ? wanted : builtIn;
+}
+const seconds = ms => (ms >= 1000 ? `${Math.round(ms / 1000)} s` : `${ms} ms`);
 
 function die(message) {
   process.stderr.write(`bench git guard: ${message}\n`);
@@ -27,11 +39,15 @@ function die(message) {
 // a check that cannot be made (a missing session folder, an unreadable config) is a refusal, never a pass
 process.on('uncaughtException', e => die(`a check could not be made (${e.code ?? 'error'})`));
 
-/** Run the real git with the same arguments and stdio; its exit code, or 128 plus the signal number. */
+/** Run the real git with the same arguments and stdio; its exit code, or 128 plus the signal number. It leads a process group of its own; past the bound the whole group is killed and the guard ends with 128. */
 function runGit() {
-  const child = spawn(realGit, args, { stdio: 'inherit' });
+  const limit = boundOf('BENCH_GIT_GUARD_FORWARD_TIMEOUT_MS', FORWARD_TIMEOUT_MS);
+  const child = spawn(realGit, args, { stdio: 'inherit', detached: true });
+  const killGroup = signal => { try { process.kill(-child.pid, signal); } catch { /* the group is already gone */ } };
+  const timer = setTimeout(() => { killGroup('SIGKILL'); die(`git ran longer than ${seconds(limit)} and was killed`); }, limit);
+  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.once(signal, () => { killGroup(signal); });
   child.on('error', e => die(`could not run ${realGit} (${e.code ?? 'error'})`));
-  child.on('exit', (code, signal) => process.exit(code ?? 128 + (constants.signals[signal] ?? 1)));
+  child.on('exit', (code, signal) => { clearTimeout(timer); process.exit(code ?? 128 + (constants.signals[signal] ?? 1)); });
 }
 
 const isVersion = list => list.length === 1 && (list[0] === '--version' || list[0] === 'version');
@@ -58,7 +74,10 @@ const underDir = (p, dir) => p === dir || p.startsWith(`${dir}/`);
 /** The real path of the repository's common git dir for the current directory and `-C` pairs, or null when there is no repository. */
 function commonDirOf(options) {
   const dashC = options.filter(o => o[0] === '-C').flat();
-  const probe = spawnSync(realGit, [...dashC, 'rev-parse', '--path-format=absolute', '--git-common-dir'], { encoding: 'utf8' });
+  const limit = boundOf('BENCH_GIT_GUARD_PROBE_TIMEOUT_MS', PROBE_TIMEOUT_MS);
+  const probe = spawnSync(realGit, [...dashC, 'rev-parse', '--path-format=absolute', '--git-common-dir'], { encoding: 'utf8', timeout: limit, killSignal: 'SIGKILL' });
+  if (probe.error?.code === 'ETIMEDOUT') die(`the repository probe ran longer than ${seconds(limit)} and was killed`);
+  if (probe.error !== undefined) die(`the repository probe could not run (${probe.error.code ?? 'error'})`);
   return probe.status === 0 ? realpathSync(probe.stdout.trim()) : null;
 }
 

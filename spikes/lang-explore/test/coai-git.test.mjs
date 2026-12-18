@@ -2,7 +2,7 @@
 // the guard lets /tmp through as coai's own).
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -34,8 +34,8 @@ function session() {
 }
 
 /** Run the guard as `cbox/bin/git` would: `<realGit> <session .git> <coai dir> -- <args>`. */
-function guarded(s, args, { cwd = s.work, env = {} } = {}) {
-  return spawnSync(process.execPath, [s.guard, REAL_GIT, path.join(s.work, '.git'), s.coai, '--', ...args], { cwd, env: { ...GIT_ENV, ...env }, encoding: 'utf8' });
+function guarded(s, args, { cwd = s.work, env = {}, realGit = REAL_GIT } = {}) {
+  return spawnSync(process.execPath, [s.guard, realGit, path.join(s.work, '.git'), s.coai, '--', ...args], { cwd, env: { ...GIT_ENV, ...env }, encoding: 'utf8', timeout: 20_000, killSignal: 'SIGKILL' });
 }
 
 const refused = (r, text) => { assert.equal(r.status, 128, r.stderr); assert.match(r.stderr, new RegExp(`^bench git guard: ${text}`)); };
@@ -100,4 +100,50 @@ test('The_guard_does_not_run_a_hook_or_follow_an_include_the_real_git_receives_e
   const r = guarded(s, ['rev-parse', '--show-toplevel']);
   assert.equal(r.stdout.trim(), s.work);
   assert.equal(guarded(s, ['--no-such-flag']).status, 129, 'a usage error of git comes through unchanged');
+});
+
+/** A stand-in for the real git: `rev-parse` (the guard's probe) runs `probe`, every other call runs `forwarded`. Both are shell text; the real git is /usr/bin/git. */
+function fakeGit(s, { probe, forwarded }) {
+  const file = path.join(s.root, 'fake-git');
+  writeFileSync(file, `#!/bin/sh\ncase "$1$2$3" in *rev-parse*) ${probe};; *) ${forwarded};; esac\n`, { mode: 0o755 });
+  return file;
+}
+
+const alive = pid => { try { process.kill(pid, 0); return true; } catch { return false; } };
+const pause = ms => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+
+test('A_forwarded_git_that_runs_past_the_bound_is_killed_with_its_whole_process_group_and_the_guard_ends_with_128_and_a_sentence', t => {
+  const s = session();
+  const pidFile = path.join(s.root, 'child.pid');
+  const realGit = fakeGit(s, { probe: `exec ${REAL_GIT} "$@"`, forwarded: `sleep 100 </dev/null >/dev/null 2>&1 & echo $! > ${pidFile}; wait` });
+  t.after(() => { if (existsSync(pidFile) && alive(Number(readFileSync(pidFile, 'utf8')))) process.kill(Number(readFileSync(pidFile, 'utf8')), 'SIGKILL'); });
+  const started = Date.now();
+  const r = guarded(s, ['status'], { realGit, env: { BENCH_GIT_GUARD_FORWARD_TIMEOUT_MS: '1000' } });
+  assert.equal(r.status, 128, `the guard did not end by itself: signal ${r.signal} ${r.stderr}`);
+  assert.match(r.stderr, /^bench git guard: git ran longer than 1 s and was killed\n$/);
+  assert.ok(Date.now() - started < 15_000, 'the bound, not the test timeout, ended it');
+  const grandchild = Number(readFileSync(pidFile, 'utf8'));
+  for (let i = 0; i < 40 && alive(grandchild); i += 1) pause(50);
+  assert.equal(alive(grandchild), false, 'the git child of the forwarded git was left running');
+});
+
+test('A_forwarded_git_that_ends_before_the_bound_keeps_its_own_exit_code', () => {
+  const s = session();
+  const env = { BENCH_GIT_GUARD_FORWARD_TIMEOUT_MS: '5000', BENCH_GIT_GUARD_PROBE_TIMEOUT_MS: '5000' };
+  assert.equal(guarded(s, ['status', '--porcelain'], { env }).status, 0);
+  assert.equal(guarded(s, ['diff', '--quiet'], { env }).status, 0);
+  writeFileSync(path.join(s.work, 'f.txt'), 'changed\n');
+  assert.equal(guarded(s, ['diff', '--quiet'], { env }).status, 1);
+});
+
+test('A_repository_probe_that_never_answers_is_killed_and_refused_it_is_not_taken_for_no_repository', () => {
+  const s = session();
+  const ran = path.join(s.root, 'forwarded-ran');
+  const realGit = fakeGit(s, { probe: 'exec sleep 100', forwarded: `touch ${ran}` });
+  const started = Date.now();
+  const r = guarded(s, ['status'], { realGit, env: { BENCH_GIT_GUARD_PROBE_TIMEOUT_MS: '500' } });
+  assert.equal(r.status, 128, `the guard did not end by itself: signal ${r.signal} ${r.stderr}`);
+  assert.match(r.stderr, /^bench git guard: the repository probe ran longer than 500 ms and was killed\n$/);
+  assert.equal(existsSync(ran), false, 'the real git ran after a probe that timed out');
+  assert.ok(Date.now() - started < 15_000, 'the bound, not the test timeout, ended it');
 });
