@@ -36,6 +36,8 @@ test('Each_way_to_widen_the_snapshot_is_one_named_problem', () => {
     [withRow({ executablePath: '/x' }), /'executablePath'/],
     [withRow({ remoteVendor: 'x' }), /'remoteVendor'/],
     [withRow({ apiSecret: 'x' }), /name 'apiSecret'/],
+    [viewOf({ ...GOOD, COAI_CONS_ENABLED: '1' }), /COAI_CONS_ENABLED must be '0'/],
+    [viewOf({ COAI_VENDORS: [ROW], COAI_CONS_ENABLED: '0' }), /COAI_CONSASK_ENABLED must be '0'/],
     [{ ...viewOf(GOOD), sha256: '0'.repeat(64) }, /sha256/],
   ];
   for (const [view, pattern] of cases) assert.match(settingsProblems(view).join('|'), pattern, String(pattern));
@@ -84,6 +86,36 @@ test('A_view_whose_sha256_is_not_the_hash_of_its_snapshot_is_refused_and_nothing
   assert.equal(r.ok, false);
   assert.match(r.reason, /sha256/);
   assert.throws(() => statSync(layout.files.coaiSettings), /ENOENT/);
+});
+
+/** A view file in an owned folder, with its own correct sha256 unless `view` says otherwise. */
+const viewFile = (dir, name, view) => { const file = path.join(dir, name); writeFileSync(file, JSON.stringify(view)); return file; };
+
+test('A_view_file_that_widens_the_policy_is_refused_by_the_loader_with_the_problems_even_when_its_sha256_is_right', () => {
+  const dir = tmpDir('coai-settings-policy');
+  const control = loadCoaiSettings(viewFile(dir, 'good.json', viewOf(GOOD)));
+  assert.equal(control.ok, true, `the control (the same file shape, policy kept) loads: ${control.reason}`);
+  const consOn = loadCoaiSettings(viewFile(dir, 'cons.json', viewOf({ ...GOOD, COAI_CONS_ENABLED: '1' })));
+  assert.equal(consOn.ok, false, 'consultations on');
+  assert.match(consOn.reason, /COAI_CONS_ENABLED/);
+  const askOn = loadCoaiSettings(viewFile(dir, 'ask.json', viewOf({ ...GOOD, COAI_CONSASK_ENABLED: '1' })));
+  assert.match(askOn.reason, /COAI_CONSASK_ENABLED/);
+  const key = loadCoaiSettings(viewFile(dir, 'key.json', withRow({ key: 'x' })));
+  assert.equal(key.ok, false, 'a forbidden row key');
+  assert.match(key.reason, /the vendor row must not have 'key'/);
+  const two = loadCoaiSettings(viewFile(dir, 'two.json', viewOf({ ...GOOD, COAI_VENDORS: [ROW, { ...ROW, id: 'codex', runtime: 'codex' }] })));
+  assert.match(two.reason, /exactly one vendor row/);
+  const wrongHash = loadCoaiSettings(viewFile(dir, 'hash.json', { ...viewOf(GOOD), sha256: '0'.repeat(64) }));
+  assert.match(wrongHash.reason, /sha256 is not the hash/);
+});
+
+test('The_loader_names_every_problem_of_a_view_file_in_one_sentence_and_never_echoes_a_credential_shaped_value', () => {
+  const planted = `${'ya'}29.${'Zz4_-'.repeat(8)}`;
+  const r = loadCoaiSettings(viewFile(tmpDir('coai-settings-many'), 'many.json', withRow({ key: 'x', model: planted })));
+  assert.equal(r.ok, false);
+  assert.match(r.reason, /'key'/);
+  assert.match(r.reason, /credential-shaped/);
+  assert.equal(r.reason.includes(planted), false);
 });
 
 test('An_unreadable_or_malformed_view_file_is_a_refusal_not_a_throw', () => {

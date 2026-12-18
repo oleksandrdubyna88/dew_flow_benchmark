@@ -10,6 +10,8 @@ import { INPUTS } from './paths.mjs';
 
 export const COAI_SETTINGS_FILE = path.join(INPUTS, 'coai-settings.json');
 const ALLOWED_KEYS = Object.freeze(['COAI_VENDORS', 'COAI_CONS_ENABLED', 'COAI_CONSASK_ENABLED']);
+/** The question rows that read the disk or the internet: each must be set to `'0'` in the committed view. */
+const QUESTION_SWITCHES = Object.freeze(['COAI_CONS_ENABLED', 'COAI_CONSASK_ENABLED']);
 const FORBIDDEN_ROW_KEYS = Object.freeze(['key', 'baseUrl', 'executablePath', 'remoteVendor']);
 const SECRET_NAME = /key|token|secret|password|cred/i;
 const SHA256 = /^[0-9a-f]{64}$/;
@@ -20,14 +22,25 @@ const isObject = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 /** The bytes of the file coai reads: two-space indented JSON and one final newline. */
 export const snapshotBytes = snapshot => `${JSON.stringify(snapshot, null, 2)}\n`;
 
-/** `ok(view)` for a readable view with a snapshot object and a sha256, else `fail(sentence)`. */
-export function loadCoaiSettings(file = COAI_SETTINGS_FILE) {
+/** The view in `file` as JSON, or `fail(sentence)` when it cannot be read or has no snapshot object and sha256. */
+function readView(file) {
   try {
     const view = JSON.parse(readFileSync(file, 'utf8'));
-    return isObject(view?.snapshot) && SHA256.test(view?.sha256 ?? '') ? ok(Object.freeze(view)) : fail(`the coai settings view ${file} has no snapshot object and sha256`);
+    return isObject(view?.snapshot) && SHA256.test(view?.sha256 ?? '') ? ok(view) : fail(`the coai settings view ${file} has no snapshot object and sha256`);
   } catch (e) {
     return fail(`the coai settings view ${file} cannot be read (${e.code ?? 'not JSON'})`);
   }
+}
+
+/**
+ * `ok(view)` for a readable view that passes the policy (`settingsProblems`), else `fail(sentence)` that names every problem. The policy is applied HERE, to the file that is read: the committed view is what the pilot runs with, so a hand edit that widens it
+ * (consultations on, a second vendor, a key, a wrong hash) is a refusal at load. The tests' own views never come through here: they go straight to `writeCoaiSettings` / `coaiRig({ view })`.
+ */
+export function loadCoaiSettings(file = COAI_SETTINGS_FILE) {
+  const read = readView(file);
+  if (!read.ok) return read;
+  const problems = settingsProblems(read.value);
+  return problems.length === 0 ? ok(Object.freeze(read.value)) : fail(`the coai settings view ${file} breaks the policy: ${problems.join('; ')}`);
 }
 
 /** Every key name at any depth of a JSON value, in order. */
@@ -49,6 +62,7 @@ export function settingsProblems(view) {
   const names = namesDeep(snapshot);
   return [
     ...Object.keys(snapshot).filter(k => !ALLOWED_KEYS.includes(k)).map(k => `the key '${k}' is not one of ${ALLOWED_KEYS.join(', ')} (COAI_DATA_SIDE must stay unset)`),
+    ...QUESTION_SWITCHES.filter(k => snapshot[k] !== '0').map(k => `${k} must be '0': a question row reads the disk or the internet`),
     ...rowProblems(snapshot.COAI_VENDORS),
     ...names.filter(n => SECRET_NAME.test(n)).map(n => `the name '${n}' looks like a credential field`),
     ...(tokenHits([{ source: 'snapshot', text: JSON.stringify(snapshot) }]).length > 0 ? ['the snapshot holds a credential-shaped value'] : []),
