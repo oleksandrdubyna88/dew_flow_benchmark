@@ -295,9 +295,18 @@ Pure over records; the writers are `policy-ab-quick`'s hook and process launcher
   cannot resolve (`$D`, a glob), a link made by a tool that is not a call (a checkout that holds a link). The helpers `outside-path` and the link rules share are in `lib/contamination-reach.mjs` and the directory tracker in `lib/contamination-cwd.mjs`.
   `~`, `$HOME` and `${HOME}` in an agent command are the BOX home (`ctx.boxHome` = `layout.home`, the agent's HOME), not the operator's: `ls ~/.nuget/packages` there is the agent's own cache; the operator's home stays
   a protected root (`ctx.home`), so an explicit `/home/<operator>/.ssh` is high. `test/box-skeleton.test.mjs` holds the review's probe commands (every one of them high); `test/bare-collect-allow.test.mjs` replays the pilot's commands.
-- **`lib/token-scan.mjs`** — `tokenHits(texts, ownSecrets)`: GitHub and Anthropic credential shapes plus the session's own
+- **`lib/token-scan.mjs`** — `tokenHits(texts, ownSecrets)`: GitHub and Anthropic credential shapes, the two Google shapes of an Antigravity login (`google-access`, `ya29.` and 30 or more characters; `google-refresh`, `1//0` and 30 or more characters; E10 PR 1, so risk B's scan finds an agy login; `1//0` with 5 characters is no hit) plus the session's own
   secrets (8 characters or more). A hit is `{ source, kind, offset }`, never the text or a prefix of it; `maskTokens` is the
   same scan as a replacement.
+
+**coai's box and the bridge (E10 PR 1; the lang-explore half is in `research/module_lang_explore.md`).** `layoutPaths` has new keys, and `sessionLayout` still makes the same folders as before (the old keys are pinned by `test/sandbox-layout-coai.test.mjs`):
+`wt` (`box/wt`), `coai` (coai's data folder, read-write in coai's box only), `cbox` (the files only coai's box binds); the sockets `coai` (`net/coai.sock`, the bridge) and `coaiProxy` (`cbox/px.sock`); the files `coaiPipe` (`harness/coai-pipe.mjs`),
+`cboxInit`, `coaiGitGuard`, `coaiGitBin`, `coaiGitConfig` (all in `cbox/`), `coaiSettings` (`coai/settings.json`), `coaiBridgeLog`, `coaiEgressLog`, `coaiArgv`, `coaiLogin`, `coaiStderr`, `coaiProviders`. coai's proxy socket is not in `net/` on purpose:
+the agent box binds `net/` read-only and a unix socket in a read-only bind still accepts connections (v1 N-2), so a socket there would give the agent the vendor hosts; `cbox/` is bound only in coai's box and coai's box never binds `net/`. The two Google token
+shapes above are the other widening of this module. `lib/coai-usage.mjs` (the coai ledger reader) now has a REAL source: the pinned coai-mcp ran against coai's fake CLI in coai's box (test `coai-real` of lang-explore), and `coai.db` holds `sessions`,
+`rounds`, `reviewers`, `findings` and others; the real `rounds.stage` values are `PlanReview`, `CodeReview`, `DocumentReview`, `status` is `done` and `verdict` is `proceed`. The reader's REAL fixtures from a live round (`fixtures/real/coai-<12 hex>/db.json`, a
+scrubbed `usage.jsonl`) wait for the live step.
+
 - **`lib/canary-plan.mjs`** — `sessionCanaryTargets`: one canary in each existing operator project folder and its `memory/`,
   and one in the partner's `CLAUDE_CONFIG_DIR/projects/`. Planting stays `policy-ab-quick/lib/canaries.mjs` (`plantTargets`,
   manifest first; `unplant` takes extra roots).
@@ -1020,6 +1029,18 @@ machine.
   scored badly.
 - Not in the box: the suite's key and its clear copy (the runner is host code, and the clear directory is under the hidden
   home); the per-session sandbox for the agent itself is E2.
+
+**Isolation facts of coai's box (E10 PR 1, verified on the series machine by `lang-explore/test/coai-git-box.test.mjs` and `coai-bridge-box.test.mjs`).**
+
+- A hostile `.git/config` (`core.pager`, `core.hooksPath`, `include.path`, `diff.x.command`, `filter.x.smudge` and `clean`, `extensions.worktreeConfig` with a `config.worktree`) with `.gitattributes` and `info/attributes` naming the filter and diff driver makes
+  NO marker in coai's box (`git worktree add`, `git diff HEAD~1`, `git status`, `git log -p -1`, and a real `review_code` round of the pinned coai-mcp). The control, with the config bind, the two `GIT_CONFIG_KEY_*` and the guard taken away, makes markers (the hook,
+  the include's program, the smudge and clean filters, the diff driver): so the test can see what it hides.
+- Case 3 (T-EP3b): a host `git config` write while a coai box runs (a lock file renamed over `.git/config`) removes the read-only bind in the box: `overlay-survives-rewrite: false`. The git guard then refuses with exit 128, still no marker. A `.git` replaced by a
+  new `git init` while the box runs, and a `git -C <box/wt>/evil status`, end with exit 128 and the guard's sentence.
+- T-EP3c: a link in the work folder to a folder of the operator's home, to another session's work folder or to a folder under `/var/tmp` cannot be read in coai's box and can on the host (the control). Stated limit: a link to a system path under the read-only root
+  (`/etc/hostname`) still reads; the hide list is the boundary there.
+- T-EP3: the agent box sees neither `<session>/cbox` nor `<session>/coai` (control: bound, it sees them); a raw client on `net/coai.sock` without the pipe gets the same refusals as the pipe; the pipe ends in under 2 s with exit 1 when the bridge closes the client.
+- Not verified: T-EP4's facts with the real agy (the writes beside the login copy, the operators' two login files unchanged, the host's agy still working after the step): the test is written and gated on `ENGAGE_LIVE=1` and has not run.
 
 ## What it does not do yet
 
