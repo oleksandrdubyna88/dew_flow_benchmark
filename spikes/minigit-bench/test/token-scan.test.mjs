@@ -95,3 +95,22 @@ test('Blanks_between_ordinary_words_do_not_make_a_token_and_a_split_token_is_mas
   assert.equal(masked, `use ${SECRET_MASK} now`);
   assert.equal(masked.includes(t.slice(0, 6)), false);
 });
+
+// E10 PR 1 (W2): an agy login holds a Google access value and a refresh value; the scan must find both shapes, so risk B's scan reads an agy login too.
+const GOOGLE = Object.freeze({
+  'google-access': `${'ya'}29.${rep('Ab3_-', 8)}`,
+  'google-refresh': `${'1'}//0${rep('Cd9_-', 8)}`,
+});
+
+test('A_google_access_value_and_a_google_refresh_value_are_each_found_once_and_never_echoed', () => {
+  for (const [kind, token] of Object.entries(GOOGLE)) {
+    const hits = tokenHits(sources(`before ${token} after`), []);
+    assert.deepEqual(hits, [{ source: 'stream', kind, offset: 7 }], kind);
+    assert.equal(JSON.stringify(hits).includes(token.slice(0, 6)), false, `${kind}: no prefix in the hit`);
+  }
+});
+
+test('The_prefix_of_a_google_refresh_value_with_only_five_more_characters_is_no_hit_so_a_path_with_1_slash_slash_0_is_not_a_secret', () => {
+  assert.deepEqual(tokenHits(sources(`see ${'1'}//0${rep('a', 5)} here`), []), []);
+  assert.deepEqual(tokenHits(sources(`see ${'ya'}29.${rep('a', 5)} here`), []), []);
+});
