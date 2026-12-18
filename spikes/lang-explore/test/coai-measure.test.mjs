@@ -75,3 +75,20 @@ test('The_known_refused_of_the_confirming_pass_are_kept_too', async () => {
   assert.deepEqual(r.value.knownRefused, ['crash.google.com', 'telemetry.google.com']);
   assert.equal(r.value.model, 'm2');
 });
+
+test('A_host_refused_in_the_answering_pass_was_not_needed_so_it_stays_refused_as_known_and_the_confirming_pass_accepts_it', async () => {
+  // Found by the live run of 2026-12-18: agy answered with two hosts while a third candidate was refused; the old flow dropped
+  // that host and the confirming pass called it new. The list stays the smallest one that answers.
+  const s = script([answer(['a.googleapis.com'], 'not_reviewed'), answer(['c.googleapis.com'], 'proceed'), answer(['c.googleapis.com'], 'proceed')]);
+  const r = await measureHosts({ runPass: s.runPass });
+  assert.equal(r.ok, true, r.reason);
+  assert.deepEqual(r.value.hosts, ['a.googleapis.com']);
+  assert.deepEqual(r.value.knownRefused, ['c.googleapis.com']);
+});
+
+test('A_candidate_first_seen_in_the_confirming_pass_still_stops_the_measurement', async () => {
+  const s = script([answer(['a.googleapis.com'], 'not_reviewed'), answer([], 'proceed'), answer(['d.googleapis.com'], 'proceed')]);
+  const r = await measureHosts({ runPass: s.runPass });
+  assert.equal(r.ok, false);
+  assert.match(r.reason, /new hosts: d\.googleapis\.com/);
+});

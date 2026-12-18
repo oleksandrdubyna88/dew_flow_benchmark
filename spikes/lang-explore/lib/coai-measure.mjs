@@ -19,9 +19,10 @@ const spinStop = (step, result) => (!passed(result) && step.add.length === 0 ? s
 /** What to do after a pass: a reason to stop, or null to go on. */
 const stopAfter = (step, result) => outsideStop(step) ?? dnsStop(step, result) ?? spinStop(step, result);
 
-/** Why the confirming pass does not count, or null. */
-function confirmProblem(step, result) {
-  if (step.outside.length > 0 || step.add.length > 0) return `new hosts: ${[...step.add, ...step.outside].join(', ')}`;
+/** Why the confirming pass does not count, or null. A refused host already known (held back, or not needed by the answering pass) is not new. */
+function confirmProblem(step, result, knownRefused) {
+  const fresh = [...step.add.filter(h => !knownRefused.includes(h)), ...step.outside];
+  if (fresh.length > 0) return `new hosts: ${fresh.join(', ')}`;
   return passed(result) ? null : `verdict: ${result.verdict ?? 'none'}`;
 }
 
@@ -30,7 +31,7 @@ async function confirm({ runPass, hosts, knownRefused, passes }) {
   const r = await runPass({ allow: hosts, k: passes + 1, confirming: true });
   if (!r.ok) return stop(`the confirming pass could not run: ${r.reason}`);
   const step = measureStep({ lines: r.value.lines, allow: hosts });
-  const problem = confirmProblem(step, r.value);
+  const problem = confirmProblem(step, r.value, knownRefused);
   if (problem !== null) return stop(`the confirming pass did not pass with exactly the found hosts (${problem})`, { outside: step.outside });
   return ok({ hosts, knownRefused: union(knownRefused, step.knownRefused), passes: passes + 1, model: r.value.model ?? 'unknown' });
 }
@@ -45,7 +46,8 @@ async function search({ runPass, allow, known, k }) {
   const knownNow = union(known, step.knownRefused);
   const why = stopAfter(step, r.value);
   if (why !== null) return { stop: why };
-  return passed(r.value) ? finished(allow, knownNow) : { next: { allow: union(allow, step.add), known: knownNow } };
+  // A candidate refused in the pass that answered was not needed: it stays refused, as a known host.
+  return passed(r.value) ? finished(allow, union(knownNow, step.add)) : { next: { allow: union(allow, step.add), known: knownNow } };
 }
 
 /** The whole measurement. -> `ok({ hosts, knownRefused, passes, model })` or `{ ok: false, exit: 2, reason, outside }`. */
