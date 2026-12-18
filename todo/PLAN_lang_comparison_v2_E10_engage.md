@@ -48,7 +48,8 @@ Each fact is written to `engagement.json` with the evidence line that proves it.
   (`.claude/hooks/load-instructions.mjs:69`, `:95`).
 - R2. In the main session, a Bash call of `.agents/conventions/tools/rules.mjs check` and one of `rules.mjs read` (or
   `explain` then `read --only`) with a task scope; both results are not errors, both come before the first Edit or Write
-  under the stack folder, and the selected ids include `common.coai-review-gate`.
+  under the stack folder, and a successful `read` result holds the text of `common.coai-review-gate` itself (its `BEGIN RULE
+  common.coai-review-gate` line), not only its id in a selection.
 
 **G — a gate round ran (from the copy of `coai.db`, `usage.jsonl` and the stream).**
 - G1. `sessions` has a row whose `repo_path` is inside the session's work folders.
@@ -61,9 +62,13 @@ Each fact is written to `engagement.json` with the evidence line that proves it.
 **Recorded, never gating:** `resolve` done, the findings count, a code round, Sonnet and Opus children, `cons` calls, the
 vendors' tokens (USD "unknown (subscription)", never added to Claude's dollars).
 
-**The verdict, one of three:** `engaged` (every W, R and G fact holds); `not engaged` (W holds, and an R or G fact fails
-because the agent did not do it — this IS the finding, and is not re-run); `instrument` (a W fact fails, or no reviewer
-answered, or the bridge or coai failed — the session judges nothing).
+**The verdict, one of three, decided in this order:**
+
+1. `instrument` if a W fact fails, or the bridge or coai failed, or the agent REQUESTED a round (a `review_plan` call
+   reached the bridge) and no reviewer answered it — the session judges nothing.
+2. `not engaged` if W holds and an R or G fact fails because the agent did not do it — including an agent that never
+   requested a round (no `review_plan` call at the bridge). This IS the finding, and is not re-run.
+3. `engaged` if every W, R and G fact holds.
 
 **Where `coai.db` lives.** `COAI_DATA_DIR=<session>/coai`: `coai.db`, `settings.json`, `sessions/`, `usage.jsonl` and
 `logs/` are there (`dew_flow_connect_other_ais · src_mcp/src/Server/SettingsFile.cs:219-235`). Its owner is the session's
@@ -77,10 +82,10 @@ made after `coai-mcp` stopped.
 | EP-D1 | Task 04 (Rule API), C#, one session | §8 |
 | EP-D2 | Rules and coai gates, no GitHub half: a local git repository with no remote, `gh` hidden, the agent box's host list empty | the check reads `coai.db` and the stream only; the broker (D42), run base, PR, CI and compliance checker stay in Stage 2's epics with G-19 and G-20 unchanged |
 | EP-D3 | coai runs in its own `bwrap` box as v1 E2.S3 specifies: **its own network namespace**, leaving only through the egress proxy with a **vendor host list**; the list is measured from the proxy's refusal log of one live `providers` + review round on a stub repository (T-EP4), then pinned in `inputs/coai-hosts.json` | v1 E2.S3 (amended 2026-10-29): a shared namespace reaches host loopback, abstract sockets and any host; nothing simpler is safe (§6) |
-| EP-D4 | **The vendor sign-in stores are never bound read-write** (v1 E2.S3, plan gate E2): each store is bound read-only where its CLI tolerates that, else a per-session copy under `<session>/coai/vendor/<name>`, used only if the live check shows the CLI does not rotate a refresh login into it; the operator stores' hashes are checked unchanged after the session, and a copy is deleted after the token scan. A vendor whose CLI rotates its login, or whose behaviour is unknown, is left out of the pilot's providers (a copy that rotates can cancel the operator's original login on the vendor's side, even with the file unchanged); if no vendor is left, the work stops and the owner is asked for a dedicated account | the box runs vendor code |
+| EP-D4 | **The vendor sign-in stores are never bound read-write** (v1 E2.S3, plan gate E2): each store is bound read-only where its CLI tolerates that, else a per-session copy under `<session>/coai/vendor/<name>`, never as the way to find out about rotation; the operator stores' hashes are checked unchanged after the session, and a copy is deleted after the token scan. **Before any live call from coai's box**, each vendor's refresh behaviour is established from its CLI's source or the vendor's documentation and recorded with the evidence; a vendor whose CLI rotates its refresh login, or whose behaviour cannot be established, is left out (a rotating CLI can cancel the operator's original login on the vendor's side, even with a read-only store or an unchanged file). The operator's logins are refreshed on the host just before each live step, so no refresh is due inside the box; after it, each operator login is checked to still work on the host. If no vendor is left, the work stops and the owner is asked for a dedicated account | the box runs vendor code |
 | EP-D5 | The bridge's check runs in the HOST half; the half inside the agent box is a plain pipe | the agent has Bash and can reach `net/coai.sock` without the pipe; this corrects the parent's S6 text (entry 13.2) |
-| EP-D6 | coai's box binds the work tree read-only and its `.git` read-write; `GIT_CONFIG_COUNT` sets `core.hooksPath=/dev/null` and `core.fsmonitor=false` | coai's code round runs `git worktree add` (§2); agent-written git config must not run in coai's box |
-| EP-D7 | The bridge allows only `providers`, `open`, `review_plan`, `review_code`, `resolve`, `status`, `cons`, `cons_close`, `consask`, plus `initialize` and `tools/list`; any other tool or unknown argument is refused with a named error and a log line | the gate rule's tools; a short list shows itself when too short |
+| EP-D6 | coai's box binds the work tree and `box/wt` read-only at the same paths as in the agent box, its `.git` read-write, and over `.git/config` a host-owned read-only copy written at launch (no `include`, no `diff.external`, `core.pager`, `core.sshCommand`, `filter.*`, `core.hooksPath` or `core.fsmonitor` of the agent's); `GIT_CONFIG_GLOBAL=/dev/null`, `GIT_CONFIG_NOSYSTEM=1`, and `GIT_CONFIG_COUNT` sets `core.hooksPath=/dev/null` and `core.fsmonitor=false` | coai's code round runs `git worktree add` (§2); agent-written git config or hooks must not run in coai's box; an agent worktree under `box/wt` must resolve there too |
+| EP-D7 | The bridge allows only `providers`, `open`, `review_plan`, `review_code`, `resolve`, `status`, `cons`, `cons_close`, `consask`, plus `initialize` and `tools/list`; the bridge filters the `tools/list` answer to the allowed tools, so the agent never sees a tool it may not call; any other tool or unknown argument is refused with a named error and a log line | the gate rule's tools; a short list shows itself when too short |
 | EP-D8 | The rules are the bench's pin `4daabc4`; no parity release (E0) | the session is void; E0 is due before the process pre-registration |
 | EP-D9 | New code enters by optional seams; every bare default stays byte-identical | Stage 1's records must stay replayable |
 | EP-D10 | The session is not scored; its tree is kept | the parent names one check |
@@ -105,24 +110,32 @@ with the proxy, `--unshare-pid --die-with-parent`; binds per EP-D4 and EP-D6, `<
 *Accepted when:*
 - **T-EP1** (unit): the argv binds nothing of the operator's home but the listed paths; no sign-in store is bound
   read-write; the environment keys equal a literal list.
-- **T-EP2** (unit): each allowed tool passes with paths inside the work folders; a `repoPath` outside, a `..`, a link that
-  leaves the work folder, an unknown tool and an unknown argument are each refused with the rule's name.
+- **T-EP2** (unit): each allowed tool passes with paths inside the work folders (`box/work` and a worktree under `box/wt`);
+  a `repoPath` outside, a `..`, a link that leaves the work folder, an unknown tool and an unknown argument are each refused
+  with the rule's name; the `tools/list` answer is filtered to the allowed tools.
 - **T-EP3** (sandbox): from inside the real agent box the pipe reaches a stub MCP server; a raw client on the socket, without
   the pipe, gets the same refusals.
+- **T-EP3b** (sandbox): an agent-written `.git/config` with a `diff.external`, a `core.pager`, a `filter.x.smudge`, a
+  `core.hooksPath` and a hook script, each pointing at a marker command, runs none of them during `git worktree add`,
+  `git diff` and a coai code round in coai's box; the marker file stays absent.
 - **T-EP4** (sandbox, real `coai-mcp`, one live round on a stub repository, subscription only): the host list is measured
   from the proxy's refusals and pinned; then `providers` and one plan round pass through the proxy; a write from the box to
-  each operator sign-in store fails; the stores' hashes are unchanged; neither box's environment holds the held-out key.
+  each operator sign-in store fails; the stores' hashes are unchanged; each operator login still works on the host after
+  the step; neither box's environment holds the held-out key. It runs only after EP-D4's refresh evidence is recorded.
 - **T-EP5** (sandbox, real `coai-mcp`): `open`, `review_plan`, `resolve`, a commit and `review_code` end to end on a stub
   repository; the `coai.db` and `usage.jsonl` it leaves become the first real fixtures of `coai-usage.mjs` and fix the real
   stage and status strings.
 
 **PR 2 — the launch seams for the process arm.** `mcpConfigFor('process', …)` = one server `coai` (node, the pipe, the
 socket); `installHarness` copies the pipe; `startServers` starts the bridge and coai's box on the disposer stack and, after
-the exit, stops coai and copies `coai.db`; `expectedInit` by arm, read by `readback.mjs`; a `hideGh` option defaulting to
+the exit (and on the wall, the stall and an interruption), stops `coai-mcp` with SIGTERM and a bounded wait before SIGKILL,
+then takes a consistent copy of `coai.db` with SQLite's backup (which includes the `-wal` content) and keeps the raw
+`-wal`/`-shm` files beside it; `expectedInit` by arm, read by `readback.mjs`; a `hideGh` option defaulting to
 `arm === 'bare'`. *Accepted when:* **T-EP6** (unit) bare `mcp.json`, settings, argv and environment byte-equal to today's;
 **T-EP7** (unit) a process init with `coai` `connected` passes, `failed`, absent or a second server stops the session;
 **T-EP8** (stub CLI, sandbox) a process stub session starts and ends, and after a kill, the wall and a start-up failure the
-bridge and coai's box are gone and no process with the cell's `BENCH_CELL` is left.
+bridge and coai's box are gone and no process with the cell's `BENCH_CELL` is left; after a wall cut, the copied `coai.db`
+holds the round written just before the cut.
 
 **PR 3 — the process workspace, the pilot prompt and the `engage` commands (`spikes/lang-explore/`).**
 `lib/engage-workspace.mjs` builds `box/work` as a git repository (one orphan commit, branch `run/<rid>/main`, no remote)
@@ -142,7 +155,8 @@ root `~/rsd/lang-v2/engage/e-<yyyymmdd>-<4 hex>/`. *Accepted when:* **T-EP9** (s
 **PR 4 — the engagement check (`lib/engage-check.mjs`, pure over a session folder).** Reads the stamped stream, `meta.json`,
 `readback.json`, the `coai.db` copy (read-only), `usage.jsonl` and the bridge log; writes `<root>/derived/engagement.json`.
 *Accepted when:* **T-EP12**, one fixture per branch with its named verdict: engaged; hook INCOMPLETE; no `rules.mjs` call;
-rules read after the first edit; no `open`; a round `not_reviewed`; no reviewer answered; a round outside the wall;
+rules read after the first edit; the gate rule selected but not read (`read --only` of other ids); no `open`; no
+`review_plan` request (`not engaged`); a requested round no reviewer answered (`instrument`); a round `not_reviewed`; no reviewer answered; a round outside the wall;
 `review_plan` only in a child; a legal call refused by the bridge; coai not connected; the db missing.
 
 **Step 5 — the run (paid), then PR 5 (docs).** (1) `engage-smoke`: one headless session whose only prompt is to call coai
