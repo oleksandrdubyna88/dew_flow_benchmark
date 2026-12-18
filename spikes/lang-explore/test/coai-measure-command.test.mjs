@@ -76,7 +76,7 @@ const scriptedPasses = () => {
 async function runCommand({ afterChecks, hostsFile, home = tmpDir('measure') }) {
   const said = [];
   const passes = scriptedPasses();
-  const seams = { prerequisites: () => ok({ pin: PIN, view: {}, facts: {} }), fingerprints: () => ok({ agy: ok('x'), codex: ok('y') }), makePass: passes.makePass, afterChecks: async () => afterChecks };
+  const seams = { prerequisites: () => ok({ pin: PIN, view: {}, facts: {} }), fingerprints: () => ok({ agy: ok('x'), codex: ok('y') }), makePass: passes.makePass, afterChecks: async ({ io }) => { io.say('end checks ran'); return afterChecks; } };
   const code = await cmdCoaiMeasure(VALUES, { home, say: line => said.push(line), nowFn: () => NOW, hostsFile, seams });
   return { code, said, asked: passes.asked, home };
 }
@@ -110,4 +110,20 @@ test('A_measurement_whose_end_checks_fail_leaves_an_existing_hosts_file_byte_for
   assert.equal(r.code, 5);
   assert.equal(readFileSync(hostsFile).equals(before), true, 'the old list is the list');
   assert.deepEqual(readdirSync(dir), ['coai-hosts.json'], 'no temporary file either');
+});
+
+test('The_command_prints_the_progress_lines_of_every_pass_through_its_say_seam_before_the_end_checks_and_the_publishing', async () => {
+  const r = await runCommand({ afterChecks: true, hostsFile: path.join(tmpDir('measure-file'), 'coai-hosts.json') });
+  const lines = r.said;
+  const at = pattern => lines.findIndex(l => pattern.test(l));
+  assert.deepEqual(lines.filter(l => /pass \d/.test(l)), [
+    'pass 1: allow []',
+    'pass 1: verdict not_reviewed, 1 refused host, added [a.googleapis.com]',
+    'pass 2: allow [a.googleapis.com]',
+    'pass 2: verdict proceed, 0 refused hosts, added []',
+    'confirming pass 3: allow [a.googleapis.com]',
+    'confirming pass 3: verdict proceed, 0 refused hosts, added []',
+  ]);
+  assert.ok(at(/^confirming pass 3: verdict/) < at(/^end checks ran/), 'progress comes before the end checks');
+  assert.ok(at(/^end checks ran/) < at(/hosts published/));
 });

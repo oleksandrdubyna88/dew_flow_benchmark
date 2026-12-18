@@ -92,3 +92,31 @@ test('A_candidate_first_seen_in_the_confirming_pass_still_stops_the_measurement'
   assert.equal(r.ok, false);
   assert.match(r.reason, /new hosts: d\.googleapis\.com/);
 });
+
+test('Each_pass_is_announced_before_it_runs_with_its_allow_list_and_reported_after_it_with_the_verdict_the_refused_count_and_the_hosts_added_and_the_confirming_pass_too', async () => {
+  const events = [];
+  const s = script([answer(['a.googleapis.com', 'play.googleapis.com'], 'not_reviewed'), answer([], 'proceed'), answer([], 'revise')]);
+  const runPass = async req => { events.push(`RUN ${req.k}`); return s.runPass(req); };
+  const r = await measureHosts({ runPass, say: line => events.push(line) });
+  assert.equal(r.ok, true, r.reason);
+  assert.deepEqual(events, [
+    'pass 1: allow []',
+    'RUN 1',
+    'pass 1: verdict not_reviewed, 2 refused hosts, added [a.googleapis.com]',
+    'pass 2: allow [a.googleapis.com]',
+    'RUN 2',
+    'pass 2: verdict proceed, 0 refused hosts, added []',
+    'confirming pass 3: allow [a.googleapis.com]',
+    'RUN 3',
+    'confirming pass 3: verdict revise, 0 refused hosts, added []',
+  ]);
+});
+
+test('A_pass_that_could_not_run_and_a_stop_say_nothing_false_and_a_measurement_without_a_say_seam_still_works', async () => {
+  const lines = [];
+  const none = await measureHosts({ runPass: script([{ ok: false, reason: 'no box' }]).runPass, say: line => lines.push(line) });
+  assert.equal(none.ok, false);
+  assert.deepEqual(lines, ['pass 1: allow []'], 'announced, and no report for a pass that did not run');
+  const quiet = await measureHosts({ runPass: script([answer(['a.googleapis.com'], 'not_reviewed'), answer([], 'proceed'), answer([], 'proceed')]).runPass });
+  assert.equal(quiet.ok, true, quiet.reason);
+});

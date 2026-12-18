@@ -86,7 +86,7 @@ async function measureRun({ io, need, before, now, steps }) {
   const runDir = path.join(io.home, 'rsd', 'lang-v2', 'engage', `measure-${stamp(new Date(now))}`);
   mkdirSync(runDir, { recursive: true, mode: 0o700 });
   const runPass = steps.makePass({ home: io.home, nodeDir: path.dirname(path.dirname(process.execPath)), pin: need.pin, view: need.view, runDir });
-  const found = await measureHosts({ runPass });
+  const found = await measureHosts({ runPass, say: io.say });
   return { found, checksOk: await steps.afterChecks({ home: io.home, before, io }) };
 }
 

@@ -7,6 +7,13 @@ export const MAX_PASSES = 6;
 /** The verdicts that mean a reviewer answered the plan round (`not_reviewed` means nobody did). */
 export const ANSWERED_VERDICTS = Object.freeze(['proceed', 'revise', 'good_enough']);
 
+const list = hosts => `[${hosts.join(', ')}]`;
+const refusedCount = step => step.add.length + step.knownRefused.length + step.outside.length;
+
+/** Progress lines (a pass is a minute of a real vendor session): said BEFORE a pass runs with what it may reach, and AFTER it with its verdict, how many hosts it saw refused and which it added. */
+const announce = (say, label, allow) => say(`${label}: allow ${list(allow)}`);
+const report = (say, label, step, result) => say(`${label}: verdict ${result.verdict ?? 'none'}, ${refusedCount(step)} refused host${refusedCount(step) === 1 ? '' : 's'}, added ${list(step.add)}`);
+
 const union = (a, b) => [...new Set([...a, ...b])].sort();
 export const passed = result => result.answered === true && ANSWERED_VERDICTS.includes(result.verdict);
 const stop = (reason, extra = {}) => ({ ok: false, exit: 2, reason, outside: [], ...extra });
@@ -27,10 +34,13 @@ function confirmProblem(step, result, knownRefused) {
 }
 
 /** The confirming pass: exactly `hosts`, must pass with nothing new. -> `ok({ hosts, knownRefused, passes, model })` or a stop. */
-async function confirm({ runPass, hosts, knownRefused, passes }) {
+async function confirm({ runPass, say, hosts, knownRefused, passes }) {
+  const label = `confirming pass ${passes + 1}`;
+  announce(say, label, hosts);
   const r = await runPass({ allow: hosts, k: passes + 1, confirming: true });
   if (!r.ok) return stop(`the confirming pass could not run: ${r.reason}`);
   const step = measureStep({ lines: r.value.lines, allow: hosts });
+  report(say, label, step, r.value);
   const problem = confirmProblem(step, r.value, knownRefused);
   if (problem !== null) return stop(`the confirming pass did not pass with exactly the found hosts (${problem})`, { outside: step.outside });
   return ok({ hosts, knownRefused: union(knownRefused, step.knownRefused), passes: passes + 1, model: r.value.model ?? 'unknown' });
@@ -39,10 +49,12 @@ async function confirm({ runPass, hosts, knownRefused, passes }) {
 const finished = (allow, known) => (allow.length > 0 ? { done: { hosts: allow, known } } : { stop: stop('a round was answered with an empty allow list: there is no host list to publish') });
 
 /** One pass of the search: -> `{ next: { allow, known } }`, `{ done: { hosts, known } }` or `{ stop }`. */
-async function search({ runPass, allow, known, k }) {
+async function search({ runPass, say, allow, known, k }) {
+  announce(say, `pass ${k}`, allow);
   const r = await runPass({ allow, k, confirming: false });
   if (!r.ok) return { stop: stop(`pass ${k} could not run: ${r.reason}`) };
   const step = measureStep({ lines: r.value.lines, allow });
+  report(say, `pass ${k}`, step, r.value);
   const knownNow = union(known, step.knownRefused);
   const why = stopAfter(step, r.value);
   if (why !== null) return { stop: why };
@@ -50,13 +62,13 @@ async function search({ runPass, allow, known, k }) {
   return passed(r.value) ? finished(allow, union(knownNow, step.add)) : { next: { allow: union(allow, step.add), known: knownNow } };
 }
 
-/** The whole measurement. -> `ok({ hosts, knownRefused, passes, model })` or `{ ok: false, exit: 2, reason, outside }`. */
-export async function measureHosts({ runPass, maxPasses = MAX_PASSES }) {
+/** The whole measurement; `say` gets the progress lines (default: none). -> `ok({ hosts, knownRefused, passes, model })` or `{ ok: false, exit: 2, reason, outside }`. */
+export async function measureHosts({ runPass, maxPasses = MAX_PASSES, say = () => {} }) {
   let state = { allow: [], known: [] };
   for (let k = 1; k <= maxPasses; k += 1) {
-    const step = await search({ runPass, ...state, k });
+    const step = await search({ runPass, say, ...state, k });
     if (step.stop) return step.stop;
-    if (step.done) return confirm({ runPass, hosts: step.done.hosts, knownRefused: step.done.known, passes: k });
+    if (step.done) return confirm({ runPass, say, hosts: step.done.hosts, knownRefused: step.done.known, passes: k });
     state = step.next;
   }
   return stop(`no round was answered in ${maxPasses} passes`);
