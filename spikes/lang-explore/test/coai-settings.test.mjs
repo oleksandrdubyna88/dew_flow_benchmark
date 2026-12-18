@@ -19,7 +19,7 @@ test('The_committed_snapshot_is_read_passes_the_policy_and_its_sha256_is_the_has
   assert.equal(r.ok, true, r.reason);
   assert.deepEqual(settingsProblems(r.value), []);
   assert.equal(r.value.sha256, sha(snapshotBytes(r.value.snapshot)));
-  assert.deepEqual(r.value.snapshot, { COAI_VENDORS: [ROW], COAI_CONS_ENABLED: '0', COAI_CONSASK_ENABLED: '0' });
+  assert.deepEqual(r.value.snapshot, { COAI_VENDORS: [{ ...ROW, model: 'gemini-4-neon-low' }], COAI_CONS_ENABLED: '0', COAI_CONSASK_ENABLED: '0' });
 });
 
 test('The_snapshot_bytes_are_two_space_indented_json_with_one_final_newline', () => {
@@ -92,4 +92,12 @@ test('An_unreadable_or_malformed_view_file_is_a_refusal_not_a_throw', () => {
   const bad = path.join(dir, 'bad.json');
   writeFileSync(bad, '{"snapshot": 3}');
   assert.equal(loadCoaiSettings(bad).ok, false);
+});
+
+test('The_committed_agy_row_names_the_model_the_operator_s_own_plan_and_code_reviewer_uses', () => {
+  // Found by the live run of 2026-12-18: coai's built-in default agy model is unknown to the pinned agy 1.6.0, which then
+  // refuses before any review. The row names the model of the operator's own agy reviewer row (plan and code stages).
+  const r = loadCoaiSettings(COAI_SETTINGS_FILE);
+  assert.equal(r.ok, true, r.reason);
+  assert.equal(r.value.snapshot.COAI_VENDORS[0].model, 'gemini-4-neon-low');
 });

@@ -279,7 +279,7 @@ client's reply still delivered.
 ## 6. The settings snapshot (EP-D11)
 
 `inputs/coai-settings.json` = `{ decidedOn, reason, sha256, snapshot: { COAI_VENDORS: [ { id: "antigravity", runtime:
-"antigravity", plan: true, code: true, document: true, feature: false } ], COAI_CONS_ENABLED: "0", COAI_CONSASK_ENABLED: "0"
+"antigravity", model: "gemini-4-neon-low", plan: true, code: true, document: true, feature: false } ], COAI_CONS_ENABLED: "0", COAI_CONSASK_ENABLED: "0"
 } }`. `snapshotBytes` = `JSON.stringify(snapshot, null, 2) + '\n'`; `writeCoaiSettings` writes `<session>/coai/settings.json`
 (`0o600`, `wx`) and checks the sha256 read back. `settingsProblems`: keys a subset of those three; exactly one vendor row,
 runtime `antigravity`, optional `model`, no `key`, `baseUrl`, `executablePath`, `remoteVendor`; no name matching
@@ -362,7 +362,7 @@ seen red first.
    with `agy --help` by the coder; else coai's own form.
 4. The pinned `coai-mcp` (installed 2026-11-23) may differ from the sources read; T-EP5 (a) decides.
 5. A read-only `settings.json` may fail if coai writes it at start; the fallback is a writable file checked by sha256 after.
-6. The agy row's model is the binary's default unless the operator's non-secret model string is given.
+6. The agy row's model is the binary's default unless the operator's non-secret model string is given. **Settled by the live run of 2026-12-18:** coai's built-in default (`gemini-3.8-flash-high`) is unknown to the pinned agy 1.6.0, which refuses before any review, so the row names `gemini-4-neon-low`, the model of the operator's own agy plan and code reviewer row.
 7. The tmpfs can be swapped to disk by the kernel, and the parsed login is a JavaScript string; "never on disk" means no file
    in any retained folder.
 8. PR 1 changes Stage 1's harness folders; Stage 1 is closed and no test may pin the identity of `HEAD`.
