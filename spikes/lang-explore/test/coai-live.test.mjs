@@ -48,6 +48,19 @@ async function liveSession({ hosts, pin }) {
   return { rig, layout, lines, box: box.value, client, stop, branch: hostGit(layout.work, 'rev-parse', '--abbrev-ref', 'HEAD').stdout.trim() };
 }
 
+/** A verdict a reviewer gave: a text that is not `not_reviewed` (coai's refusal of a call carries no verdict at all). */
+const answeredVerdict = body => typeof body?.verdict === 'string' && body.verdict !== 'not_reviewed';
+
+/**
+ * The `resolve` decisions for the round just run: every open finding of coai's `status` (`pending`, measured 2026-12-18) rejected with a reason, because the
+ * test's plan is a fixed stub that is never changed. An empty list would leave the round awaiting its decisions, and coai then refuses the next review.
+ */
+async function rejectAll(step, id, base) {
+  const pending = (await step(id, 'status', base)).body?.pending;
+  assert.ok(Array.isArray(pending), 'status answers with its open findings');
+  return JSON.stringify(pending.map((_, finding) => ({ finding, action: 'reject', reason: 'The live test sends a fixed stub plan and never changes it.' })));
+}
+
 const stepOf = s => async (id, name, args) => { s.client.send(call(id, name, args)); const r = await s.client.next(); assert.equal(r.error, undefined, JSON.stringify(r.error)); return { reply: r, body: textOf(r) }; };
 
 /** Every small text file of coai's data folder and of the work repository's `.git` (what a login could leak into). */
@@ -109,10 +122,10 @@ test('T_EP5_live_the_flow_with_real_agy_writes_the_first_real_fixtures_of_coai_u
     const step = stepOf(s);
     const base = { repoPath: s.layout.work, branch: s.branch };
     await step(2, 'open', base);
-    assert.notEqual((await step(3, 'review_plan', { ...base, planText: LONG })).body.verdict, 'not_reviewed');
-    await step(4, 'resolve', { ...base, decisions: '[]' });
-    assert.notEqual((await step(5, 'review_code', { ...base, baseRef: 'HEAD~1', planText: LONG })).body.verdict, 'not_reviewed');
-    await step(6, 'resolve', { ...base, decisions: '[]' });
+    assert.ok(answeredVerdict((await step(3, 'review_plan', { ...base, planText: LONG })).body), 'the plan round has a reviewer verdict');
+    await step(4, 'resolve', { ...base, decisions: await rejectAll(step, 40, base) });
+    assert.ok(answeredVerdict((await step(5, 'review_code', { ...base, baseRef: 'HEAD~1', planText: LONG })).body), 'the code round has a reviewer verdict (a refusal has none)');
+    await step(6, 'resolve', { ...base, decisions: await rejectAll(step, 60, base) });
     const reviews = readFileSync(s.layout.files.coaiBridgeLog, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l)).filter(l => l.kind === 'reply' && l.tool?.startsWith('review_'));
     assert.ok(reviews.every(l => l.round !== null), 'each review call is tied to one round');
     const dir = path.join(spikeDir, 'test', 'fixtures', 'real', `coai-${need.pin.coaiMcp.files[need.pin.coaiMcp.exe].slice(0, 12)}`);

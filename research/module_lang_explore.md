@@ -871,7 +871,7 @@ answers. The model it records is the one coai wrote in its `usage.jsonl` for the
 
 **Tests** (all red-green-red): `coai-box`, `coai-login`, `coai-pin`, `coai-settings`, `coai-hosts`, `coai-measure`, `coai-measure-command`, `coai-measure-pass` (a pass's session is ready, settings written inside `coai/`, without the vendor; found by the first live run), `coai-bridge` (+ `-wire`), `coai-pipe`, `coai-git`, `coai-launch` run anywhere. The sandbox tests need bwrap (they
 skip with a reason without it and fail under `BENCH_REQUIRE_SANDBOX=1`): `coai-bridge-box` (T-EP3), `coai-git-box` (T-EP3b cases 1 to 5, T-EP3c), and, with the pin in place and `COAI_FAKECLI` set to the built fake CLI of coai (`src_mcp/tests_fakecli` of
-`dew_flow_connect_other_ais`), `coai-real` (T-EP5 fake) and case 6 of `coai-git-box`. `coai-live` (T-EP4, T-EP5 live) runs only with `ENGAGE_LIVE=1`; it was not run in PR 1.
+`dew_flow_connect_other_ais`), `coai-real` (T-EP5 fake) and case 6 of `coai-git-box`. `coai-live` (T-EP4, T-EP5 live) runs only with `ENGAGE_LIVE=1`. **Run 2026-12-18, both pass:** a real plan round answered in coai's box with the operator's login files unchanged and no login shape in any retained file (T-EP4); the flow plan → resolve → code → resolve gave one round per review call (`PlanReview` 1 and `CodeReview` 1, both `proceed`), and the first real fixtures are `minigit-bench/test/fixtures/real/coai-7e65eab3997c/` (`db.json`, `usage.jsonl`) (T-EP5). A `resolve` decides every open finding of coai's `status` (`pending`): with an empty list coai keeps the round open and refuses the next review with no verdict, which the first live run showed.
 
 ## Data
 
