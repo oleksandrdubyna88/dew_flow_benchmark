@@ -1,9 +1,15 @@
 // T-EP1 (E10 PR 1, spec 2.1 and 2.2): coai's box argv and environment, pure. What the box binds is a literal list; what it never binds is named; the environment keys are a literal sorted list.
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
 import { test } from 'node:test';
+import { ownedFor } from '../../../.agents/conventions/tools/lib/owned.mjs';
+import { shellQuote } from '../../minigit-bench/capture/capture-plan.mjs';
 import { layoutPaths } from '../../minigit-bench/lib/sandbox.mjs';
 import { COAI_ENV_KEYS, COAI_EXTRA_HIDDEN, COAI_GIT_CONFIG, coaiBoxArgv, coaiEnv, coaiGitBin } from '../lib/coai-box.mjs';
 
+const owned = ownedFor({ token: 'bench' });
 const operatorHome = '/h/op';
 const layout = layoutPaths('/data/e/engage-1', 's1');
 const nodeDir = '/h/op/rsd/lang-v2/toolchains/node-v26';
@@ -118,11 +124,33 @@ test('The_git_config_has_exactly_the_core_lines_of_the_spec_and_none_that_could_
   for (const word of ['include', 'extensions', 'filter', 'diff', 'merge', 'alias', 'url', 'credential', 'pager', 'sshCommand', 'attributesFile']) assert.equal(COAI_GIT_CONFIG.includes(word), false, word);
 });
 
-test('The_git_wrapper_script_runs_the_guard_with_the_real_git_the_session_repository_and_coais_folder_and_quotes_what_needs_it', () => {
-  const text = coaiGitBin({ layout, nodeDir, realGit: '/usr/bin/git' });
-  assert.equal(text, `#!/bin/sh\nexec ${nodeDir}/bin/node ${layout.cbox}/coai-git.mjs /usr/bin/git ${layout.work}/.git ${layout.coai} -- "$@"\n`);
-  const odd = coaiGitBin({ layout, nodeDir: "/o'dd dir/node", realGit: '/usr/bin/git' });
-  assert.match(odd, /exec '\/o'\\''dd dir\/node\/bin\/node' /);
+/** The wrapper of `coaiGitBin`, WRITTEN to an owned folder and RUN (the text is generated code: never matched as a string). The "node" it names is a tiny script that records its arguments, one per NUL, in a folder whose name holds a quote and a space. */
+function runWrapper(t, { realGit = '/usr/bin/git', callArgs = [] } = {}) {
+  const dir = owned.ownedDir(t, 'coai-gitbin');
+  const nodeHome = path.join(dir, "no'de dir");
+  mkdirSync(path.join(nodeHome, 'bin'), { recursive: true });
+  const record = path.join(dir, 'argv.bin');
+  writeFileSync(path.join(nodeHome, 'bin', 'node'), `#!/bin/sh\nprintf '%s\\0' "$@" > ${shellQuote(record)}\n`, { mode: 0o755 });
+  const oddLayout = layoutPaths(path.join(dir, "ro'ot dir"), "r'1");
+  const wrapper = path.join(dir, 'git');
+  writeFileSync(wrapper, coaiGitBin({ layout: oddLayout, nodeDir: nodeHome, realGit }), { mode: 0o755 });
+  const r = spawnSync(wrapper, callArgs, { env: {}, encoding: 'utf8', timeout: 10_000, killSignal: 'SIGKILL' });
+  return { r, oddLayout, nodeHome, received: existsSync(record) ? readFileSync(record, 'utf8').split('\0').slice(0, -1) : null };
+}
+
+test('The_git_wrapper_script_when_run_hands_the_guard_the_real_git_the_session_repository_coais_folder_and_every_call_argument_whole_even_when_the_paths_hold_a_quote_and_a_space', t => {
+  const realGit = "/o'dd git dir/git";
+  const callArgs = ['status', '--porcelain', 'a b', "it's", '$HOME', '*', ''];
+  const { r, oddLayout, received } = runWrapper(t, { realGit, callArgs });
+  assert.equal(r.status, 0, `the wrapper did not run the fake node: ${r.stderr}`);
+  assert.deepEqual(received, [oddLayout.files.coaiGitGuard, realGit, `${oddLayout.work}/.git`, oddLayout.coai, '--', ...callArgs]);
+  for (const odd of [oddLayout.files.coaiGitGuard, oddLayout.coai]) assert.match(odd, /['\s]/, 'the fixture paths do hold a quote or a space');
+});
+
+test('The_git_wrapper_script_with_no_call_arguments_passes_only_the_guard_words_and_the_separator', t => {
+  const { r, oddLayout, received } = runWrapper(t);
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(received, [oddLayout.files.coaiGitGuard, '/usr/bin/git', `${oddLayout.work}/.git`, oddLayout.coai, '--']);
 });
 
 test('Coai_s_environment_turns_off_Go_s_GREASE_ECH_so_the_strict_proxy_can_pass_agy', () => {
