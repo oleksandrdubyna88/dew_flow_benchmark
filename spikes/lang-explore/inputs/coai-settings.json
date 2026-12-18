@@ -1,0 +1,19 @@
+{
+  "decidedOn": "2026-12-18",
+  "reason": "Owner decision 2026-12-18 (ledger 14.1): the reviewer is Antigravity (agy) alone, accepted after a check that its login is the standard Google consumer sign-in; Codex is left out because its CLI rotates the refresh login (step 0b). Consultations are off: they read the disk and the internet.",
+  "sha256": "f5c3a15ad9a60f1fd69bc89c6d76c3016cda2ab89ca1e27315d36b41976ff44b",
+  "snapshot": {
+    "COAI_VENDORS": [
+      {
+        "id": "antigravity",
+        "runtime": "antigravity",
+        "plan": true,
+        "code": true,
+        "document": true,
+        "feature": false
+      }
+    ],
+    "COAI_CONS_ENABLED": "0",
+    "COAI_CONSASK_ENABLED": "0"
+  }
+}
