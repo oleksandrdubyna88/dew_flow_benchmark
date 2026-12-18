@@ -54,12 +54,18 @@ export function layoutPaths(root, rid) {
     rid, root, dir,
     harness: at('harness'), net: at('net'), otel: at('otel'), transcripts: at('transcripts'),
     work: at('box', 'work'), home: at('box', 'home'), config: at('box', 'config'), tmp: at('box', 'tmp'), nuget: at('box', 'nuget'), npm: at('box', 'npm'), out: at('box', 'out'),
-    sockets: Object.freeze({ proxy: at('net', 'proxy.sock'), api: at('net', 'api.sock'), otel: at('net', 'otel.sock') }),
+    // E10 PR 1 (W1): `wt` = the agent's worktrees, `coai` = coai's data folder (read-write only in coai's box), `cbox` = what only coai's box binds. coai's proxy socket is in `cbox`, NOT in `net`: the agent box binds `net`
+    // read-only, and a unix socket in a read-only bind still accepts a connection (v1 N-2), so a socket there would give the agent the vendor hosts.
+    wt: at('box', 'wt'), coai: at('coai'), cbox: at('cbox'),
+    sockets: Object.freeze({ proxy: at('net', 'proxy.sock'), api: at('net', 'api.sock'), otel: at('net', 'otel.sock'), coai: at('net', 'coai.sock'), coaiProxy: at('cbox', 'px.sock') }),
     files: Object.freeze({
       settings: at('harness', 'settings.json'), mcp: at('harness', 'mcp.json'), audit: at('harness', 'audit.mjs'), boxInit: at('harness', 'box-init.mjs'), gitconfig: at('harness', 'gitconfig'),
       auditLog: at('box', 'out', 'audit.ndjson'), state: at('state.json'), stream: at('stream.ndjson'), streamStamped: at('stream.stamped.ndjson'), stderr: at('stderr.txt'),
       egressLog: at('egress.ndjson'), egress: at('egress.json'), brokerLog: at('broker.ndjson'), broker: at('broker.json'),
       argv: at('argv.json'), meta: at('meta.json'), readback: at('readback.json'), watchdog: at('watchdog.ndjson'),
+      coaiPipe: at('harness', 'coai-pipe.mjs'), cboxInit: at('cbox', 'box-init.mjs'), coaiGitGuard: at('cbox', 'coai-git.mjs'), coaiGitBin: at('cbox', 'bin', 'git'), coaiGitConfig: at('cbox', 'gitconfig'),
+      coaiSettings: at('coai', 'settings.json'), coaiBridgeLog: at('coai-bridge.ndjson'), coaiEgressLog: at('coai-egress.ndjson'), coaiArgv: at('coai-argv.json'), coaiLogin: at('coai-login.json'),
+      coaiStderr: at('coai-stderr.txt'), coaiProviders: at('coai-providers.json'),
     }),
   });
 }

@@ -50,6 +50,7 @@ or unknown task is exit 4, naming the legal ids. `prepare` and `quiet` do not wo
 | `workspaces-copy --from <dir> --into <worktree>` | free | the separate, reviewed, resumable copy of those folders into a clean worktree at the commit they were made from; an equal folder is skipped and named, a different one refuses the copy |
 | `workspaces --check --root <checkout>` | free, read only | the twelve built again from the checkout's HEAD and compared with the committed folders READ FROM HEAD'S TREE (`git ls-tree -r -z` and `cat-file --batch`, the mode from the tree; never the disk, so an ignored or assume-unchanged file is not what the commit holds), per workspace by tree hash and then byte for byte; a checkout with an ignored path (`git status --ignored=matching`) under one of the twelve folders is refused (exit 4); the last line of a pass is `workspaces-check ok commit <HEAD> tasks 04,05,06,07,08,10 stacks csharp,node`; exit 0, 1 on a finding, 4 when it could not be made |
 | `register-memory` | free | writes the memory value's `registration` field once all six packages have both references accepted at it (the one writer of the field) |
+| `coai-measure --live --quiet-confirmed` | **calls the vendor** (subscription, no money) | measures the hosts agy needs in coai's box and writes `inputs/coai-hosts.json` ("coai's box and the bridge", below); refused (exit 4) without both flags, without the pin in place, or without a standard agy login younger than 10 minutes; exit 2 on a stop |
 | `prune --task NN` | free | removes the seeded cache copies and scoring copies after the analysis; keeps the records, the ledger, the calibration and the held-out folder |
 | `repartition --series DIR` | free | the time partition of every kept session of a quick-run series, recomputed from its retained `stream.stamped.ndjson`, `otel/`, `meta.json` and audit log with v1's classifier as it is now (`lib/repartition.mjs`; v1's `loadSessionDir`, `smokeViews` and `partition`, never a second partition). One new immutable file per run whose inputs changed, `<series>/partition-recomputed/<yyyymmddTHHMMSSZ>-<gen>.json`, holding per session the stack, the old categories (read from `record.json`, which is never changed), the new ones and whether they sum to the wall, with a fingerprint of the classifier's and the evidence's bytes; a run over unchanged inputs reports the existing result and writes nothing; a session without its evidence is listed with the reason, never as a zero. A temporary file of a killed run is never read as a result and is removed once its owner is gone |
 | `seed-commit` | free | Stage 1's seed, last step before the tag: draws `lv2-` and 16 hex, asks the schedule's `seedProblem` (are the 120 possible rids distinct?) and draws another while it refuses, then writes the seed to `~/rsd/lang-v2/seeds/stage1.seed` (mode 600, outside git) and its sha256 to `inputs/prereg/seed.sha256`; refused while any other registered file is missing; never prints the seed (PR 5, "The pre-registration") |
@@ -793,6 +794,86 @@ The canonical files hold no wall-clock time, so a retry of a `revised` run that 
 
 Choices the registered rules do not settle, made by the code and recorded here: step 1 may be given again until the reveal; the reveal shows no code path; a memory-limit case with neither an abort nor a kernel kill is a refusal (the rule has no word for it); `harnessPivotal` is read literally (one packet in the primary reading, before any drop, classed `harness`); the blind ids are random (a seam makes them in a test); the tool refuses a series inside a git worktree (the packets hold case text).
 
+## coai's box and the bridge (E10 PR 1)
+
+The engagement pilot (plan `todo/PLAN_lang_comparison_v2_E10_engage.md`) runs ONE process session whose agent calls coai, the review gate of other vendors' models. coai is a program that runs a vendor CLI (here Antigravity, `agy`) with
+the operator's login, so it runs in a box of its own. This section is what PR 1 built; PR 2 to PR 5 (the launch seams, the process workspace, the check, the run) are not built.
+
+```mermaid
+flowchart LR
+  subgraph AB["agent box (no network)"]
+    CC["Claude Code"] -->|stdio MCP| PIPE["harness/coai-pipe.mjs<br/>stdin <-> socket, no check"]
+  end
+  PIPE -->|"net/coai.sock"| BR["lib/coai-bridge.mjs (host)<br/>every tools/call checked,<br/>log coai-bridge.ndjson"]
+  BR -->|stdio| CB
+  subgraph CB["coai's box (own network namespace)"]
+    COAI["pinned coai-mcp"] --> AGY["agy + login copy on a tmpfs"]
+    COAI --> GIT["cbox/bin/git -> harness/coai-git.mjs"]
+  end
+  AGY -->|"cbox/px.sock, forwarder 3128"| PX["egress proxy (host)<br/>allow = inputs/coai-hosts.json"]
+  PX --> V["vendor hosts only"]
+```
+
+**Files** (`lib/` is pure unless marked I/O; every function is under 50 lines and complexity 4, and `test/code-shape.test.mjs` now measures `harness/` too).
+
+| File | What it is |
+|---|---|
+| `lib/coai-box.mjs` | `coaiBoxArgv` (the bwrap argv, in the literal order of the plan), `coaiEnv` (a fixed list of 20 keys, never the parent's environment; `extra` may only add; `GODEBUG=tlsechgrease=0` stops agy's Go TLS from sending a GREASE ECH extension, which the egress proxy refuses), `COAI_GIT_CONFIG` (the host-owned `.git/config`), `coaiGitBin` (the text of `cbox/bin/git`) |
+| `lib/coai-launch.mjs` (I/O) | `prepareCoaiDirs` (folders, modes, the host-owned config, the wrapper), `startCoaiBox` (pin check, login on descriptor 3, the argv written to `coai-argv.json`, `stop()`: end stdin, wait 10 s, SIGKILL), `hostAgyCheck` (agy on the host: exit 0, an answer on stdout and no sign-in error on stderr; the answer's words do not count, because plan mode answers with a plan) |
+| `lib/coai-login.mjs` (I/O) | `stageAgyLogin`: the ONLY code that opens an agy login file (see "The agy login copy"); `loginFingerprint`, `storeUnchanged` |
+| `lib/coai-bridge-policy.mjs` | `GATE_TOOLS`, the rules, `checkMessage`, `filterToolsList`, `roundKeyOf`, `statusArgsOf`; also `BRIDGE_ID_PREFIX`, `isReservedId` and `NAME_SHAPE`, which the bridge imports (one copy of the reserved status-id and of the safe-name shape) |
+| `lib/coai-bridge.mjs` (I/O), `lib/coai-bridge-wire.mjs` | the host half of the bridge; the 8 MiB line reader, the canonical argument hash, the reading of coai's session answers |
+| `lib/coai-settings.mjs`, `inputs/coai-settings.json` | the settings snapshot of coai (below) |
+| `lib/coai-pin.mjs`, `inputs/coai-pin.json` | the pinned programs (below) |
+| `lib/coai-hosts.mjs`, `lib/coai-measure*.mjs` | the vendor host list and its measurement (below) |
+| `harness/coai-pipe.mjs` | the half in the agent box: `node coai-pipe.mjs <socket>`; node builtins only; exit 0 when stdin ends; when the bridge ends the connection it drains stdout, writes `bench bridge closed` and exits 1 |
+| `harness/coai-git.mjs` | the git guard (below); node builtins only |
+
+**coai's box.** The root is read-only; the operator's home, `/mnt`, `/run`, `/tmp`, `/var/tmp` and the other host data folders (`/home`, `/root`, `/srv`, `/media`, `/opt`, `/var`, `/boot`, `/snap`) are empty tmpfs; only these come back: node, the pinned
+`coai-mcp` folder, `cbox/`, the agy binary at `$HOME/.local/bin/agy`, the session's work folder and `box/wt` (read-only), the work folder's `.git` (read-write, with the host-owned config bound read-only over `.git/config`), coai's data folder `<session>/coai`
+(read-write) and its settings file (read-only). `--unshare-net --unshare-pid --unshare-ipc --die-with-parent`; there is no `--setenv`: the environment is the spawn's `env`. The only way out is the forwarder of `cbox/box-init.mjs` (port 3128) to the
+proxy socket `cbox/px.sock`. That socket is NOT in `net/`: the agent box binds `net/` read-only and a unix socket in a read-only bind still accepts connections, so a socket there would give the agent the vendor hosts. `cbox/` and `coai/` are
+never bound in the agent box (test T-EP3).
+
+**The pins.** `inputs/coai-pin.json` holds the sha256 of every file of the installed `coai-mcp` folder (a native binary and 9 `.so` files, copied once to `~/rsd/lang-v2/toolchains/coai-mcp-<12 hex of the binary's sha256>/`, `--version` reads
+`coai-mcp 2.0.0-rc.1`) and of the `agy` binary (`~/rsd/lang-v2/toolchains/agy-1.6.0/agy`). `coaiPinProblems` names every missing, different or extra file; `startCoaiBox` refuses while it is not empty. Neither program holds a login.
+
+**The agy login copy.** `stageAgyLogin({ operatorHome })` checks the file (a regular file, owner only, at most 16 KiB, not a link), opens it with `O_NOFOLLOW`, reads it once at offset 0, takes the key NAMES and the sign-in method out of it, and zeroes the buffer; it
+returns `{ fd, facts }`. Bubblewrap copies the descriptor to `$HOME/.gemini/antigravity-cli/antigravity-oauth-token` on a tmpfs (`--file 3 <path>`), so the copy is on no disk. It refuses a sign-in method other than `consumer`. No function logs, returns or
+throws a value of the file: the parser's own message is never used. `coai-login.json` in the session folder holds the facts (key names, method, size, mtime) and nothing else. The operator's login files are fingerprinted in memory before and after a live step
+(`loginFingerprint`, `storeUnchanged`) and never written.
+
+**The bridge (host half).** One client at a time on `net/coai.sock` (a second one gets `-32001 second-client` and is closed; a second client that drops the connection before it reads this answer does not stop the bridge or the first client). One JSON object per line, at most 8 MiB (`-32700` for a line that is not JSON, `-32600 oversized`). The methods that pass:
+`initialize`, `notifications/*`, `ping`, `tools/list` (the answer is filtered to the ten gate tools), `prompts/list`; any other method is refused. `tools/call` passes only for the ten tools of `GATE_TOOLS` (`providers`, `open`, `review_plan`, `review_code`,
+`review_document`, `resolve`, `status`, `cons`, `cons_close`, `consask`) and only when every argument holds: a known name (an own name of the tool's row: `constructor`, `toString` or `__proto__` is unknown, whatever its value), the right type, a ref in a safe shape (`ref-shape`), a `repoPath` that is the session's work folder or a worktree under `box/wt`
+(`repo-outside`, `repo-not-session`), every path argument inside it with no `..` and no link that leaves it (`path-dotdot`, `path-link-outside`). A refusal is a JSON-RPC error `-32001` naming the rule and the argument NAME, never a value, and nothing
+reaches coai. The hidden aliases (`consult`, `close_consult`, `ask_consultants`), `review_feature`, `ask_human`, `roles` and every other tool are `unknown-tool`. The table is from the pinned coai's real `tools/list`
+(`spikes/minigit-bench/test/fixtures/real/coai-mcp-<12 hex>-tools-list.json`; the fixture wins: `review_plan` has no `featureFolder`).
+
+coai's review answers carry no session or round id. So around each `review_plan`, `review_code` and `review_document` the bridge calls `status` itself (ids `bench-bridge/<n>`, 30 s limit) and logs the ONE new round with the session id; with no new round or more
+than one it logs `round: null` and never guesses. The round is named only when the `status` BEFORE the review was trustworthy: a session, or a clean answer that says there is no session yet (no error, a JSON object, no session id). When that answer was
+an error, text that is no object, or timed out, the line has `round: null`, no list of new rounds and the rule `status-untrusted` (`status-timeout` for a time-out); when the session id differs between the two answers, `status-session-changed`. Without this, an old round could be logged as the review's own. Two reviews for one key (repository, branch, document) go to coai one at a time. The log `coai-bridge.ndjson` holds names, hashes (sha256 of the canonical arguments), ids, verdicts and times: never an argument value
+or a reply text. The real strings of a round (`stage` `PlanReview`, `CodeReview`, `DocumentReview`; `status` `done`; `verdict` `proceed`) were read from the pinned coai-mcp running against coai's fake CLI (test T-EP5 fake).
+
+**The git guard.** `cbox/bin/git` is first on coai's `PATH`, so every `git` that coai and agy start runs `harness/coai-git.mjs <realGit> <session .git> <coai dir> -- <args>`. The guard refuses (exit 128, `bench git guard: ...`) `GIT_DIR`, `GIT_COMMON_DIR`,
+`GIT_WORK_TREE` and `--git-dir`/`--work-tree`, a repository whose common dir is not the session's `.git` (outside coai's own folders and `/tmp`), and a session `.git/config` that is not a regular file (a link or a FIFO), or whose size or bytes differ from `cbox/gitconfig`. The config is looked at first, before the real git is asked anything, through a descriptor opened with `O_NOFOLLOW` and `O_NONBLOCK`: the repository probe reads that file too, so a FIFO there would hang the probe. The probe ends after 30 s and the forwarded git after 20 minutes; each ends with exit 128 and a sentence on stderr. A probe that timed out is a refusal, never "no repository". The forwarded git leads its own process group; on the time-out or a signal its whole tree is killed through the one shared `killTree` (`policy-ab-quick/lib/proc.mjs`, the only module that may send a group signal), whose byte copy `prepareCoaiDirs` writes as `cbox/proc.mjs` beside the guard; without that copy the guard refuses with exit 128. Why: the read-only bind over `.git/config`
+sits on a directory entry that the agent can change from its own box. Measured on this host (test T-EP3b case 3): a host `git config` write while a coai box waits makes the bind go (`overlay-survives-rewrite: false`), and the guard then refuses with exit 128 and
+no marker. A second layer, not a proof: there is a window of microseconds between the check and git's own read. `git worktree add` in coai's box goes to coai's data folder, because `box/wt` is read-only there.
+
+**The settings snapshot.** `inputs/coai-settings.json` = `{ decidedOn, reason, sha256, snapshot }`; the snapshot has the one vendor row `antigravity` (plan, code and document on, feature off), `COAI_CONS_ENABLED` `0` and `COAI_CONSASK_ENABLED` `0`.
+`writeCoaiSettings` writes `<session>/coai/settings.json` (mode 0600, exclusive) from the snapshot's bytes and reads the hash back. `settingsProblems` refuses a key, a `baseUrl`, an `executablePath` or a name that looks like a secret, and a question switch that is not `'0'`. `loadCoaiSettings` applies it to the file it reads and returns `fail` with every problem, so a hand-edited committed view (consultations on, a second vendor, a forbidden row key, a wrong hash) is refused at load; the tests that point the
+agy row at coai's fake CLI write their own settings through the same writer, and never load them.
+
+**The vendor host list.** `lib/coai-hosts.mjs`: a host is a candidate when it ends `.googleapis.com` or `.google.com`, or is `antigravity.google`; `DENY_PATTERNS` hold back updates, telemetry, analytics, crash and log intake, downloads, storage and Google's user-content hosts (`googleusercontent.com`: agy fetches the account picture there, and the host serves anyone's content) (they are
+reported as `knownRefused`, a candidate or not: agy's auto-updater lives on a `run.app` host, found by the live run of 2026-12-18, and it stays refused, so it is no owner question). `hostsFileProblems` checks a file: sorted, every host a candidate, none in an arm's list, none under a deny pattern. `explore.mjs coai-measure --live --quiet-confirmed` runs passes from an empty allow list (a session folder
+`~/rsd/lang-v2/engage/measure-<stamp>/p<k>`, a stub repository, the proxy, coai's box with the agy login copy, the bridge, one plan round), adds the refused hosts, stops (exit 2) on a refused host that is not a candidate or on a pass that adds nothing, and
+after the first answered round runs ONE confirming pass with exactly the found hosts (a candidate refused in the pass that answered was not needed: it stays refused and is kept in `knownRefused`, so the list is the smallest one that answered; only a host the confirming pass sees for the first time stops it); only then it writes `inputs/coai-hosts.json` by a rename. Each pass is announced before it runs (`pass k: allow [...]`) and reported after it (`pass k: verdict v, n refused hosts, added [...]`); the confirming pass has the same two lines. Afterwards it checks that the operator's agy and Codex login files are unchanged and that the host's own agy still
+answers; the file is written only when both checks pass (a failed check publishes nothing, leaves an existing file as it was, and exits 5). The command takes its steps and the hosts file as seams (`io.seams`, `io.hostsFile`), so a test runs it with scripted passes. The model it records is the one coai wrote in its `usage.jsonl` for the answered agy review (`answeredModel`; the `providers` answer has no model). **Measured 2026-12-18** (agy 1.6.0, coai-mcp `7e65eab3997c`, model `gemini-4-neon-low`, 3 passes): hosts `daily-cloudcode-pa.googleapis.com` and `www.googleapis.com`; known refused `aicode.googleapis.com` (not needed: the review answered without it), the auto-updater, `lh3.googleusercontent.com` and `play.googleapis.com`. Six live runs that day found and fixed: the settings written before coai's folder, the updater and user-content hosts, the host check, Go's GREASE ECH (`GODEBUG=tlsechgrease=0`), coai's default agy model, and the not-needed host. The model of the first published file was set from the confirming pass's `usage.jsonl` with `answeredModel` after that function was added.
+
+**Tests** (all red-green-red): `coai-box`, `coai-login`, `coai-pin`, `coai-settings`, `coai-hosts`, `coai-measure`, `coai-measure-command`, `coai-measure-pass` (a pass's session is ready, settings written inside `coai/`, without the vendor; found by the first live run), `coai-bridge` (+ `-wire`), `coai-pipe`, `coai-git`, `coai-launch` run anywhere. The sandbox tests need bwrap (they
+skip with a reason without it and fail under `BENCH_REQUIRE_SANDBOX=1`): `coai-bridge-box` (T-EP3), `coai-git-box` (T-EP3b cases 1 to 5, T-EP3c), and, with the pin in place and `COAI_FAKECLI` set to the built fake CLI of coai (`src_mcp/tests_fakecli` of
+`dew_flow_connect_other_ais`), `coai-real` (T-EP5 fake) and case 6 of `coai-git-box`. `coai-live` (T-EP4, T-EP5 live) runs only with `ENGAGE_LIVE=1`. **Run 2026-12-18, both pass:** a real plan round answered in coai's box with the operator's login files unchanged and no login shape in any retained file (T-EP4); the flow plan → resolve → code → resolve gave one round per review call (`PlanReview` 1 and `CodeReview` 1, both `proceed`), and the first real fixtures are `minigit-bench/test/fixtures/real/coai-7e65eab3997c/` (`db.json`, `usage.jsonl`) (T-EP5). A `resolve` decides every open finding of coai's `status` (`pending`): with an empty list coai keeps the round open and refuses the next review with no verdict, which the first live run showed.
+
 ## Data
 
 - Private, outside every git tree (mode 0700): `~/rsd/lang-v2/explore/` — `package-NN/<run>/` (a package's records, `s.json`), `refs-NN/<stack>/` (the two references), `heldout/` and `heldout-NN/` (generator, cases,
@@ -801,6 +882,7 @@ Choices the registered rules do not settle, made by the code and recorded here: 
   `pairs/`, `s/<rid>/` per session (records, stream, transcripts, egress and broker logs), `private/` (the hand check and
   any trap detail, D41).
 - Public: the notes and the analyses under `research/lang-v2/`, counts and rates only.
+- The engagement pilot's coai box (E10): `~/rsd/lang-v2/toolchains/coai-mcp-<12 hex>/` and `agy-<version>/` (the pinned programs, no login in them), `~/rsd/lang-v2/engage/measure-<stamp>/p<k>/` (one session folder per measuring pass: `coai/` with coai's data, `coai-bridge.ndjson`, `coai-egress.ndjson`, `coai-argv.json`, `coai-login.json` (facts, no value), `coai-stderr.txt`). Committed inputs: `inputs/coai-pin.json`, `inputs/coai-settings.json` and `inputs/coai-hosts.json` (written by `coai-measure`, measured 2026-12-18). The real tools list of the pinned coai-mcp is the fixture `spikes/minigit-bench/test/fixtures/real/coai-mcp-<12 hex>-tools-list.json`.
 
 ## Tests
 
@@ -809,7 +891,7 @@ sees the live scope of another file's test when files run side by side). The oly
 `olympiad-tasks.test.mjs`, T-O3 `olympiad-samples`, T-O4 and T-O8 `olympiad-calibrate`, T-O5 `olympiad-leak` and `olympiad-leak-scan` (the tiers, the baseline), `olympiad-leak-perf` (5 million lines in under 60 s; skipped unless `LEAK_PERF=1`), T-O6
 `olympiad-rehearse` (a toy task, so no real `heldout-NN/` is read), T-O7 `olympiad-pause`; `olympiad-note` pins the per-task
 note. T-O2 copies the real series `x-20261101-13cc` into a temp home at run time (`hostLacks` without it) and compares
-status, readback and note with hashes taken before the change; the real series is never written.
+status, readback and note with hashes taken before the change; the real series is never written. The coai box and bridge tests are listed in "coai's box and the bridge"; `coai-live` skips unless `ENGAGE_LIVE=1`.
 
 ## Known limits (from the run; carried to v2 E1)
 
@@ -817,3 +899,5 @@ The per-case wall has about 50 ms resolution and includes the scope and box star
 category does not know this task's scripts (the explore section's own field does); the package list is the shared box
 cache; the leak check's default history range starts before main's merges (use `--range origin/main..HEAD`). Details:
 the analysis, §4.
+
+The coai box (E10 PR 1): the overlay of `.git/config` does not survive a host rewrite of the file, so the git guard is what keeps an agent-written config out (a window remains: the agent can replace `.git/config` between the guard's check and git's own read, and a hostile config could then run a program in coai's box; PR 1 starts no agent session, and closing this window is a condition before any agent session runs, see the spec's stop list); a link in the work folder to a system path under the read-only root still reads in coai's box, so the hide list is the boundary there; `box-init.mjs` ignores SIGTERM, so `stop()` ends stdin, waits 10 s and then kills bubblewrap. Settled by the live runs of 2026-12-18: the agy login's sign-in method is `consumer`; the real coai runs with its `settings.json` bound read-only (it did not need to write it); the hosts are in `inputs/coai-hosts.json`.
