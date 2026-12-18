@@ -8,12 +8,17 @@
 //   5. the common dir is not the session's `.git` -> exit 128.     6. the session's `.git/config` differs from `gitconfig` beside this script -> exit 128.     7. else the real git, same arguments and stdio.
 //
 // Time bounds (this file runs inside coai's box and cannot import the lib launcher): the repository probe ends after 30 s and the forwarded git after 20 minutes; either ends with exit 128 and a sentence on stderr. A probe that timed out is a refusal, never "no repository".
-// The forwarded git runs in a process group of its own, and the whole group gets SIGKILL on the timeout. `BENCH_GIT_GUARD_PROBE_TIMEOUT_MS` and `BENCH_GIT_GUARD_FORWARD_TIMEOUT_MS` can only make a bound SHORTER (tests).
+// The forwarded git runs in a process group of its own, and on the timeout or a signal the whole tree is killed through the shared `killTree`. `BENCH_GIT_GUARD_PROBE_TIMEOUT_MS` and `BENCH_GIT_GUARD_FORWARD_TIMEOUT_MS` can only make a bound SHORTER (tests).
 import { spawn, spawnSync } from 'node:child_process';
 import { closeSync, constants as fsConstants, fstatSync, openSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { constants } from 'node:os';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+// The one shared kill of the three spikes (policy-ab-quick/lib/proc.mjs, node built-ins only) is a byte copy beside this script: `prepareCoaiDirs` writes
+// `cbox/proc.mjs` next to `cbox/coai-git.mjs`. Without it the guard refuses (exit 128): it never forwards a git it could not kill.
+const killTree = await import(pathToFileURL(path.join(path.dirname(fileURLToPath(import.meta.url)), 'proc.mjs')).href)
+  .then(m => m.killTree, () => { process.stderr.write('coai-git: the shared kill module proc.mjs is not beside the guard\n'); process.exit(128); });
 
 const sep = process.argv.indexOf('--');
 const [realGit, sessionGitDir, coaiDir] = process.argv.slice(2, sep);
@@ -43,9 +48,9 @@ process.on('uncaughtException', e => die(`a check could not be made (${e.code ??
 function runGit() {
   const limit = boundOf('BENCH_GIT_GUARD_FORWARD_TIMEOUT_MS', FORWARD_TIMEOUT_MS);
   const child = spawn(realGit, args, { stdio: 'inherit', detached: true });
-  const killGroup = signal => { try { process.kill(-child.pid, signal); } catch { /* the group is already gone */ } };
-  const timer = setTimeout(() => { killGroup('SIGKILL'); die(`git ran longer than ${seconds(limit)} and was killed`); }, limit);
-  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.once(signal, () => { killGroup(signal); });
+  const killGroup = () => killTree(child.pid);
+  const timer = setTimeout(() => { killGroup(); die(`git ran longer than ${seconds(limit)} and was killed`); }, limit);
+  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.once(signal, () => { killGroup(); });
   child.on('error', e => die(`could not run ${realGit} (${e.code ?? 'error'})`));
   child.on('exit', (code, signal) => { clearTimeout(timer); process.exit(code ?? 128 + (constants.signals[signal] ?? 1)); });
 }

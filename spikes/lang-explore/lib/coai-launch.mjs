@@ -4,6 +4,7 @@ import { spawn } from 'node:child_process';
 import { chmodSync, closeSync, copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, openSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { runBounded } from '../../minigit-bench/lib/run.mjs';
 import { fail, ok } from '../../minigit-bench/lib/result.mjs';
 import { upstreamOfChild } from './coai-bridge.mjs';
@@ -44,10 +45,14 @@ function dirsRefusal(layout) {
   return existsSync(layout.files.coaiGitConfig) ? `${layout.cbox} was prepared before: a session's coai folders are made once` : null;
 }
 
+/** The shared kill module the git guard imports (`killTree`); a byte copy goes beside the guard in `cbox/`. */
+export const PROC_SOURCE = fileURLToPath(new URL('../../policy-ab-quick/lib/proc.mjs', import.meta.url));
+
 function writeCoaiFiles({ layout, nodeDir, harnessSources, realGit }) {
   writeOnce(layout.files.coaiGitConfig, COAI_GIT_CONFIG, 0o444);
   copyOnce(harnessSources.boxInit, layout.files.cboxInit, 0o444);
   copyOnce(harnessSources.coaiGit, layout.files.coaiGitGuard, 0o444);
+  copyOnce(PROC_SOURCE, path.join(layout.cbox, 'proc.mjs'), 0o444);
   writeOnce(layout.files.coaiGitBin, coaiGitBin({ layout, nodeDir, realGit }), 0o555);
 }
 

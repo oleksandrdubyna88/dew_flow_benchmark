@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { COAI_GIT_CONFIG } from '../lib/coai-box.mjs';
 import { loadCoaiPin } from '../lib/coai-pin.mjs';
-import { hostAgyCheck, prepareCoaiDirs, startCoaiBox } from '../lib/coai-launch.mjs';
+import { PROC_SOURCE, hostAgyCheck, prepareCoaiDirs, startCoaiBox } from '../lib/coai-launch.mjs';
 import { layoutPaths } from '../../minigit-bench/lib/sandbox.mjs';
 import { tmpDir } from '../../minigit-bench/test/helpers.mjs';
 
@@ -98,4 +98,13 @@ test('The_host_agy_check_passes_on_exit_0_with_any_answer_and_fails_on_a_sign_in
   assert.equal(silent.ok && silent.value.passed, false);
   const authZero = await hostAgyCheck({ operatorHome: dir, agyBinary: fake('auth0', 'echo "x"; echo "Please sign in: authentication required" >&2; exit 0') });
   assert.equal(authZero.ok && authZero.value.passed, false);
+});
+
+test('The_box_gets_a_byte_copy_of_the_shared_kill_module_beside_the_git_guard', () => {
+  // The guard kills the forwarded git's tree through the one shared killTree (no-shell test of minigit-bench): in coai's box it imports the copy beside it.
+  const layout = bare();
+  assert.equal(prepareCoaiDirs({ layout, nodeDir: '/opt/node', harnessSources: SOURCES }).ok, true);
+  const copy = path.join(layout.cbox, 'proc.mjs');
+  assert.equal(readFileSync(copy, 'utf8'), readFileSync(PROC_SOURCE, 'utf8'));
+  assert.equal(mode(copy), 0o444);
 });

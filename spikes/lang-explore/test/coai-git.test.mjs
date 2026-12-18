@@ -10,6 +10,7 @@ import { COAI_GIT_CONFIG } from '../lib/coai-box.mjs';
 import { homeDir } from '../../minigit-bench/test/helpers.mjs';
 
 const GUARD = fileURLToPath(new URL('../harness/coai-git.mjs', import.meta.url));
+const PROC_SOURCE = fileURLToPath(new URL('../../policy-ab-quick/lib/proc.mjs', import.meta.url));
 const REAL_GIT = '/usr/bin/git';
 const GIT_ENV = { PATH: '/usr/bin:/bin', HOME: '/nonexistent', GIT_AUTHOR_NAME: 'a', GIT_AUTHOR_EMAIL: 'a@x', GIT_COMMITTER_NAME: 'a', GIT_COMMITTER_EMAIL: 'a@x', GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' };
 
@@ -30,6 +31,7 @@ function session() {
   writeFileSync(path.join(cbox, 'gitconfig'), COAI_GIT_CONFIG);
   const guard = path.join(cbox, 'coai-git.mjs');
   copyFileSync(GUARD, guard);
+  copyFileSync(PROC_SOURCE, path.join(cbox, 'proc.mjs'));
   return { root, work, coai, cbox, guard };
 }
 
@@ -178,4 +180,12 @@ test('A_regular_config_of_another_size_is_refused_by_its_size_and_a_regular_conf
   writeFileSync(config, COAI_GIT_CONFIG.replace('fsmonitor = false', 'fsmonitor = fals_'));
   assert.equal(readFileSync(config).length, Buffer.byteLength(COAI_GIT_CONFIG), 'the fixture has the size of the host config');
   refused(guarded(s, ['status']), 'the repository config is not the host-owned one');
+});
+
+test('A_guard_without_the_shared_kill_module_beside_it_refuses_with_128_and_never_runs_git', () => {
+  const s = session();
+  rmSync(path.join(s.cbox, 'proc.mjs'));
+  const r = guarded(s, ['--version']);
+  assert.equal(r.status, 128);
+  assert.match(r.stderr, /proc\.mjs is not beside the guard/);
 });
