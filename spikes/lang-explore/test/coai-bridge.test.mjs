@@ -1,8 +1,10 @@
 // T-EP2 (E10 PR 1, spec 4 and 7): the bridge in front of a stub `coai-mcp`. Every refusal names its rule and reaches nothing upstream; every allowed call is forwarded byte for byte; the log holds names, hashes and ids, never a value.
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { after, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { startBridge } from '../lib/coai-bridge.mjs';
 import { GATE_TOOLS } from '../lib/coai-bridge-policy.mjs';
 import { GATE_NAMES, addWorktree, call, lineClient, link, sessionFolder, stubUpstream } from './coai-bridge-fixture.mjs';
@@ -344,4 +346,11 @@ test('A_queued_review_when_coai_ends_before_it_was_forwarded_is_answered_upstrea
   r.stub.close();
   const ids = [(await r.client.next()).id, (await r.client.next()).id].sort();
   assert.deepEqual(ids, [91, 92]);
+});
+
+test('A_second_client_that_drops_the_connection_before_it_reads_the_refusal_does_not_crash_the_bridge_and_the_first_clients_session_still_works', () => {
+  const fixture = fileURLToPath(new URL('./coai-bridge-reset-fixture.mjs', import.meta.url));
+  const r = spawnSync(process.execPath, [fixture], { encoding: 'utf8', timeout: 30_000, killSignal: 'SIGKILL', env: { PATH: process.env.PATH } });
+  assert.equal(r.status, 0, `the bridge process ended (signal ${r.signal}): ${r.stderr}`);
+  assert.equal(r.stdout, 'served\n');
 });

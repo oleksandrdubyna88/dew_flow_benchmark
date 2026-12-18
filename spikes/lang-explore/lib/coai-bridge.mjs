@@ -135,6 +135,7 @@ class Bridge {
   #onConnection(socket) {
     if (this.#client !== null) {
       this.#log({ kind: 'client', verdict: 'refused', rule: 'second-client' });
+      socket.on('error', () => {}); // a second client that is gone before it reads the refusal is nothing to the first
       socket.end(`${rpcError(null, -32001, refusalMessage('second-client'))}\n`);
       return;
     }
