@@ -6,7 +6,9 @@
 Parent stories document: E10 (§3, §4 EP-D3 to EP-D7, EP-D11, EP-D12, §5 PR 1). The owner's decision of 2026-12-18
 (ledger 14.1, written by this PR): the reviewer is Antigravity (`agy`) alone, with a per-session writable copy of its login
 on a tmpfs inside coai's box, after a check that it is the standard Google consumer sign-in; Codex is left out (its CLI
-rotates its refresh login; step 0b evidence, private note).
+rotates its refresh login; step 0b evidence, private note). A direct check on 2026-12-18 supports the decision: across one normal agy
+renewal on the operator's machine (new access value, new expiry), a local sha256 fingerprint of the refresh value stayed the
+same, so agy does not rotate it (the fingerprints are in a private note; no value left the machine).
 
 ## 0. Facts from coai's source (`dew_flow_connect_other_ais` `origin/main` `0f210335`) that change the design
 
