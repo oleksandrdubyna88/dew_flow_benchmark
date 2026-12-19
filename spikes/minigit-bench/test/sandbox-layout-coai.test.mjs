@@ -1,4 +1,4 @@
-// W1 (E10 PR 1): the session layout gains the paths coai's box, the bridge and the settings snapshot need, and every old key stays exactly as it was.
+// W1 (E10 PR 1) and W3 (E10 PR 2): the session layout gains the paths coai's box, the bridge and the settings snapshot need, and every old key stays exactly as it was.
 import assert from 'node:assert/strict';
 import { readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
@@ -67,4 +67,22 @@ test('sessionLayout_makes_the_same_folders_as_before_and_none_of_the_coai_ones',
   assert.equal(made.ok, true, made.reason);
   const walk = (dir, rel = '') => readdirSync(dir).flatMap(n => (statSync(path.join(dir, n)).isDirectory() ? [path.join(rel, n), ...walk(path.join(dir, n), path.join(rel, n))] : []));
   assert.deepEqual(walk(made.value.dir).sort(), ['box', 'box/config', 'box/home', 'box/npm', 'box/nuget', 'box/out', 'box/tmp', 'box/work', 'harness', 'net', 'otel'].sort());
+});
+
+/** W3 (E10 PR 2): the private copy's folder and files, and the folders and files of the copied coai database. */
+test('W3_the_layout_names_the_private_copy_the_copy_log_and_the_coai_database_copy_and_every_older_key_stays', () => {
+  const l = layoutPaths(ROOT, RID);
+  assert.equal(l.crepo, `${D}/crepo`);
+  assert.equal(l.coaiDb, `${D}/coai-db`);
+  assert.equal(l.coaiDbTmp, `${D}/coai-db.tmp`);
+  assert.deepEqual({ spec: l.files.crepoSpec, swap: l.files.crepoSwap, log: l.files.coaiCopyLog, db: l.files.coaiDbCopy }, { spec: `${D}/crepo/spec.json`, swap: `${D}/crepo/swapping`, log: `${D}/coai-copy.ndjson`, db: `${D}/coai-db/coai.db` });
+  for (const [k, v] of Object.entries(NEW_FILES)) assert.equal(l.files[k], v, `files.${k}`);
+  assert.notEqual(path.dirname(l.crepo), l.net, 'the copy folder is not in the folder the agent box binds');
+});
+
+test('W3_sessionLayout_still_makes_none_of_the_copy_or_database_folders', () => {
+  const made = sessionLayout(tmpDir('layout-w3'), RID);
+  assert.equal(made.ok, true, made.reason);
+  const names = readdirSync(made.value.dir);
+  for (const n of ['crepo', 'coai-db', 'coai-db.tmp']) assert.equal(names.includes(n), false, n);
 });

@@ -13,7 +13,7 @@ import { call, lineClient } from './coai-bridge-fixture.mjs';
 
 export { call };
 export const LONG = 'The goal is a small function that adds two numbers and returns the sum. When it is done, the function exists, it has one test, and the test passes. The constraints are: no new dependency, no change to the public API, and the code must stay short and readable for the next person who reads it.';
-const FAKE_ANSWER = `${JSON.stringify({ event: 'result', result: { status: 'SUCCESS', response: '{"findings":[]}', structured_output: { findings: [] }, usage: { input_tokens: 10, output_tokens: 5, total_tokens: 15 } } })}\n`;
+export const FAKE_ANSWER = `${JSON.stringify({ event: 'result', result: { status: 'SUCCESS', response: '{"findings":[]}', structured_output: { findings: [] }, usage: { input_tokens: 10, output_tokens: 5, total_tokens: 15 } } })}\n`;
 
 const skip = (t, why) => { hostLacks(t, why); return null; };
 
@@ -30,7 +30,7 @@ export function gate(t) {
 }
 
 /** The settings view of this test: the committed snapshot with the agy row's `executablePath` = the fake, its sha256 computed over the new bytes (tests use their own settings through the same writer). */
-function fakeView(fake) {
+export function fakeView(fake) {
   const base = loadCoaiSettings().value;
   const snapshot = { ...base.snapshot, COAI_VENDORS: [{ ...base.snapshot.COAI_VENDORS[0], executablePath: fake }] };
   return { ...base, snapshot, sha256: createHash('sha256').update(snapshotBytes(snapshot)).digest('hex') };
@@ -41,12 +41,14 @@ export async function start({ pin, fake, prepare = () => {} }) {
   const rig = coaiRig({ view: fakeView(fake) });
   const { layout } = rig;
   prepare(layout);
+  const first = await rig.refresh({ tool: 'start' });
+  assert.equal(first.ok, true, `the first copy failed: ${first.reason}`);
   const proxy = await rigProxy(layout);
   const box = startCoaiBox({ layout, operatorHome: OPERATOR_HOME, nodeDir, pin, cellId: `cell-${layout.rid}`, extra: { FAKECLI_MODE: 'vendor', FAKECLI_STDOUT: FAKE_ANSWER }, extraRo: [path.dirname(fake)] });
   assert.equal(box.ok, true, box.reason);
   const seen = [];
   const upstream = { send: l => box.value.upstream.send(l), onLine: cb => box.value.upstream.onLine(line => { seen.push(line); cb(line); }), onClose: cb => box.value.upstream.onClose(cb) };
-  const bridge = await startBridge({ socketPath: layout.sockets.coai, upstream, logPath: layout.files.coaiBridgeLog, work: layout.work, wt: layout.wt });
+  const bridge = await startBridge({ socketPath: layout.sockets.coai, upstream, logPath: layout.files.coaiBridgeLog, work: layout.work, wt: layout.wt, refresh: ({ tool, id, signal }) => rig.refresh({ tool, id, signal }) });
   const client = await lineClient(layout.sockets.coai, { timeoutMs: 120_000 });
   const stop = async () => { client.socket.destroy(); await bridge.close(); await box.value.stop(); await proxy.close(); };
   return { rig, layout, proxy, box: box.value, seen, client, stop, branch: hostGit(layout.work, 'rev-parse', '--abbrev-ref', 'HEAD').stdout.trim() };

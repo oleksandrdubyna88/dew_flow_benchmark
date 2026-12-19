@@ -37,6 +37,9 @@ KINDS = {
 VERDICTS = ("pass", "wrong answer", "time limit", "memory limit", "runtime error", "build failed")
 SAVED_OUTPUT_CAP = 64 * 1024
 NOT_LOADED = ("not loaded", "not found", "no such unit")
+SCOPE_PREFIX_ENV = "LANG_EXPLORE_SCOPE_PREFIX"
+SCOPE_PREFIX_DEFAULT = "lang-explore-"
+SCOPE_PREFIX_PATTERN = re.compile(r"lang-explore-[a-z0-9-]{0,39}")
 
 
 # ---- cases -------------------------------------------------------------------------------------------------------
@@ -300,9 +303,20 @@ def scope_is_gone(unit, wait_s=10):
     return False
 
 
+def scope_prefix():
+    """The name every case scope starts with: `lang-explore-`, or the value of LANG_EXPLORE_SCOPE_PREFIX (a test file's own prefix, so its leftover checks never see another run's scopes). A value that is not `lang-explore-` plus
+    at most 39 lowercase letters, digits or `-` is a harness failure; it never falls back to the default."""
+    value = os.environ.get(SCOPE_PREFIX_ENV)
+    if value is None:
+        return SCOPE_PREFIX_DEFAULT
+    if not SCOPE_PREFIX_PATTERN.fullmatch(value):
+        raise HarnessFailure("%s must be %r followed by at most 39 lowercase letters, digits or '-', not %r" % (SCOPE_PREFIX_ENV, SCOPE_PREFIX_DEFAULT, value))
+    return value
+
+
 def run_in_scope(run_box, case_dir, stdin, limits):
     """One run of `bash run.sh` in its own scope. -> a result dict, or raises HarnessFailure."""
-    unit = "lang-explore-%s" % uuid.uuid4().hex[:12]
+    unit = "%s%s" % (scope_prefix(), uuid.uuid4().hex[:12])
     measure = os.path.join(case_dir, "measure.txt")
     # OOMPolicy=continue: with systemd's default the scope is stopped when the kernel kills a process in it, which ends the wrapper before it reads memory.events (observed 2026-10-31)
     argv = ["systemd-run", "--user", "--scope", "--quiet", "--collect", "--unit=" + unit,

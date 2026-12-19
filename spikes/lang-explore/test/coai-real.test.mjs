@@ -17,7 +17,8 @@ const fixturePath = pin => path.join(spikeDir, 'test', 'fixtures', 'real', `coai
 const tableOf = name => ({ args: Object.keys(GATE_TOOLS[name]).sort(), required: Object.entries(GATE_TOOLS[name]).filter(([, spec]) => spec.required).map(([k]) => k).sort() });
 const schemaOf = tool => ({ args: Object.keys(tool.inputSchema?.properties ?? {}).sort(), required: [...(tool.inputSchema?.required ?? [])].sort() });
 
-test('T_EP5_a_the_unfiltered_tools_list_of_the_pinned_coai_mcp_is_the_saved_fixture_and_GATE_TOOLS_agrees_with_it_the_fixture_wins', async t => {
+// T-EP5 (a)
+test('the_unfiltered_tools_list_of_the_pinned_coai_mcp_is_the_saved_fixture_and_GATE_TOOLS_agrees_with_it_the_fixture_wins', async t => {
   const g = gate(t);
   if (g === null) return;
   const s = await start(g);
@@ -46,7 +47,8 @@ test('T_EP5_a_the_unfiltered_tools_list_of_the_pinned_coai_mcp_is_the_saved_fixt
 /** The bridge log's lines, parsed. */
 const logOf = layout => readFileSync(layout.files.coaiBridgeLog, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l));
 
-test('T_EP5_b_open_review_plan_resolve_a_commit_review_code_resolve_and_review_document_answer_through_the_bridge_with_one_round_each', async t => {
+// T-EP5 (b)
+test('open_review_plan_resolve_a_commit_review_code_resolve_and_review_document_answer_through_the_bridge_with_one_round_each', async t => {
   const g = gate(t);
   if (g === null) return;
   const s = await start(g);

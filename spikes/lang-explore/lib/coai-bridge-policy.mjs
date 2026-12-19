@@ -10,6 +10,8 @@ import path from 'node:path';
 export const RULES = Object.freeze({
   'argument-type': -32001, 'unknown-argument': -32001, 'missing-argument': -32001, 'ref-shape': -32001, 'repo-outside': -32001, 'repo-not-session': -32001, 'path-dotdot': -32001, 'path-link-outside': -32001,
   'unknown-tool': -32001, 'method-not-allowed': -32601, oversized: -32600, 'reserved-id': -32600, 'invalid-request': -32600, 'second-client': -32001, 'upstream-closed': -32001, 'status-timeout': null, 'status-untrusted': null, 'status-session-changed': null,
+  // E10 PR 2 (spec 5.4 and 6): the six refusals of the private copy (a refresh that failed), and the two rules that are only logged (`copy-abort`: the session is ending, no answer is sent; `gate-timeout`: the queue moved on).
+  'copy-shape': -32001, 'copy-bound': -32001, 'copy-torn': -32001, 'copy-verify': -32001, 'copy-error': -32001, 'copy-recover': -32001, 'copy-abort': null, 'gate-timeout': null,
 });
 
 /** The methods forwarded as they are; every `notifications/*` is forwarded too. `tools/call` goes through the table below. */
@@ -38,6 +40,9 @@ export const GATE_TOOLS = Object.freeze({
   cons_close: { repoPath: repo, consultationId: t(true), outcome: t(true), note: t() },
   consask: { repoPath: repo, question: t(true), context: t(true), document: pth, feature: pth, workItem: pth },
 });
+
+/** The six tools after which coai reads the repository: each is preceded by a refresh of the private copy (E10 PR 2, spec 3 and 6). */
+export const REFRESH_TOOLS = Object.freeze(['open', 'review_plan', 'review_code', 'review_document', 'cons', 'consask']);
 
 /** The reviews whose round the bridge ties to a session by its own `status` calls (spec 4.5). */
 export const REVIEW_TOOLS = Object.freeze(['review_plan', 'review_code', 'review_document']);

@@ -42,7 +42,7 @@ test('The_wrapper_git_runs_the_guard_with_the_real_git_the_session_git_dir_and_c
   assert.equal(text, `#!/bin/sh\nexec '/opt/no de/bin/node' ${layout.files.coaiGitGuard} /usr/bin/git ${layout.work}/.git ${layout.coai} -- "$@"\n`);
 });
 
-test('A_work_folder_whose_dot_git_is_a_link_a_file_or_missing_or_whose_config_is_not_a_regular_file_is_refused_and_nothing_is_made', () => {
+test('prepareCoaiDirs_no_longer_reads_the_work_folders_dot_git_so_a_link_a_file_or_a_missing_one_does_not_stop_it_E10_PR2', () => {
   const asLink = bare();
   const real = path.join(path.dirname(asLink.dir), 'elsewhere-git');
   mkdirSync(real);
@@ -55,13 +55,10 @@ test('A_work_folder_whose_dot_git_is_a_link_a_file_or_missing_or_whose_config_is
   writeFileSync(path.join(asFile.work, '.git'), 'gitdir: x\n');
   const none = layoutPaths(tmpDir('launch'), 's1');
   mkdirSync(none.work, { recursive: true });
-  const configDir = layoutPaths(tmpDir('launch'), 's1');
-  mkdirSync(path.join(configDir.work, '.git', 'config'), { recursive: true });
-  for (const layout of [linked, asFile, none, configDir]) {
+  for (const layout of [linked, asFile, none]) {
     const r = prepareCoaiDirs({ layout, nodeDir: '/opt/node', harnessSources: SOURCES });
-    assert.equal(r.ok, false);
-    assert.match(r.reason, /is not a real directory with a regular config file/);
-    assert.throws(() => statSync(layout.cbox), 'no folder was made');
+    assert.equal(r.ok, true, r.reason);
+    assert.equal(statSync(layout.cbox).isDirectory(), true);
   }
 });
 

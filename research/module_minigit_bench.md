@@ -307,6 +307,12 @@ shapes above are the other widening of this module. `lib/coai-usage.mjs` (the co
 `rounds`, `reviewers`, `findings` and others; the real `rounds.stage` values are `PlanReview`, `CodeReview`, `DocumentReview`, `status` is `done` and `verdict` is `proceed`. The reader's REAL fixtures from a live round are `fixtures/real/coai-7e65eab3997c/db.json` and
 `usage.jsonl`, written by lang-explore's live T-EP5 on 2026-12-18 (plan and code rounds with the real agy).
 
+**The private copy's layout keys (E10 PR 2, W3).** `layoutPaths` gains `crepo` (`<session>/crepo`: the private copy of the agent's repository that coai's box reads; the agent box binds none of it), `coaiDb` (`coai-db`) and `coaiDbTmp` (`coai-db.tmp`), and the files `crepoSpec` (`crepo/spec.json`), `crepoSwap` (`crepo/swapping`, the marker of a swap in progress), `coaiCopyLog` (`coai-copy.ndjson`) and `coaiDbCopy` (`coai-db/coai.db`). Every old key keeps its value and `sessionLayout` makes the same folders as before (`test/sandbox-layout-coai.test.mjs`, W3 cases); the folders are made by lang-explore's `prepareCopy` and the database copy, never by `sessionLayout`.
+
+**The process arm's launch seams (E10 PR 2, W4 to W6).** `agentBoxPrefix({ hideGh })`: the `gh` block follows `hideGh`, which defaults to `arm === 'bare'`, so no bare argv changes (`test/bare-baseline.test.mjs`, T-EP6). `mcpConfigFor('process', { layout, nodeDir })` is `{ mcpServers: { coai: { command: '<nodeDir>/bin/node', args: [layout.files.coaiPipe, layout.sockets.coai] } } }`; without the two options it fails with a sentence, and the bare config is the same with or without them. `PROCESS_TOOLS` = `BARE_TOOLS` and `ToolSearch`. `readBackInit`: `expected.mcpServers` is a number (the count, as before) or a list of `{ name, status }`: each expected server must be reported with that status (mismatch field `mcp_servers.<name>`, observed the status or `absent`) and any other reported server is a mismatch (expected `absent`); `expected.toolPrefixes` names the prefixes whose tools are not extra tools (`mcp__coai__`). Tests: T-EP6 and T-EP7 (`readback.test.mjs`), W4 in `agent-box.test.mjs`, W5 in `launch.test.mjs`.
+
+**The process arm in `launchSession` (E10 PR 2, W7).** `DEFAULT_DEPS.startCoai` is `null`; `startServers` ends, for `plan.arm === 'process'`, with `rec.coai = await d.startCoai({ plan, stack, d })` after the `sockets` disposer is pushed, so coai's side is torn down FIRST (this module imports nothing from `spikes/lang-explore`; with no `startCoai` the launch stops at start-up and names the missing dependency). `installHarness` copies `plan.harnessSources.coaiPipe` to `layout.files.coaiPipe` and passes `{ layout, nodeDir }` to `mcpConfigFor`. The tools of a plan are `plan.tools`, else `PROCESS_TOOLS` for the process arm, else `BARE_TOOLS`; the same list goes to `claudeArgv` and the read-back. `expectedInit` is by arm: process = the server list `[{ name: 'coai', status: 'connected' }]` and `toolPrefixes: ['mcp__coai__']`, bare = 0 servers and no prefix. `sessionBoxArgv` passes `plan.hideGh` only when the plan has it. `meta.json` of a process session has `coai: { stop, db }` (`rec.coai.summary()`, read after the stack ran); a bare `meta.json` has no such key. The tests are lang-explore's `process-launch.test.mjs` (T-EP8) and the unit tests above.
+
 - **`lib/canary-plan.mjs`** — `sessionCanaryTargets`: one canary in each existing operator project folder and its `memory/`,
   and one in the partner's `CLAUDE_CONFIG_DIR/projects/`. Planting stays `policy-ab-quick/lib/canaries.mjs` (`plantTargets`,
   manifest first; `unplant` takes extra roots).
@@ -334,7 +340,7 @@ whole path on 2026-10-30 (see "The bare-session smoke" below).
   shared hide list `hiddenPaths()` (home, `/mnt`, `/run`, `/tmp`, `/var/tmp`) as empty tmpfs, then ONLY an explicit bind list (`box/work`,
   `box/home`, `box/config`, `box/tmp` as `/tmp`, `box/nuget`, `box/npm`, `box/out` read-write; `harness/`, `net/`, the node dir, the
   toolchains and the `claude` file read-only). The session directory itself is never bound: it also holds the instruments. Its own
-  network, pid and ipc namespaces; the bare arm puts `/dev/null` over `gh`. There is no `--setenv` and no `--clearenv`: the environment
+  network, pid and ipc namespaces; `hideGh` (default: the bare arm; a process plan can ask for it, E10 PR 2 W4) puts `/dev/null` over `gh`. There is no `--setenv` and no `--clearenv`: the environment
   travels in the spawn's `env`, so no value is ever on an argv (`--setenv` is in `/proc/<pid>/cmdline`, readable by every user; a test
   shows it). `agentEnv` is a fixed allow-list (`AGENT_ENV_KEYS`; the process arm's `extra` may only ADD keys, and a key is a clash when it equals a base key in ANY case, because `https_proxy` is read by curl beside `HTTPS_PROXY`), `PATH` is constructed (no `/mnt`), and the credential in it is a
   **dummy**; the real token is not a parameter of anything in the box's path. `sessionLayout` claims `<runs root>/<rid>/` with a
@@ -520,8 +526,8 @@ the pins, every `global.json`. *What changed:* the box.
   `lib/sandbox.mjs` (`agentBoxPrefix`; `boxView` reads a recorded argv), `lib/preflight.mjs` (`bwrap --version`, no box),
   lang-explore's `lib/score.mjs` (`withEnv`: the `--setenv` triples of an argv `scoreBoxArgv` built) and lang-explore's
   `lib/oracle.mjs` (`bruteBoxArgv`: the box of `python3 -I brute.py` over private material; it binds no toolchain, builds and scores
-  nothing, and so takes no pin) and lang-explore's `lib/coai-box.mjs` (`coaiBoxArgv`, E10 PR 1: the box of coai; no toolchain, no pin; the
-  two are the builders without the list, each named with that reason). `spikes/lang-bench` builds boxes of
+  nothing, and so takes no pin) and lang-explore's `lib/coai-box.mjs` (`coaiBoxArgv`, E10 PR 1: the box of coai; no toolchain, no pin) and lang-explore's `lib/coai-copy-box.mjs` (`copyBoxArgv`, E10 PR 2: the copy box of the private copy; no login, no network, no toolchain, no pin; the
+  last three are the builders without the list, each named with that reason, and five argvs are opened in all). `spikes/lang-bench` builds boxes of
   its own (a pinned SDK directory, the whole distribution hidden) and is outside this scan.
 - **`lib/bwrap.mjs` is pinned, and is byte for byte what main holds.** It is one of the 22 files of the language comparison's execution-layer
   identity (`spikes/lang-bench/inputs/specs.d/exec-layer.json`, part of the frozen spec `spec-frozen-B-20261118`; the identity is the
@@ -1036,11 +1042,10 @@ machine.
 - A hostile `.git/config` (`core.pager`, `core.hooksPath`, `include.path`, `diff.x.command`, `filter.x.smudge` and `clean`, `extensions.worktreeConfig` with a `config.worktree`) with `.gitattributes` and `info/attributes` naming the filter and diff driver makes
   NO marker in coai's box (`git worktree add`, `git diff HEAD~1`, `git status`, `git log -p -1`, and a real `review_code` round of the pinned coai-mcp). The control, with the config bind, the two `GIT_CONFIG_KEY_*` and the guard taken away, makes markers (the hook,
   the include's program, the smudge and clean filters, the diff driver): so the test can see what it hides.
-- Case 3 (T-EP3b): a host `git config` write while a coai box runs (a lock file renamed over `.git/config`) removes the read-only bind in the box: `overlay-survives-rewrite: false`. The git guard then refuses with exit 128, still no marker. A `.git` replaced by a
-  new `git init` while the box runs, and a `git -C <box/wt>/evil status`, end with exit 128 and the guard's sentence.
-- T-EP3c: a link in the work folder to a folder of the operator's home, to another session's work folder or to a folder under `/var/tmp` cannot be read in coai's box and can on the host (the control). Stated limit: a link to a system path under the read-only root
-  (`/etc/hostname`) still reads; the hide list is the boundary there.
-- T-EP3: the agent box sees neither `<session>/cbox` nor `<session>/coai` (control: bound, it sees them); a raw client on `net/coai.sock` without the pipe gets the same refusals as the pipe; the pipe ends in under 2 s with exit 1 when the bridge closes the client.
+- Case 3 (T-EP3b, E10 PR 2): a host `git config` write in the agent's work folder while a coai box waits changes no byte in coai's box (it reads the private copy). Case 4: a process in coai's box that rewrites the copy's config makes the next git end with exit 128 and no marker. A
+  `git -C <wt>/evil status` on a repository made inside coai's box ends with exit 128 and the guard's sentence.
+- T-EP3c (E10 PR 2): a link in the work folder to a folder of the operator's home, to another session's work folder, to a folder under `/var/tmp` or to a system path is, in the private copy, a regular file with the link's text; nothing behind it is read in coai's box (the host reads through the link: the control).
+- T-EP3: the agent box sees none of `<session>/cbox`, `<session>/coai` and `<session>/crepo` (control: bound, it sees them); a raw client on `net/coai.sock` without the pipe gets the same refusals as the pipe; the pipe ends in under 2 s with exit 1 when the bridge closes the client.
 - Verified live on 2026-12-18 (lang-explore's `coai-live`, `ENGAGE_LIVE=1`): T-EP4's facts with the real agy (no login shape in any retained file, the operator's two login files unchanged, the host's agy still working after the step).
 
 ## What it does not do yet

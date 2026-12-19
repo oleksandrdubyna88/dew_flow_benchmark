@@ -418,3 +418,183 @@ test('A_review_after_open_is_tied_to_its_one_round_and_a_session_that_changed_be
   assert.equal(reply.rounds, null);
   assert.equal(reply.rule, 'status-session-changed');
 });
+
+// ---- T-EP14 (E10 PR 2, spec 6): the gate and the refresh. A fake `refresh` replaces the copy; the stub upstream is PR 1's. With no `refresh` every test above is PR 1's, unchanged.
+
+const sleepMs = ms => new Promise(resolve => setTimeout(resolve, ms));
+const waitUntil = async (check, ms = 3000) => { for (const end = Date.now() + ms; Date.now() < end; await sleepMs(10)) if (check()) return true; return false; };
+const failing = reason => ({ ok: false, reason });
+const refreshed = (events, answer = { ok: true, value: { worktrees: [] } }) => async ({ tool }) => { events.push(`refresh:${tool}`); return answer; };
+
+/** A rig whose stub and refresh record into one list, in the order they happen. */
+async function gated(refresh, stubOptions = {}, bridgeOptions = {}) {
+  const events = [];
+  const r = await rig(stubOptions, { refresh: refresh(events), ...bridgeOptions });
+  const realSend = r.stub.send;
+  r.stub.send = line => { const m = JSON.parse(line); events.push(`send:${m.params?.name ?? m.method}`); realSend(line); };
+  return { ...r, events };
+}
+
+test('the_order_for_a_review_is_refresh_status_forward_reply_status_and_the_forwarded_line_is_byte_equal_to_the_clients', async () => {
+  const r = await gated(refreshed);
+  const line = JSON.stringify(call(1, 'review_plan', argsFor(r.f.layout.work).review_plan));
+  r.client.send(line);
+  const reply = await r.client.next();
+  assert.equal(reply.id, 1);
+  assert.deepEqual(r.events, ['refresh:review_plan', 'send:status', 'send:review_plan', 'send:status']);
+  assert.ok(r.stub.sent.includes(line), 'the forwarded line is the client\'s line, byte for byte');
+});
+
+test('only_the_six_refreshing_tools_refresh_and_status_resolve_providers_and_cons_close_do_not_wait', async () => {
+  const r = await gated(refreshed);
+  const a = argsFor(r.f.layout.work);
+  let id = 100;
+  for (const tool of ['open', 'review_plan', 'review_code', 'review_document', 'cons', 'consask', 'status', 'resolve', 'providers', 'cons_close']) {
+    r.client.send(call(++id, tool, a[tool]));
+    await r.client.next();
+  }
+  assert.deepEqual(r.events.filter(e => e.startsWith('refresh:')).map(e => e.slice(8)), ['open', 'review_plan', 'review_code', 'review_document', 'cons', 'consask']);
+});
+
+test('a_failed_refresh_gives_the_rules_error_and_nothing_goes_upstream_and_the_queue_moves_on', async () => {
+  let n = 0;
+  const r = await gated(events => async ({ tool }) => { events.push(`refresh:${tool}`); n += 1; return n === 1 ? failing('copy-torn') : { ok: true, value: {} }; });
+  r.client.send(call(1, 'open', argsFor(r.f.layout.work).open));
+  const refusal = await r.client.next();
+  assert.equal(refusal.error.code, -32001);
+  assert.match(refusal.error.message, /^bench bridge: copy-torn: 'repoPath' \(the repository changed three times/);
+  assert.deepEqual(r.stub.sent, [], 'nothing upstream');
+  const refused = r.log().find(l => l.kind === 'call' && l.rule === 'copy-torn');
+  assert.deepEqual([refused.verdict, refused.arg, refused.tool], ['refused', 'repoPath', 'open']);
+  r.client.send(call(2, 'open', argsFor(r.f.layout.work).open));
+  assert.equal((await r.client.next()).id, 2, 'the next call runs');
+});
+
+test('a_refresh_that_throws_or_rejects_gives_copy_error_to_the_client_and_no_crash', async () => {
+  const unhandled = [];
+  const listener = e => unhandled.push(e);
+  process.on('unhandledRejection', listener);
+  try {
+    for (const refresh of [() => async () => { throw new Error('boom'); }, () => () => Promise.reject(new Error('boom')), () => () => { throw new Error('boom'); }, () => async () => undefined, () => async () => failing('copy-nonsense')]) {
+      const r = await gated(refresh);
+      r.client.send(call(1, 'consask', argsFor(r.f.layout.work).consask));
+      const refusal = await r.client.next();
+      assert.match(refusal.error.message, /^bench bridge: copy-error: 'repoPath' \(the copy of the repository could not be made/);
+      assert.deepEqual(r.stub.sent, []);
+    }
+    await sleepMs(20);
+  } finally {
+    process.off('unhandledRejection', listener);
+  }
+  assert.deepEqual(unhandled, []);
+});
+
+test('a_copy_bound_refusal_for_the_client_gives_the_sentence_of_the_bound_that_was_reached', async () => {
+  const answer = { ok: false, reason: 'copy-bound', bound: 'packs' };
+  const g = await gated(events => async ({ tool }) => { events.push(`refresh:${tool}`); return answer; });
+  g.client.send(call(1, 'consask', argsFor(g.f.layout.work).consask));
+  const refusal = await g.client.next();
+  assert.match(refusal.error.message, /^bench bridge: copy-bound: 'repoPath' \(the repository holds more than 50 pack files/);
+  assert.match(refusal.error.message, /git repack/);
+});
+
+test('a_repoPath_under_wt_whose_worktree_is_not_in_the_new_copy_is_copy_shape', async () => {
+  const r = await gated(refreshed);
+  const dir = addWorktree(r.f.layout, 'wt1');
+  r.client.send(call(1, 'open', argsFor(dir).open));
+  const refusal = await r.client.next();
+  assert.match(refusal.error.message, /^bench bridge: copy-shape: 'repoPath'/);
+  const ok = await gated(refresh => refreshed(refresh, { ok: true, value: { worktrees: ['wt1'] } }));
+  const dir2 = addWorktree(ok.f.layout, 'wt1');
+  ok.client.send(call(2, 'open', argsFor(dir2).open));
+  assert.equal((await ok.client.next()).id, 2);
+});
+
+test('two_refreshing_calls_with_different_keys_go_one_at_a_time_and_a_status_call_passes_while_a_review_holds_the_queue', async () => {
+  const r = await gated(refreshed);
+  const a = argsFor(r.f.layout.work);
+  r.stub.hold.add('review_plan');
+  r.client.send(call(1, 'review_plan', a.review_plan));
+  assert.equal(await waitUntil(() => r.stub.held.length === 1), true);
+  r.client.send(call(2, 'review_code', a.review_code));
+  r.client.send(call(3, 'status', a.status));
+  assert.equal((await r.client.next()).id, 3, 'status does not wait in the queue');
+  await sleepMs(150);
+  assert.deepEqual(r.events.filter(e => e.startsWith('refresh:')), ['refresh:review_plan'], 'the second call has not refreshed');
+  r.stub.hold.clear();
+  r.stub.release();
+  const ids = [(await r.client.next()).id, (await r.client.next()).id].sort();
+  assert.deepEqual(ids, [1, 2]);
+  assert.deepEqual(r.events.filter(e => e.startsWith('refresh:')), ['refresh:review_plan', 'refresh:review_code']);
+});
+
+test('a_review_that_runs_past_the_hold_keeps_the_gate_and_the_next_call_waits_for_its_reply_and_the_timeout_is_only_a_log_line', async () => {
+  const r = await gated(refreshed, {}, { gateHoldMs: 150 });
+  const a = argsFor(r.f.layout.work);
+  r.stub.hold.add('review_plan');
+  r.client.send(call(1, 'review_plan', a.review_plan));
+  assert.equal(await waitUntil(() => r.stub.held.length === 1), true);
+  r.client.send(call(2, 'consask', a.consask));
+  assert.equal(await waitUntil(() => r.log().some(l => l.rule === 'gate-timeout')), true, 'the hold ran out and was logged');
+  const hold = r.log().find(l => l.rule === 'gate-timeout');
+  assert.deepEqual([hold.id, hold.tool], [1, 'review_plan']);
+  await sleepMs(100);
+  assert.deepEqual(r.events.filter(e => e.startsWith('refresh:')), ['refresh:review_plan'], 'the second call has not refreshed: the review still runs upstream');
+  assert.equal(r.events.includes('send:consask'), false, 'the second call was not forwarded');
+  r.stub.hold.clear();
+  r.stub.release();
+  assert.equal((await r.client.next()).id, 1, 'the reply of the review is delivered first');
+  assert.equal((await r.client.next()).id, 2, 'then the second call runs');
+  assert.ok(r.events.indexOf('refresh:consask') > r.events.indexOf('send:review_plan'), 'its refresh came after the review was forwarded');
+});
+
+test('the_gate_is_released_when_coai_ends_while_a_review_holds_it_and_no_call_hangs', async () => {
+  const r = await gated(refreshed, {}, { gateHoldMs: 100 });
+  const a = argsFor(r.f.layout.work);
+  r.stub.hold.add('review_plan');
+  r.client.send(call(1, 'review_plan', a.review_plan));
+  assert.equal(await waitUntil(() => r.stub.held.length === 1), true);
+  r.client.send(call(2, 'consask', a.consask));
+  await sleepMs(150);
+  r.stub.close();
+  const replies = [(await r.client.next()), (await r.client.next())];
+  assert.deepEqual(replies.map(m => m.id).sort(), [1, 2]);
+  for (const m of replies) assert.equal(m.error.message, 'bench bridge: upstream-closed');
+});
+
+test('close_during_a_refresh_aborts_it_resolves_only_after_it_settled_sends_nothing_upstream_and_leaves_no_rejection', async () => {
+  const unhandled = [];
+  const listener = e => unhandled.push(e);
+  process.on('unhandledRejection', listener);
+  const order = [];
+  const refresh = () => ({ signal }) => new Promise(resolve => {
+    order.push('refresh-start');
+    signal.addEventListener('abort', () => setTimeout(() => { order.push('refresh-end'); resolve(failing('copy-abort')); }, 50));
+  });
+  const r = await gated(refresh);
+  r.client.send(call(1, 'open', argsFor(r.f.layout.work).open));
+  assert.equal(await waitUntil(() => order.includes('refresh-start')), true);
+  order.push('close-called');
+  await r.bridge.close();
+  order.push('close-returned');
+  process.off('unhandledRejection', listener);
+  assert.deepEqual(order, ['refresh-start', 'close-called', 'refresh-end', 'close-returned']);
+  assert.deepEqual(r.stub.sent, [], 'nothing upstream');
+  const refused = r.log().find(l => l.kind === 'call' && l.rule === 'copy-abort');
+  assert.deepEqual([refused.verdict, refused.tool], ['refused', 'open']);
+  assert.deepEqual(r.client.all, [], 'copy-abort is a log rule: no answer is sent');
+  assert.deepEqual(unhandled, []);
+});
+
+test('close_drops_the_calls_that_wait_in_the_queue_and_takes_no_new_line', async () => {
+  const refresh = () => ({ signal }) => new Promise(resolve => signal.addEventListener('abort', () => resolve(failing('copy-abort'))));
+  const r = await gated(refresh);
+  const a = argsFor(r.f.layout.work);
+  r.client.send(call(1, 'open', a.open));
+  r.client.send(call(2, 'cons', a.cons));
+  await sleepMs(100);
+  await r.bridge.close();
+  assert.deepEqual(r.stub.sent, []);
+  const rules = r.log().filter(l => l.kind === 'call').map(l => [l.id, l.rule]);
+  assert.deepEqual(rules.sort(), [[1, 'copy-abort'], [2, 'copy-abort']]);
+});

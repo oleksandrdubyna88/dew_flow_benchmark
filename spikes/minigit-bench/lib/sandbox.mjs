@@ -57,6 +57,8 @@ export function layoutPaths(root, rid) {
     // E10 PR 1 (W1): `wt` = the agent's worktrees, `coai` = coai's data folder (read-write only in coai's box), `cbox` = what only coai's box binds. coai's proxy socket is in `cbox`, NOT in `net`: the agent box binds `net`
     // read-only, and a unix socket in a read-only bind still accepts a connection (v1 N-2), so a socket there would give the agent the vendor hosts.
     wt: at('box', 'wt'), coai: at('coai'), cbox: at('cbox'),
+    // E10 PR 2 (W3): `crepo` = the private copy of the agent's repository (`crepo/live/{work,wt}` is what coai's box binds; `crepo/stage` is built, then renamed in), `coaiDb` / `coaiDbTmp` = the copied coai database (E10 section 8).
+    crepo: at('crepo'), coaiDb: at('coai-db'), coaiDbTmp: at('coai-db.tmp'),
     sockets: Object.freeze({ proxy: at('net', 'proxy.sock'), api: at('net', 'api.sock'), otel: at('net', 'otel.sock'), coai: at('net', 'coai.sock'), coaiProxy: at('cbox', 'px.sock') }),
     files: Object.freeze({
       settings: at('harness', 'settings.json'), mcp: at('harness', 'mcp.json'), audit: at('harness', 'audit.mjs'), boxInit: at('harness', 'box-init.mjs'), gitconfig: at('harness', 'gitconfig'),
@@ -66,6 +68,7 @@ export function layoutPaths(root, rid) {
       coaiPipe: at('harness', 'coai-pipe.mjs'), cboxInit: at('cbox', 'box-init.mjs'), coaiGitGuard: at('cbox', 'coai-git.mjs'), coaiGitBin: at('cbox', 'bin', 'git'), coaiGitConfig: at('cbox', 'gitconfig'),
       coaiSettings: at('coai', 'settings.json'), coaiBridgeLog: at('coai-bridge.ndjson'), coaiEgressLog: at('coai-egress.ndjson'), coaiArgv: at('coai-argv.json'), coaiLogin: at('coai-login.json'),
       coaiStderr: at('coai-stderr.txt'), coaiProviders: at('coai-providers.json'),
+      crepoSpec: at('crepo', 'spec.json'), crepoSwap: at('crepo', 'swapping'), coaiCopyLog: at('coai-copy.ndjson'), coaiDbCopy: at('coai-db', 'coai.db'),
     }),
   });
 }
@@ -175,11 +178,11 @@ export const boxSkeleton = opts => planView(opts).skeleton;
  * The argv prefix (ending in `--`) of the agent's box: the filesystem read-only; the shared hide list replaced by empty tmpfs; then ONLY an
  * explicit list bound back in, AFTER the tmpfs so it shows. The box's `/tmp` is `box/tmp`, bound before anything else that may live under the
  * host's `/tmp`. Its own network, pid and ipc namespaces. No `--setenv`, no `--clearenv`: the environment is the spawn's `env`.
- * `dotnetDir` is a pinned SDK directory: the box then hides the distribution's dotnet roots whole (`boxWholeHidden`) and lists no version. A bind that is, or holds, a dotnet folder the box
+ * `hideGh` (E10 PR 2) puts `/dev/null` over the host's `gh`; it defaults to the bare arm, and a process plan may ask for it. `dotnetDir` is a pinned SDK directory: the box then hides the distribution's dotnet roots whole (`boxWholeHidden`) and lists no version. A bind that is, or holds, a dotnet folder the box
  * hides is refused (`refuseBindOverHidden`): the binds come after the tmpfs, so it would show that folder again. `dotnetPin` is the pinned SDK version (required unless `dotnetDir` is given; E2 amendment 2026-11-19, D-9: `boxDotnetHide`, an SDK installed between a preflight and a
  * session is hidden too); `listDir` lists a directory's sub-directories, injected as `exists` is.
  */
-export function agentBoxPrefix({ layout, arm, toolchains = [], claudeBinary, nodeDir, extraRo = [], extraRw = [], hide = [], dotnetDir = null, dotnetPin, operatorHome = os.homedir(), exists = existsSync, listDir = dirEntriesOf }) {
+export function agentBoxPrefix({ layout, arm, hideGh = arm === 'bare', toolchains = [], claudeBinary, nodeDir, extraRo = [], extraRw = [], hide = [], dotnetDir = null, dotnetPin, operatorHome = os.homedir(), exists = existsSync, listDir = dirEntriesOf }) {
   const argv = Object.freeze([
     'bwrap', ...roRoot(), ...devProc(),
     ...hiddenPaths({ operatorHome, exists }).flatMap(tmpfs),
@@ -190,7 +193,7 @@ export function agentBoxPrefix({ layout, arm, toolchains = [], claudeBinary, nod
     ...[nodeDir, ...toolchains, layout.harness, layout.net, ...extraRo].flatMap(roBind),
     ...roBind(claudeBinary),
     ...writableBinds(layout, extraRw).slice(1).map(b => b.host).flatMap(bind),
-    ...(arm === 'bare' ? GH_PATHS.filter(p => exists(p)).flatMap(p => ['--ro-bind', '/dev/null', p]) : []),
+    ...(hideGh ? GH_PATHS.filter(p => exists(p)).flatMap(p => ['--ro-bind', '/dev/null', p]) : []),
     ...isolation(), '--unshare-ipc', ...chdir(layout.work), '--',
   ]);
   refuseBindOverHidden({ hidden: hiddenPathsOf(argv), binds: bindPairsOf(argv).map(b => b.box) });

@@ -7,7 +7,7 @@
 //   - `scoreBoxArgv`, the scoring box WITHOUT the list (`lib/bwrap.mjs` is pinned by the language comparison's frozen spec and cannot carry it), is named by any production file but the one that
 //     wraps it, `lib/score-box.mjs`.
 // Each prohibition has its companion: the scan still finds every sanctioned site, and it names a bypass planted into a copy of a real file. No folder is made: the copies are strings.
-// The table also names coai's box (E10 PR 1): a builder with no toolchain, like the brute box.
+// The table also names coai's box (E10 PR 1) and the copy box (E10 PR 2): builders with no toolchain, like the brute box.
 // Outside this scan: `spikes/lang-bench` builds boxes of its own (the execution layer; a pinned SDK directory, the whole distribution hidden) and is another harness's to guard.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -51,10 +51,11 @@ const SANCTIONED = Object.freeze({
   'minigit-bench/lib/preflight.mjs': '`bwrap --version`, asked before any box is built: it builds none',
   'lang-explore/lib/oracle.mjs': 'bruteBoxArgv: the box of `python3 -I brute.py` over private material; PATH is /usr/bin:/bin, no toolchain is bound and nothing is built or scored in it, so it takes no pin',
   'lang-explore/lib/coai-box.mjs': 'coaiBoxArgv: the box of the pinned `coai-mcp` and agy (E10 PR 1); PATH holds node and the guarded git, no dotnet is bound and nothing is built or scored in it, so it takes no pin and no list; its argv has its own tests (coai-box.test.mjs)',
+  'lang-explore/lib/coai-copy-box.mjs': 'copyBoxArgv: the copy box of the private copy of the agent\'s repository (E10 PR 2); it holds no login and no network, binds node, the copy script and the two live folders read-only and one staging folder read-write, runs no toolchain and builds or scores nothing, so it takes no pin and no list; its argv has its own tests (coai-box T-EP1 and coai-copy-box)',
   'lang-explore/lib/score.mjs': 'withEnv: replaces or adds `--setenv` triples in an argv scoreBoxArgv built; it adds no bind, no mount and no program',
 });
 /** The places an argv is opened: file -> the builder. Two run a toolchain and must take the dotnet list; the others (the brute box, coai's box) are named with their reason above. */
-const BUILDERS = Object.freeze({ 'lang-explore/lib/coai-box.mjs': 'coaiBoxArgv', 'lang-explore/lib/oracle.mjs': 'bruteBoxArgv', 'minigit-bench/lib/bwrap.mjs': 'scoreBoxArgv', 'minigit-bench/lib/sandbox.mjs': 'agentBoxPrefix' });
+const BUILDERS = Object.freeze({ 'lang-explore/lib/coai-box.mjs': 'coaiBoxArgv', 'lang-explore/lib/coai-copy-box.mjs': 'copyBoxArgv', 'lang-explore/lib/oracle.mjs': 'bruteBoxArgv', 'minigit-bench/lib/bwrap.mjs': 'scoreBoxArgv', 'minigit-bench/lib/sandbox.mjs': 'agentBoxPrefix' });
 const TOOLCHAIN_BUILDERS = Object.freeze([['minigit-bench/lib/sandbox.mjs', 'agentBoxPrefix'], ['minigit-bench/lib/score-box.mjs', 'scoringBoxArgv']]);
 /** The files that may name `scoreBoxArgv`, the scoring box without the list: where it is defined, and the one module that wraps it. */
 const NAMES_THE_BARE_SCORING_BOX = Object.freeze(['minigit-bench/lib/bwrap.mjs', 'minigit-bench/lib/score-box.mjs']);
@@ -85,12 +86,12 @@ test('No_production_file_of_the_two_spikes_composes_a_bwrap_argv_outside_the_nam
   assert.deepEqual(named(bypasses(sources)), [], 'a bwrap argv is built through agentBoxPrefix / agentBoxArgv or scoreBoxArgv; a new builder joins the table with its reason, and the dotnet list if it runs a toolchain');
 });
 
-test('The_scan_still_finds_every_sanctioned_site_and_the_three_builders_by_name', () => {
+test('The_scan_still_finds_every_sanctioned_site_and_the_builders_by_name', () => {
   const sites = sitesIn(production());
   assert.deepEqual([...new Set(sites.map(s => s.rel))].sort(), Object.keys(SANCTIONED).sort(), 'every file of the table still holds a site: a row that names nothing is removed, not kept');
   const opened = sites.filter(s => s.kind === SHAPES[0][0]);
   assert.deepEqual(Object.fromEntries(opened.map(s => [s.rel, s.owner])), { ...BUILDERS });
-  assert.equal(opened.length, 4, named(opened).join('; '));
+  assert.equal(opened.length, 5, named(opened).join('; '));
   const programs = sites.filter(s => s.kind === SHAPES[1][0]);
   assert.deepEqual(programs.map(s => [s.rel, /^\(\s*'bwrap'\s*,\s*\['--version'\]\)/.test(s.text)]), [['minigit-bench/lib/preflight.mjs', true]], 'bwrap is handed to a call as the program once: the version probe');
   for (const kind of SHAPES.map(([k]) => k)) assert.ok(sites.some(s => s.kind === kind), `the pattern "${kind}" still matches something`);
