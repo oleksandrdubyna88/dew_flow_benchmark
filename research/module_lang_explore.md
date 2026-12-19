@@ -874,6 +874,39 @@ answers; the file is written only when both checks pass (a failed check publishe
 skip with a reason without it and fail under `BENCH_REQUIRE_SANDBOX=1`): `coai-bridge-box` (T-EP3), `coai-git-box` (T-EP3b cases 1 to 5, T-EP3c), and, with the pin in place and `COAI_FAKECLI` set to the built fake CLI of coai (`src_mcp/tests_fakecli` of
 `dew_flow_connect_other_ais`), `coai-real` (T-EP5 fake) and case 6 of `coai-git-box`. `coai-live` (T-EP4, T-EP5 live) runs only with `ENGAGE_LIVE=1`. **Run 2026-12-18, both pass:** a real plan round answered in coai's box with the operator's login files unchanged and no login shape in any retained file (T-EP4); the flow plan → resolve → code → resolve gave one round per review call (`PlanReview` 1 and `CodeReview` 1, both `proceed`), and the first real fixtures are `minigit-bench/test/fixtures/real/coai-7e65eab3997c/` (`db.json`, `usage.jsonl`) (T-EP5). A `resolve` decides every open finding of coai's `status` (`pending`): with an empty list coai keeps the round open and refuses the next review with no verdict, which the first live run showed.
 
+### The private copy of the agent's repository (E10 PR 2)
+
+The agent can rename a hostile `.git/config` over the real one while coai (which holds the agy login copy) runs git, so a program of the agent could run in coai's box. The owner chose to close this by a private copy (decision B): before each coai call that reads the
+repository, the host makes a copy the agent cannot reach, and coai's box reads only that. This part of PR 2 is the copy itself; its use by the box and the bridge is described in the next paragraphs of this section as it is built.
+
+```mermaid
+flowchart LR
+  AG["agent's folders<br/>box/work, box/wt"] -->|"read-only, /tmp/live"| CP
+  subgraph CP["copy box (no login, no network)"]
+    SC["harness/coai-copy.mjs<br/>two walks, refs hash, git limits"]
+  end
+  SC -->|"crepo/next (bound at the final paths)"| ST["staging folder"]
+  ST --> CK["copyProblems (lstat only)"]
+  CK --> SW["swapCopy: renames + marker"]
+  SW --> LV["crepo/live/{work,wt}"]
+```
+
+| File | What it is |
+|---|---|
+| `harness/coai-copy.mjs`, `coai-copy-git.mjs`, `coai-copy-tree.mjs` | the script of the copy box, `node coai-copy.mjs <spec.json>`; node builtins only; `runCopy(spec, seams)` is the whole pass. Every read opens with `O_NOFOLLOW` and takes the kind from the descriptor; names are bytes; every stat is a bigint stat. One JSON line on stdout: `{ ok, rule, git, counts }`, no name and no content |
+| `lib/coai-copy-box.mjs` (pure) | `copyBoxArgv`, `copyEnv` (14 literal keys), `copySpec`, `COPY_BOUNDS`, `COPY_SENTENCES` (the sentence of each refusal rule) |
+| `lib/coai-copy.mjs` (I/O) | `prepareCopy` (the folders, the three script files as byte copies), `refreshCopy` (never throws; at most `COPY_PASSES` = 3 passes; the box runs under `runBounded` with `COPY_TIMEOUT_MS` = 120 s and an abort kills its tree by `killTree` and awaits its end), the log `coai-copy.ndjson` |
+| `lib/coai-copy-check.mjs` (I/O) | `copyProblems`: the host's own `lstat` check of the staging folder (a link, a special file, `nlink` over 1, a `.git` in a wrong place, a name outside the lists, a config that is not the host text, a `.git` file, `commondir` or `gitdir` that is not the host text, the staging bounds) |
+| `lib/coai-copy-swap.mjs` (I/O) | `swapCopy` and `recoverSwap`: all synchronous; a marker file, four renames, the marker removed; a recovery that can be cut at any rename and run again |
+
+**What is copied.** `HEAD` (after a shape check), the refs of `refs/heads` and `refs/tags` (loose files and the lines of `packed-refs`; a bad name is dropped and counted), the loose objects and the pack files as bytes, the session worktrees (a direct child of `box/wt` whose `.git`
+file names `<work>/.git/worktrees/<id>`; 8 at most) rebuilt from host text, and the working files as NEW files (a link becomes a regular file with the target text; a nested `.git` in any case, a FIFO, a socket and a device are left out and counted). Never copied: the config, `hooks`, `modules`, `info`, the
+index, `.idx` files, `logs`, `config.worktree`. The config is `COAI_GIT_CONFIG`; git in the copy box builds each `.idx` and the index.
+
+**One pass.** The script reads the refs (a hash and the `(ino, ctime)` of each ref file), copies refs, objects, worktrees and files (the first walk keeps `(size, mtime, ctime, ino)` of each entry), walks again with `lstat` only and compares, hashes the refs again, then runs git in the copy, each call under
+`prlimit --as --fsize --cpu` with a 60 s timeout: `index-pack`, an expanded-size check of every commit's tree (entries, bytes and levels, each tree counted once, so ten trees that name 10^8 files stop at once), `fsck --connectivity-only` and `read-tree HEAD`. A change during the pass is `copy-torn` and the host tries again, three passes at most.
+The rules a refusal can have: `copy-shape`, `copy-bound`, `copy-torn`, `copy-verify`, `copy-error`, `copy-recover` (and `copy-abort`, which is only logged).
+
 ## Data
 
 - Private, outside every git tree (mode 0700): `~/rsd/lang-v2/explore/` — `package-NN/<run>/` (a package's records, `s.json`), `refs-NN/<stack>/` (the two references), `heldout/` and `heldout-NN/` (generator, cases,

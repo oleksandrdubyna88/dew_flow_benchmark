@@ -307,6 +307,8 @@ shapes above are the other widening of this module. `lib/coai-usage.mjs` (the co
 `rounds`, `reviewers`, `findings` and others; the real `rounds.stage` values are `PlanReview`, `CodeReview`, `DocumentReview`, `status` is `done` and `verdict` is `proceed`. The reader's REAL fixtures from a live round are `fixtures/real/coai-7e65eab3997c/db.json` and
 `usage.jsonl`, written by lang-explore's live T-EP5 on 2026-12-18 (plan and code rounds with the real agy).
 
+**The private copy's layout keys (E10 PR 2, W3).** `layoutPaths` gains `crepo` (`<session>/crepo`: the private copy of the agent's repository that coai's box reads; the agent box binds none of it), `coaiDb` (`coai-db`) and `coaiDbTmp` (`coai-db.tmp`), and the files `crepoSpec` (`crepo/spec.json`), `crepoSwap` (`crepo/swapping`, the marker of a swap in progress), `coaiCopyLog` (`coai-copy.ndjson`) and `coaiDbCopy` (`coai-db/coai.db`). Every old key keeps its value and `sessionLayout` makes the same folders as before (`test/sandbox-layout-coai.test.mjs`, W3 cases); the folders are made by lang-explore's `prepareCopy` and the database copy, never by `sessionLayout`.
+
 - **`lib/canary-plan.mjs`** — `sessionCanaryTargets`: one canary in each existing operator project folder and its `memory/`,
   and one in the partner's `CLAUDE_CONFIG_DIR/projects/`. Planting stays `policy-ab-quick/lib/canaries.mjs` (`plantTargets`,
   manifest first; `unplant` takes extra roots).

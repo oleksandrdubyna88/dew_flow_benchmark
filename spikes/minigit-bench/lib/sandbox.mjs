@@ -57,6 +57,8 @@ export function layoutPaths(root, rid) {
     // E10 PR 1 (W1): `wt` = the agent's worktrees, `coai` = coai's data folder (read-write only in coai's box), `cbox` = what only coai's box binds. coai's proxy socket is in `cbox`, NOT in `net`: the agent box binds `net`
     // read-only, and a unix socket in a read-only bind still accepts a connection (v1 N-2), so a socket there would give the agent the vendor hosts.
     wt: at('box', 'wt'), coai: at('coai'), cbox: at('cbox'),
+    // E10 PR 2 (W3): `crepo` = the private copy of the agent's repository (`crepo/live/{work,wt}` is what coai's box binds; `crepo/stage` is built, then renamed in), `coaiDb` / `coaiDbTmp` = the copied coai database (E10 section 8).
+    crepo: at('crepo'), coaiDb: at('coai-db'), coaiDbTmp: at('coai-db.tmp'),
     sockets: Object.freeze({ proxy: at('net', 'proxy.sock'), api: at('net', 'api.sock'), otel: at('net', 'otel.sock'), coai: at('net', 'coai.sock'), coaiProxy: at('cbox', 'px.sock') }),
     files: Object.freeze({
       settings: at('harness', 'settings.json'), mcp: at('harness', 'mcp.json'), audit: at('harness', 'audit.mjs'), boxInit: at('harness', 'box-init.mjs'), gitconfig: at('harness', 'gitconfig'),
@@ -66,6 +68,7 @@ export function layoutPaths(root, rid) {
       coaiPipe: at('harness', 'coai-pipe.mjs'), cboxInit: at('cbox', 'box-init.mjs'), coaiGitGuard: at('cbox', 'coai-git.mjs'), coaiGitBin: at('cbox', 'bin', 'git'), coaiGitConfig: at('cbox', 'gitconfig'),
       coaiSettings: at('coai', 'settings.json'), coaiBridgeLog: at('coai-bridge.ndjson'), coaiEgressLog: at('coai-egress.ndjson'), coaiArgv: at('coai-argv.json'), coaiLogin: at('coai-login.json'),
       coaiStderr: at('coai-stderr.txt'), coaiProviders: at('coai-providers.json'),
+      crepoSpec: at('crepo', 'spec.json'), crepoSwap: at('crepo', 'swapping'), coaiCopyLog: at('coai-copy.ndjson'), coaiDbCopy: at('coai-db', 'coai.db'),
     }),
   });
 }
