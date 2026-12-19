@@ -7,7 +7,7 @@ import { launchSession } from '../lib/session-launch.mjs';
 import { agentBoxArgv, agentEnv, dummyToken, layoutPaths, sessionLayout } from '../lib/sandbox.mjs';
 import { spikeDir, tmpDir } from './helpers.mjs';
 
-const HOME = '/home/someone';
+const HOME = '/opuser/someone';
 const EVERYTHING_EXISTS = Object.freeze({ exists: () => true, listDir: () => [] });
 const json = value => `${JSON.stringify(value, null, 2)}\n`;
 

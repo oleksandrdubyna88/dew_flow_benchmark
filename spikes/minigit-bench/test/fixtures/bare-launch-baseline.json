@@ -11,7 +11,7 @@
     "--proc",
     "/proc",
     "--tmpfs",
-    "/home/someone",
+    "/opuser/someone",
     "--tmpfs",
     "/mnt",
     "--tmpfs",

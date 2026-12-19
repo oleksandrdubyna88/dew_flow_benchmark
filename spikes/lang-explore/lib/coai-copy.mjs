@@ -158,12 +158,13 @@ async function passes(ctx, n = 1) {
 }
 
 /** One line of `coai-copy.ndjson` (append, 0600): `{ t, seq, tool, id, passes, ms, rule, git, recovered, counts }`. A write that fails is reported on stderr and does not change the result. */
-function logLine({ layout, tool, id }, facts) {
+function logLine({ layout, tool, id, seams }, facts) {
+  const now = seams?.now ?? Date.now;
   const file = layout.files.coaiCopyLog;
   const seq = (seqByLog.get(file) ?? 0) + 1;
   seqByLog.set(file, seq);
   try {
-    nodeFs.appendFileSync(file, `${JSON.stringify({ t: new Date().toISOString(), seq, tool: tool ?? null, id: id ?? null, ...facts })}\n`, { mode: 0o600 });
+    nodeFs.appendFileSync(file, `${JSON.stringify({ t: new Date(now()).toISOString(), seq, tool: tool ?? null, id: id ?? null, ...facts })}\n`, { mode: 0o600 });
   } catch (e) {
     process.stderr.write(`coai-copy: the copy log could not be written (${fsFailure(e)})\n`);
   }
@@ -191,7 +192,7 @@ async function guarded(ctx, started) {
 }
 
 /**
- * A new copy of the agent's folders, swapped in (spec 5.4). `seams` (tests only): `fs`, `run` (the launcher of the box), `argv` (a replacement of the whole box argv), `spec`, `exists`. `command` replaces the script's command inside the real box.
+ * A new copy of the agent's folders, swapped in (spec 5.4). `seams` (tests only): `now`, `fs`, `run` (the launcher of the box), `argv` (a replacement of the whole box argv), `spec`, `exists`. `command` replaces the script's command inside the real box.
  * -> `ok({ passes, ms, counts, recovered })` or `fail(rule, { passes, ms })`; never throws.
  */
 export async function refreshCopy({ layout, operatorHome, nodeDir, cellId, tool, id, signal, command = null, seams = {} }) {

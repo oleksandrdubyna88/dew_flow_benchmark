@@ -64,7 +64,7 @@ export function copyBoxArgv({ layout, operatorHome, nodeDir, exists, command = n
 /** The refusal the agent reads (spec 5.4): a fixed sentence for each rule, never a value. `copy-abort` has none: the session is ending and no answer is sent. */
 export const COPY_SENTENCES = Object.freeze({
   'copy-shape': 'the work folder is not a repository with a real .git folder and a HEAD that names a branch or a commit',
-  'copy-bound': 'the work folders or a commit hold more than 20000 entries or 512 MiB, or a file over 64 MiB; remove build output or large files and call again',
+  'copy-bound': `the work folders or a commit hold more than ${COPY_BOUNDS.entries} entries or ${COPY_BOUNDS.copyBytes / MIB} MiB, or a file over ${COPY_BOUNDS.fileBytes / MIB} MiB; remove build output or large files and call again`,
   'copy-torn': 'the repository changed three times while its copy was made; call again when nothing writes to it',
   'copy-verify': 'git could not read the copy of the repository',
   'copy-error': 'the copy of the repository could not be made (a harness error)',

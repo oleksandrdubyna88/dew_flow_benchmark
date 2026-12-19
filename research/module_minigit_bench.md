@@ -526,8 +526,8 @@ the pins, every `global.json`. *What changed:* the box.
   `lib/sandbox.mjs` (`agentBoxPrefix`; `boxView` reads a recorded argv), `lib/preflight.mjs` (`bwrap --version`, no box),
   lang-explore's `lib/score.mjs` (`withEnv`: the `--setenv` triples of an argv `scoreBoxArgv` built) and lang-explore's
   `lib/oracle.mjs` (`bruteBoxArgv`: the box of `python3 -I brute.py` over private material; it binds no toolchain, builds and scores
-  nothing, and so takes no pin) and lang-explore's `lib/coai-box.mjs` (`coaiBoxArgv`, E10 PR 1: the box of coai; no toolchain, no pin; the
-  two are the builders without the list, each named with that reason). `spikes/lang-bench` builds boxes of
+  nothing, and so takes no pin) and lang-explore's `lib/coai-box.mjs` (`coaiBoxArgv`, E10 PR 1: the box of coai; no toolchain, no pin) and lang-explore's `lib/coai-copy-box.mjs` (`copyBoxArgv`, E10 PR 2: the copy box of the private copy; no login, no network, no toolchain, no pin; the
+  last three are the builders without the list, each named with that reason, and five argvs are opened in all). `spikes/lang-bench` builds boxes of
   its own (a pinned SDK directory, the whole distribution hidden) and is outside this scan.
 - **`lib/bwrap.mjs` is pinned, and is byte for byte what main holds.** It is one of the 22 files of the language comparison's execution-layer
   identity (`spikes/lang-bench/inputs/specs.d/exec-layer.json`, part of the frozen spec `spec-frozen-B-20261118`; the identity is the
