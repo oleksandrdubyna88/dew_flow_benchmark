@@ -55,7 +55,7 @@ test('Case_1_a_hostile_git_config_hooks_include_worktree_config_and_attributes_m
   writeHostileRepository(open.layout);
   const naive = path.join(open.layout.dir, 'naive');
   for (const name of ['work', 'wt']) cpSync(path.join(open.layout.dir, 'box', name), path.join(naive, name), { recursive: true, verbatimSymlinks: true });
-  const { PATH, GIT_CONFIG_COUNT, GIT_CONFIG_KEY_0, GIT_CONFIG_KEY_1, GIT_CONFIG_VALUE_0, GIT_CONFIG_VALUE_1, ...rest } = open.env();
+  const { PATH, GIT_CONFIG_COUNT, GIT_CONFIG_KEY_0, GIT_CONFIG_KEY_1, GIT_CONFIG_KEY_2, GIT_CONFIG_VALUE_0, GIT_CONFIG_VALUE_1, GIT_CONFIG_VALUE_2, ...rest } = open.env();
   const env = { ...rest, PATH: '/usr/bin:/bin' };
   const args = controlArgv(open, naive, ['sh', '-c', script(COMMANDS(open.layout))]);
   const control = await open.run(script(COMMANDS(open.layout)), { env, args });

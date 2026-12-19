@@ -7,6 +7,7 @@ import { test } from 'node:test';
 import { ownedFor } from '../../../.agents/conventions/tools/lib/owned.mjs';
 import { shellQuote } from '../../minigit-bench/capture/capture-plan.mjs';
 import { layoutPaths } from '../../minigit-bench/lib/sandbox.mjs';
+import { tmpDir } from '../../minigit-bench/test/helpers.mjs';
 import { COAI_ENV_KEYS, COAI_EXTRA_HIDDEN, COAI_GIT_CONFIG, coaiBoxArgv, coaiEnv, coaiGitBin } from '../lib/coai-box.mjs';
 import { COPY_ENV_KEYS, copyBoxArgv, copyEnv } from '../lib/coai-copy-box.mjs';
 
@@ -104,8 +105,8 @@ test('The_environment_keys_are_the_literal_sorted_list_and_carry_the_values_of_t
   assert.deepEqual(Object.keys(env).sort(), [...COAI_ENV_KEYS]);
   assert.deepEqual([...COAI_ENV_KEYS], [...COAI_ENV_KEYS].sort());
   assert.deepEqual(env, {
-    BENCH_CELL: 'cell-s1', COAI_DATA_DIR: layout.coai, GIT_ATTR_NOSYSTEM: '1', GIT_CONFIG_COUNT: '2', GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_KEY_0: 'core.hooksPath', GIT_CONFIG_KEY_1: 'core.fsmonitor',
-    GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_VALUE_0: '/dev/null', GIT_CONFIG_VALUE_1: 'false', GIT_TERMINAL_PROMPT: '0', GODEBUG: 'tlsechgrease=0', HOME: operatorHome, HTTPS_PROXY: 'http://127.0.0.1:3128', HTTP_PROXY: 'http://127.0.0.1:3128',
+    BENCH_CELL: 'cell-s1', COAI_DATA_DIR: layout.coai, GIT_ATTR_NOSYSTEM: '1', GIT_CONFIG_COUNT: '3', GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_KEY_0: 'core.hooksPath', GIT_CONFIG_KEY_1: 'core.fsmonitor', GIT_CONFIG_KEY_2: 'safe.bareRepository',
+    GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_VALUE_0: '/dev/null', GIT_CONFIG_VALUE_1: 'false', GIT_CONFIG_VALUE_2: 'explicit', GIT_TERMINAL_PROMPT: '0', GODEBUG: 'tlsechgrease=0', HOME: operatorHome, HTTPS_PROXY: 'http://127.0.0.1:3128', HTTP_PROXY: 'http://127.0.0.1:3128',
     LANG: 'C.UTF-8', NO_PROXY: '127.0.0.1,localhost', PATH: `${layout.cbox}/bin:/usr/bin:/bin`, TMPDIR: '/tmp', XDG_DATA_HOME: `${layout.coai}/local`,
   });
 });
@@ -182,6 +183,21 @@ test('T_EP1_the_copy_box_argv_is_the_literal_list_of_the_spec_in_its_order_and_i
     '--unshare-net', '--unshare-pid', '--die-with-parent', '--new-session', '--unshare-ipc', '--chdir', layout.work, '--',
     `${nodeDir}/bin/node`, '--max-old-space-size=256', `${layout.crepo}/bin/coai-copy.mjs`, layout.files.crepoSpec,
   ]);
-  assert.deepEqual([...COPY_ENV_KEYS], ['BENCH_CELL', 'GIT_ATTR_NOSYSTEM', 'GIT_CONFIG_COUNT', 'GIT_CONFIG_GLOBAL', 'GIT_CONFIG_KEY_0', 'GIT_CONFIG_KEY_1', 'GIT_CONFIG_NOSYSTEM', 'GIT_CONFIG_VALUE_0', 'GIT_CONFIG_VALUE_1', 'GIT_TERMINAL_PROMPT', 'HOME', 'LANG', 'PATH', 'TMPDIR']);
+  assert.deepEqual([...COPY_ENV_KEYS], ['BENCH_CELL', 'GIT_ATTR_NOSYSTEM', 'GIT_CONFIG_COUNT', 'GIT_CONFIG_GLOBAL', 'GIT_CONFIG_KEY_0', 'GIT_CONFIG_KEY_1', 'GIT_CONFIG_KEY_2', 'GIT_CONFIG_NOSYSTEM', 'GIT_CONFIG_VALUE_0', 'GIT_CONFIG_VALUE_1', 'GIT_CONFIG_VALUE_2', 'GIT_TERMINAL_PROMPT', 'HOME', 'LANG', 'PATH', 'TMPDIR']);
   assert.deepEqual(Object.keys(copyEnv({ cellId: 'c' })).sort(), [...COPY_ENV_KEYS]);
+});
+
+test('git_started_in_a_folder_that_holds_a_bare_repository_refuses_to_read_it_under_the_environment_of_coais_box_and_of_the_copy_box', () => {
+  const dir = tmpDir('bare-explicit');
+  const bare = path.join(dir, 'embedded');
+  assert.equal(spawnSync('/usr/bin/git', ['init', '-q', '--bare', bare], { encoding: 'utf8', timeout: 30_000, env: { PATH: '/usr/bin:/bin', HOME: dir, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' } }).status, 0);
+  writeFileSync(path.join(bare, 'config'), '[core]\n\trepositoryformatversion = 0\n\tbare = true\n\tfsmonitor = /bin/true\n');
+  const ask = env => spawnSync('/usr/bin/git', ['-C', bare, 'rev-parse', '--git-dir'], { encoding: 'utf8', timeout: 30_000, env: { ...env, PATH: '/usr/bin:/bin', HOME: dir } });
+  const plain = ask({ GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' });
+  assert.equal(plain.status, 0, 'a git with no such key reads the embedded bare repository');
+  for (const [label, env] of [['coai', coaiEnv(ENV_ARGS)], ['copy box', copyEnv({ cellId: 'c' })]]) {
+    const refused = ask(env);
+    assert.notEqual(refused.status, 0, `${label}: git read the embedded bare repository`);
+    assert.match(refused.stderr, /cannot use bare repository/, label);
+  }
 });

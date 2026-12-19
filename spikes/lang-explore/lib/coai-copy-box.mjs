@@ -22,14 +22,14 @@ export const COPY_BOUNDS = Object.freeze({
 
 /** The one literal key list of the copy box's environment, sorted (a test diffs it against `copyEnv`'s keys). */
 export const COPY_ENV_KEYS = Object.freeze([
-  'BENCH_CELL', 'GIT_ATTR_NOSYSTEM', 'GIT_CONFIG_COUNT', 'GIT_CONFIG_GLOBAL', 'GIT_CONFIG_KEY_0', 'GIT_CONFIG_KEY_1', 'GIT_CONFIG_NOSYSTEM', 'GIT_CONFIG_VALUE_0', 'GIT_CONFIG_VALUE_1', 'GIT_TERMINAL_PROMPT', 'HOME', 'LANG', 'PATH', 'TMPDIR',
+  'BENCH_CELL', 'GIT_ATTR_NOSYSTEM', 'GIT_CONFIG_COUNT', 'GIT_CONFIG_GLOBAL', 'GIT_CONFIG_KEY_0', 'GIT_CONFIG_KEY_1', 'GIT_CONFIG_KEY_2', 'GIT_CONFIG_NOSYSTEM', 'GIT_CONFIG_VALUE_0', 'GIT_CONFIG_VALUE_1', 'GIT_CONFIG_VALUE_2', 'GIT_TERMINAL_PROMPT', 'HOME', 'LANG', 'PATH', 'TMPDIR',
 ]);
 
 /** The environment of the copy box: a fixed allow-list, never the parent's. The git values are those of coai's box (PR 1 spec 2.2); `HOME` names nothing. */
 export function copyEnv({ cellId }) {
   return Object.freeze({
-    BENCH_CELL: cellId, GIT_ATTR_NOSYSTEM: '1', GIT_CONFIG_COUNT: '2', GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_KEY_0: 'core.hooksPath', GIT_CONFIG_KEY_1: 'core.fsmonitor', GIT_CONFIG_NOSYSTEM: '1',
-    GIT_CONFIG_VALUE_0: '/dev/null', GIT_CONFIG_VALUE_1: 'false', GIT_TERMINAL_PROMPT: '0', HOME: '/nonexistent', LANG: 'C.UTF-8', PATH: '/usr/bin:/bin', TMPDIR: '/tmp',
+    BENCH_CELL: cellId, GIT_ATTR_NOSYSTEM: '1', GIT_CONFIG_COUNT: '3', GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_KEY_0: 'core.hooksPath', GIT_CONFIG_KEY_1: 'core.fsmonitor', GIT_CONFIG_KEY_2: 'safe.bareRepository', GIT_CONFIG_NOSYSTEM: '1',
+    GIT_CONFIG_VALUE_0: '/dev/null', GIT_CONFIG_VALUE_1: 'false', GIT_CONFIG_VALUE_2: 'explicit', GIT_TERMINAL_PROMPT: '0', HOME: '/nonexistent', LANG: 'C.UTF-8', PATH: '/usr/bin:/bin', TMPDIR: '/tmp',
   });
 }
 

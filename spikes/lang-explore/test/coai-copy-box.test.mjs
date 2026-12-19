@@ -45,7 +45,7 @@ test('The_copy_environment_keys_are_the_literal_sorted_list_and_the_git_values_a
   const env = copyEnv({ cellId: 'cell-x-coai' });
   assert.deepEqual(Object.keys(env).sort(), [...COPY_ENV_KEYS]);
   assert.deepEqual([...COPY_ENV_KEYS], [...COPY_ENV_KEYS].sort());
-  assert.deepEqual([env.BENCH_CELL, env.HOME, env.PATH, env.GIT_CONFIG_KEY_0, env.GIT_CONFIG_VALUE_0, env.GIT_CONFIG_KEY_1, env.GIT_CONFIG_VALUE_1], ['cell-x-coai', '/nonexistent', '/usr/bin:/bin', 'core.hooksPath', '/dev/null', 'core.fsmonitor', 'false']);
+  assert.deepEqual([env.BENCH_CELL, env.HOME, env.PATH, env.GIT_CONFIG_COUNT, env.GIT_CONFIG_KEY_0, env.GIT_CONFIG_VALUE_0, env.GIT_CONFIG_KEY_1, env.GIT_CONFIG_VALUE_1, env.GIT_CONFIG_KEY_2, env.GIT_CONFIG_VALUE_2], ['cell-x-coai', '/nonexistent', '/usr/bin:/bin', '3', 'core.hooksPath', '/dev/null', 'core.fsmonitor', 'false', 'safe.bareRepository', 'explicit']);
 });
 
 test('The_copy_spec_names_the_live_and_final_paths_the_bounds_and_the_two_programs_and_every_refusal_rule_has_a_sentence', () => {

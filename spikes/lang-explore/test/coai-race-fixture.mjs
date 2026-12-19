@@ -106,7 +106,7 @@ function naiveCopyOf(layout) {
 export async function controlRound(rig, branch) {
   const { layout } = rig;
   const naive = naiveCopyOf(layout);
-  const { PATH, GIT_CONFIG_COUNT, GIT_CONFIG_KEY_0, GIT_CONFIG_KEY_1, GIT_CONFIG_VALUE_0, GIT_CONFIG_VALUE_1, ...rest } = rig.env();
+  const { PATH, GIT_CONFIG_COUNT, GIT_CONFIG_KEY_0, GIT_CONFIG_KEY_1, GIT_CONFIG_KEY_2, GIT_CONFIG_VALUE_0, GIT_CONFIG_VALUE_1, GIT_CONFIG_VALUE_2, ...rest } = rig.env();
   const env = { ...rest, PATH: '/usr/bin:/bin', STUB_MODE: 'git', STUB_HANDSHAKE: '0' };
   const box = rig.spawnBox([`${nodeDir}/bin/node`, STUB], { env, args: controlArgv(rig, naive, [`${nodeDir}/bin/node`, STUB]) });
   const args = { repoPath: layout.work, branch };
@@ -120,7 +120,7 @@ export function copyOf(copy, rig) {
   return copy === null ? null : ({ tool, id, signal }) => rig.refresh({ tool, id, signal });
 }
 
-/** The expected `git config --show-origin --list` lines of coai's box over the trusted config: its own lines, then the two keys of the environment. */
+/** The expected `git config --show-origin --list` lines of coai's box over the trusted config: its own lines, then the three keys of the environment. */
 export function trustedOrigins(work) {
   const lines = [];
   let section = '';
@@ -130,7 +130,7 @@ export function trustedOrigins(work) {
     if (header !== null) section = header[1];
     else if (pair !== null) lines.push(`file:${work}/.git/config\t${section}.${pair[1].toLowerCase()}=${pair[2]}`);
   }
-  return [...lines, 'command line:\tcore.hookspath=/dev/null', 'command line:\tcore.fsmonitor=false'];
+  return [...lines, 'command line:\tcore.hookspath=/dev/null', 'command line:\tcore.fsmonitor=false', 'command line:\tsafe.barerepository=explicit'];
 }
 
 /** Start everything of one rig: coai's box (stub in git mode, or the given command), the proxy, the bridge, and the client. `refresh` is the copy's, or null. */
