@@ -119,7 +119,7 @@ export const stagedWt = (src, ...p) => path.join(src.final.wt, ...p);
 
 const SCRIPTS = Object.freeze({ coaiCopy: `${HARNESS}coai-copy.mjs`, coaiCopyGit: `${HARNESS}coai-copy-git.mjs`, coaiCopyTree: `${HARNESS}coai-copy-tree.mjs`, coaiCopyProc: PROC });
 
-/** A session's copy folders as `prepareCopy` makes them, with generation `old` in `live/` (a `GEN.txt` in `work` and in `wt`). `layout` is a real layout, so the host functions run on their real paths. */
+/** A session's copy folders as `prepareCopy` makes them, with generation `old` in `live/` (`GEN_FILES`: a working file in `work` and one in the worktree `w1`). `layout` is a real layout, so the host functions run on their real paths. */
 export function copySession(prefix) {
   const root = tmpDir(prefix);
   const layout = layoutPaths(root, 'r1');
@@ -127,16 +127,25 @@ export function copySession(prefix) {
   const made = prepareCopy({ layout, harnessSources: SCRIPTS });
   if (made.ok === false) throw new Error(made.reason);
   const live = path.join(layout.crepo, 'live');
-  for (const n of ['work', 'wt']) writeFileSync(path.join(live, n, 'GEN.txt'), 'old');
-  return { root, layout, crepo: layout.crepo, live, gens: () => ['work', 'wt'].map(n => readFileSync(path.join(live, n, 'GEN.txt'), 'utf8')) };
+  mkdirSync(path.join(live, 'wt', 'w1'));
+  for (const rel of GEN_FILES) writeFileSync(path.join(live, rel), 'old');
+  return { root, layout, crepo: layout.crepo, live, gens: () => GEN_FILES.map(rel => readFileSync(path.join(live, rel), 'utf8')) };
 }
 
-/** The staging folder of a swap test, made by hand: generation `new`. */
+/** The two files that tell the generations apart: a working file of `work` and one of the worktree `w1` (a `wt` folder holds worktree folders only, as the host's check demands). */
+const GEN_FILES = Object.freeze(['work/GEN.txt', 'wt/w1/GEN.txt']);
+
+/** The staging folder of a swap test, made by hand: generation `new`, with the one worktree `w1` as the script makes it (the host's texts). */
 export function stageNew(session) {
-  for (const n of ['work', 'wt']) {
-    mkdirSync(path.join(session.crepo, 'next', n), { recursive: true });
-    writeFileSync(path.join(session.crepo, 'next', n, 'GEN.txt'), 'new');
-  }
+  const { layout, crepo } = session;
+  const next = path.join(crepo, 'next');
+  const meta = path.join(next, 'work', '.git', 'worktrees', 'w1');
+  mkdirSync(meta, { recursive: true });
+  mkdirSync(path.join(next, 'wt', 'w1'), { recursive: true });
+  writeFileSync(path.join(meta, 'commondir'), '../..\n');
+  writeFileSync(path.join(meta, 'gitdir'), `${layout.wt}/w1/.git\n`);
+  writeFileSync(path.join(next, 'wt', 'w1', '.git'), `gitdir: ${layout.work}/.git/worktrees/w1\n`);
+  for (const rel of GEN_FILES) writeFileSync(path.join(next, rel), 'new');
 }
 
 const SCRIPT_LINE = { ok: true, rule: null, git: null, counts: {} };

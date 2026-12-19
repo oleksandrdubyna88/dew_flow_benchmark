@@ -5,7 +5,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { ok } from '../../minigit-bench/lib/result.mjs';
 import { runBounded } from '../../minigit-bench/lib/run.mjs';
-import { COPY_PASSES, refreshCopy } from '../lib/coai-copy.mjs';
+import { COPY_BOUNDS, COPY_PASSES, refreshCopy } from '../lib/coai-copy.mjs';
 import { copySession, refreshArgs, refreshSeams, stubRun } from './coai-copy-fixture.mjs';
 
 const torn = (git = null) => ({ ok: false, rule: 'copy-torn', git, counts: {} });
@@ -103,7 +103,7 @@ test('T_EP13_refresh_every_refresh_adds_one_line_to_the_copy_log_with_the_fields
   const lines = logLines(s);
   assert.equal(lines.length, 2);
   assert.deepEqual(lines.map(l => l.seq), [1, 2]);
-  assert.deepEqual(Object.keys(lines[0]).sort(), ['counts', 'git', 'id', 'ms', 'passes', 'recovered', 'rule', 't', 'tool', 'seq'].sort());
+  assert.deepEqual(Object.keys(lines[0]).sort(), ['bound', 'counts', 'git', 'id', 'ms', 'passes', 'recovered', 'rule', 't', 'tool', 'seq'].sort());
   assert.deepEqual([lines[0].tool, lines[0].id, lines[0].rule, lines[0].passes], ['open', 7, null, 1]);
   assert.deepEqual([lines[1].tool, lines[1].rule, lines[1].passes], ['review_code', 'copy-torn', COPY_PASSES]);
   assert.equal(statSync(s.layout.files.coaiCopyLog).mode & 0o777, 0o600);
@@ -114,4 +114,18 @@ test('T_EP13_refresh_never_throws_a_harness_failure_is_copy_error', async () => 
   const s = copySession('ep13-r-throws');
   const r = await refresh(s, async () => { throw new Error('the launcher broke'); });
   assert.deepEqual([r.ok, r.reason], [false, 'copy-error']);
+});
+
+test('a_copy_bound_from_the_script_carries_the_name_of_the_bound_to_the_answer_and_to_the_log', async () => {
+  const s = copySession('ep13-r-bound');
+  const box = stubRun(s, [{ ok: false, rule: 'copy-bound', git: null, bound: 'refs', counts: {} }]);
+  const r = await refresh(s, box.run);
+  assert.deepEqual([r.ok, r.reason, r.bound], [false, 'copy-bound', 'refs']);
+  assert.equal(logLines(s).at(-1).bound, 'refs');
+});
+
+test('a_staging_folder_over_the_staging_bound_is_copy_bound_with_the_bound_named', async () => {
+  const s = copySession('ep13-r-staged');
+  const r = await refresh(s, stubRun(s).run, {}, { spec: { live: { work: '/l/w', wt: '/l/t' }, final: { work: s.layout.work, wt: s.layout.wt }, bounds: { ...COPY_BOUNDS, stagedEntries: 1 } } });
+  assert.deepEqual([r.ok, r.reason, r.bound], [false, 'copy-bound', 'stagedEntries']);
 });

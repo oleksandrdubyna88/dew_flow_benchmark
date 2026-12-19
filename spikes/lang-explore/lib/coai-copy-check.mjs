@@ -7,10 +7,15 @@ import { COPY_BOUNDS } from './coai-copy-box.mjs';
 
 const { O_RDONLY, O_NOFOLLOW, O_NONBLOCK } = nodeFs.constants;
 const TOP = new Set(['work', 'wt']);
-const GIT_TOP = new Set(['HEAD', 'config', 'index', 'objects', 'refs', 'worktrees']);
+const GIT_FILES = new Set(['HEAD', 'config', 'index']);
 const WORKTREE_META = new Set(['HEAD', 'commondir', 'gitdir', 'index']);
 const PACK_FILE = /^pack-[0-9a-f]{40}\.(pack|idx|rev)$/;
-const WORKTREE_ID = /^[A-Za-z0-9._-]{1,100}$/;
+const HEX2 = /^[0-9a-f]{2}$/;
+const HEX38 = /^[0-9a-f]{38}$/;
+const REF_TEXT = /^[0-9a-f]{40}\n$/;
+const REF_BYTES = 41;
+/** The id of a worktree: the first character is a letter, a digit or `_` (so `.` and `..` are never an id). */
+const WORKTREE_ID = /^[A-Za-z0-9_][A-Za-z0-9._-]{0,99}$/;
 const isGit = name => name.toLowerCase() === '.git';
 const verify = problem => ({ rule: 'copy-verify', problem });
 
@@ -41,21 +46,38 @@ function entryProblem(st, parts) {
   const kind = KIND_CHECKS.find(([test]) => test(st));
   if (kind !== undefined) return verify(kind[1]);
   if (!gitNameOk(place, st, name)) return verify('an entry named .git is where none may be');
-  return place === 'in-git' ? gitNameProblem(parts) : null;
+  return place === 'in-git' ? gitShapeProblem(parts, st) : null;
 }
 
-/** The name rules inside `work/.git`: `[applies, allowed, sentence]`, `inner` = the parts below `work/.git`. */
-const NAME_RULES = Object.freeze([
-  [(inner) => inner.length === 1, (name) => GIT_TOP.has(name), 'a name in .git is not one the copy may hold'],
-  [(inner) => inner[0] === 'worktrees' && inner.length === 3, (name) => WORKTREE_META.has(name), 'a name in a worktree folder is not one the copy may hold'],
-  [(inner) => inner[0] === 'objects' && inner[1] === 'pack' && inner.length === 3, (name) => PACK_FILE.test(name), 'a name in objects/pack is not a pack or its index'],
+// The allow-list below `work/.git` (spec 5.4 step 3): a shape that is not listed here is a problem. Each area gives `(rest, st) => allowed`, `rest` = the parts below the area folder (never empty).
+const isFolder = st => st.isDirectory();
+const looseName = ([folder, file]) => HEX2.test(folder) && HEX38.test(file);
+const objectFile = (st, rest) => st.isFile() && (rest[0] === 'pack' ? PACK_FILE.test(rest[1]) : looseName(rest));
+const OBJECT_SHAPES = Object.freeze([(st, [a]) => isFolder(st) && (a === 'pack' || HEX2.test(a)), objectFile]);
+const refFile = st => st.isFile() && st.size === REF_BYTES;
+const REF_SHAPES = Object.freeze([(st, [kind]) => isFolder(st) && (kind === 'heads' || kind === 'tags')]);
+const WORKTREE_SHAPES = Object.freeze([(st, [id]) => isFolder(st) && WORKTREE_ID.test(id), (st, [, file]) => st.isFile() && WORKTREE_META.has(file)]);
+
+/** `shapes` is indexed by the depth below the area; `deeper` answers for a depth the list does not reach. */
+const areaOk = (shapes, deeper) => (rest, st) => {
+  const shape = shapes[rest.length - 1];
+  return shape === undefined ? deeper(st) : shape(st, rest);
+};
+
+const never = () => false;
+const AREAS = new Map([
+  ['objects', areaOk(OBJECT_SHAPES, never)],
+  ['refs', areaOk(REF_SHAPES, st => isFolder(st) || refFile(st))],
+  ['worktrees', areaOk(WORKTREE_SHAPES, never)],
 ]);
 
-function gitNameProblem(parts) {
-  const name = parts[parts.length - 1];
-  const inner = parts.slice(2);
-  const broken = NAME_RULES.find(([applies, allowed]) => applies(inner) && !allowed(name));
-  return broken === undefined ? null : verify(broken[2]);
+/** `work/.git/<name>` with nothing below it: the three areas are folders, `HEAD`, `config` and `index` are files, any other name is not allowed. */
+const topOk = (name, st) => (AREAS.has(name) ? isFolder(st) : GIT_FILES.has(name) && st.isFile());
+
+function gitShapeProblem(parts, st) {
+  const [area, ...rest] = parts.slice(2);
+  const ok = rest.length === 0 ? topOk(area, st) : (AREAS.get(area) ?? never)(rest, st);
+  return ok ? null : verify('a name or a kind in .git is not one the copy may hold');
 }
 
 /** Every entry under `dir`, depth first, as `{ parts, st }`. */
@@ -125,9 +147,31 @@ function linkedProblems(fs, dir, final) {
 
 const totalsOf = (fs, dir) => [...entries(fs, dir)].reduce((t, { st }) => ({ count: t.count + 1, bytes: t.bytes + (st.isFile() ? st.size : 0) }), { count: 0, bytes: 0 });
 
+const isRefFile = ({ parts, st }) => st.isFile() && parts.length >= 5 && parts.slice(0, 3).join('/') === 'work/.git/refs';
+
+/** A loose ref file is 40 hex and a line feed. */
+function refTextProblem(fs, dir, e) {
+  if (!isRefFile(e)) return [];
+  return REF_TEXT.test(textOf(fs, path.join(dir, ...e.parts)) ?? '') ? [] : [verify('a loose ref is not 40 hex and a line feed')];
+}
+
+/** The folders of `wt/` that the metadata of a listed worktree names. */
+function listedFolders(fs, dir, final) {
+  const metaDir = path.join(dir, 'work', '.git', 'worktrees');
+  const ids = names(fs, metaDir).filter(id => WORKTREE_ID.test(id));
+  return new Set(ids.map(id => gitdirMatch(fs, path.join(metaDir, id), final)?.[1]));
+}
+
+/** Every name in `wt/` must be the folder of a listed worktree; any other name there is a problem. */
+function wtProblems(fs, dir, final) {
+  const listed = listedFolders(fs, dir, final);
+  return names(fs, path.join(dir, 'wt')).filter(n => !listed.has(n)).map(() => verify('a name in wt is not the folder of a listed worktree'));
+}
+
 function sizeProblems(fs, dir, bounds) {
   const t = totalsOf(fs, dir);
-  return t.count > bounds.stagedEntries || t.bytes > bounds.stagedBytes ? [{ rule: 'copy-bound', problem: 'the copy is over the staging bound' }] : [];
+  if (t.count > bounds.stagedEntries) return [{ rule: 'copy-bound', problem: 'the copy is over the staging entry bound', bound: 'stagedEntries' }];
+  return t.bytes > bounds.stagedBytes ? [{ rule: 'copy-bound', problem: 'the copy is over the staging byte bound', bound: 'stagedBytes' }] : [];
 }
 
 /**
@@ -136,10 +180,11 @@ function sizeProblems(fs, dir, bounds) {
  * `O_NOFOLLOW`) not byte-equal to `COAI_GIT_CONFIG`; a `.git` file, `commondir` or `gitdir` that is not the expected host text (`final` = the final paths of the work and wt folders). The staging bound comes with `copy-bound`.
  */
 export function copyProblems(dir, { final, bounds = COPY_BOUNDS, fs = nodeFs }) {
-  const found = [...topProblems(fs, dir), ...configProblem(fs, dir), ...linkedProblems(fs, dir, final)];
-  for (const { st, parts } of entries(fs, dir)) {
-    const problem = entryProblem(st, parts);
+  const found = [...topProblems(fs, dir), ...configProblem(fs, dir), ...linkedProblems(fs, dir, final), ...wtProblems(fs, dir, final)];
+  for (const e of entries(fs, dir)) {
+    const problem = entryProblem(e.st, e.parts);
     if (problem !== null) found.push(problem);
+    found.push(...refTextProblem(fs, dir, e));
   }
   return [...found, ...sizeProblems(fs, dir, bounds)];
 }

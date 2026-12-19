@@ -3,14 +3,14 @@
 // The loose objects and the pack files are copied as bytes, as NEW files; git in the copy builds each `.idx` and the index, so no index file of the agent ever reaches coai. Every git call runs under `prlimit` (memory, file size, CPU), with a timeout and SIGKILL, because a pack
 // of 0.3 MiB can hold a 300 MiB file and ten tree objects can name 10^8 files (spec 2, measured). The expanded-size check bounds what git can make from the copy before coai checks a commit out.
 import { spawnSync } from 'node:child_process';
-import { CopyStop, addBytes, dirNamesOf, joinB, readStable, writeNew } from './coai-copy-tree.mjs';
+import { CopyStop, addBytes, boundStop, dirNamesOf, joinB, readStable, writeNew } from './coai-copy-tree.mjs';
 
 const HEX2 = /^[0-9a-f]{2}$/;
 const HEX38 = /^[0-9a-f]{38}$/;
 const PACK_NAME = /^pack-[0-9a-f]{40}\.pack$/;
 const OUT_OF_MEMORY = /Out of memory|Cannot allocate memory/i;
 const MAX_OUTPUT = 400 * 1024 * 1024;
-const bound = (detail, git = null) => new CopyStop('copy-bound', detail, git);
+const bound = boundStop;
 
 // The one shared kill of the three spikes (policy-ab-quick/lib/proc.mjs, node built-ins only) is a byte copy beside this script (`crepo/bin/proc.mjs`). Without it no git runs: a git that could not be killed with its children is never started.
 export const sharedKill = await import('./proc.mjs').then(m => m.killTree, () => null);
@@ -34,7 +34,7 @@ export function copyLoose(ctx, srcObjects, dstObjects) {
   let total = 0;
   for (const folder of dirNamesOf(ctx, srcObjects).filter(n => HEX2.test(latin(n)))) {
     total += copyLooseFolder(ctx, joinB(srcObjects, folder), joinB(dstObjects, folder));
-    if (total > ctx.bounds.looseObjects) throw bound('the repository holds more loose objects than the bound');
+    if (total > ctx.bounds.looseObjects) throw bound('looseObjects', 'the repository holds more loose objects than the bound');
   }
   ctx.counts.objects = total;
 }
@@ -42,7 +42,7 @@ export function copyLoose(ctx, srcObjects, dstObjects) {
 /** The packs (`pack-<40 hex>.pack`) as bytes, 50 at most; -> their names. The `.idx` files are not taken: git builds them. */
 export function copyPacks(ctx, srcPack, dstPack) {
   const names = dirNamesOf(ctx, srcPack).filter(n => PACK_NAME.test(latin(n)));
-  if (names.length > ctx.bounds.packs) throw bound('the repository holds more packs than the bound');
+  if (names.length > ctx.bounds.packs) throw bound('packs', 'the repository holds more packs than the bound');
   for (const name of names) {
     const r = readStable(ctx, joinB(srcPack, name));
     addBytes(ctx, r.bytes.length);
@@ -60,7 +60,7 @@ const failedEnd = (r, allowFail) => !(allowFail || r.status === 0);
 function judge(r, name, allowFail) {
   const harness = harnessError(r);
   if (harness !== null) throw harness;
-  if (endedByBound(r, Buffer.from(r.stderr ?? '').toString('latin1'))) throw bound('git ended by a timeout, a signal or a memory limit', name);
+  if (endedByBound(r, Buffer.from(r.stderr ?? '').toString('latin1'))) throw bound('git', 'git ended by a timeout, a signal or a memory limit', name);
   if (failedEnd(r, allowFail)) throw new CopyStop('copy-torn', 'git could not read the copy', name);
   return { status: r.status, stdout: r.stdout };
 }
@@ -89,7 +89,7 @@ export function indexPacks(ctx, packNames) {
 function listObjects(ctx) {
   const out = runGit(ctx, 'cat-file', ['cat-file', '--batch-all-objects', '--batch-check'], { cwd: ctx.spec.final.work }).stdout.toString('latin1');
   const lines = out.split('\n').filter(l => l !== '');
-  if (lines.length > ctx.bounds.objects) throw bound('the repository holds more objects than the bound');
+  if (lines.length > ctx.bounds.objects) throw bound('objects', 'the repository holds more objects than the bound');
   const listing = { sizes: new Map(), trees: [], commits: [], bytes: 0 };
   for (const line of lines) addListed(ctx, listing, line.split(' '));
   return listing;
@@ -100,13 +100,13 @@ const badSize = (ctx, n) => !(n >= 0) || n > ctx.bounds.objectBytes;
 
 function addListed(ctx, listing, [oid, type, size]) {
   const n = Number(size);
-  if (badSize(ctx, n)) throw bound('an object is over the size bound');
+  if (badSize(ctx, n)) throw bound('objectBytes', 'an object is over the size bound');
   listing.sizes.set(oid, n);
   const key = COUNTED[type];
   if (key === undefined) return;
   listing[key].push(oid);
   listing.bytes += n;
-  if (listing.bytes > ctx.bounds.readBytes) throw bound('the trees and commits are over the byte bound');
+  if (listing.bytes > ctx.bounds.readBytes) throw bound('readBytes', 'the trees and commits are over the byte bound');
 }
 
 /** The objects of a `cat-file --batch` output: `{ oid, type, content }` each; an object that is missing is `copy-torn`. */
@@ -169,14 +169,15 @@ function expandTree(ctx, known, raw, depth) {
 }
 
 const checkTotal = (ctx, t) => {
-  if (t.entries > ctx.bounds.treeEntries || t.bytes > ctx.bounds.treeBytes) throw bound('a commit expands to more files or bytes than the bound');
+  if (t.entries > ctx.bounds.treeEntries) throw bound('treeEntries', 'a commit expands to more files than the bound');
+  if (t.bytes > ctx.bounds.treeBytes) throw bound('treeBytes', 'a commit expands to more bytes than the bound');
 };
 
 /** The entries, bytes and levels a tree expands to, computed ONCE per tree (a tree that is met again costs one lookup); over a bound is `copy-bound`, a tree that names a missing object is `copy-torn`. */
 function expand(ctx, known, oid, depth) {
   const hit = known.memo.get(oid);
   if (hit !== undefined) return hit;
-  if (depth > ctx.bounds.treeDepth) throw bound('a tree is deeper than the bound');
+  if (depth > ctx.bounds.treeDepth) throw bound('treeDepth', 'a tree is deeper than the bound');
   const raw = known.objects.get(oid);
   if (raw === undefined) throw new CopyStop('copy-torn', 'a tree is missing', 'cat-file');
   const total = expandTree(ctx, known, raw, depth);

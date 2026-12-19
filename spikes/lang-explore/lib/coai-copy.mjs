@@ -61,7 +61,9 @@ function stage({ layout, fs, spec }) {
 const ruleOk = r => r.rule === null || RESULT_RULES.has(r.rule);
 const gitOk = r => r.git === null || typeof r.git === 'string';
 const countsOk = r => typeof r.counts === 'object' && r.counts !== null;
-const shaped = r => typeof r?.ok === 'boolean' && ruleOk(r) && gitOk(r) && countsOk(r);
+const boundOk = r => r.bound === undefined || r.bound === null || typeof r.bound === 'string';
+const SHAPE_TESTS = Object.freeze([ruleOk, gitOk, boundOk, countsOk]);
+const shaped = r => typeof r?.ok === 'boolean' && SHAPE_TESTS.every(test => test(r));
 
 const lastLine = stdout => stdout.split('\n').filter(l => l.trim() !== '').pop() ?? '';
 
@@ -123,7 +125,8 @@ function checkAndSwap({ layout, seams }) {
   const problems = copyProblems(next, { final: spec.final, bounds: spec.bounds, fs });
   if (problems.length > 0) {
     fs.rmSync(next, { recursive: true, force: true });
-    return { rule: problems.some(p => p.rule === 'copy-bound') ? 'copy-bound' : 'copy-verify' };
+    const over = problems.find(p => p.rule === 'copy-bound');
+    return over === undefined ? { rule: 'copy-verify' } : { rule: 'copy-bound', bound: over.bound };
   }
   const swapped = swapCopy({ crepo: layout.crepo, fs });
   return swapped.ok ? { done: true, counts: null } : { rule: swapped.reason };
@@ -131,11 +134,13 @@ function checkAndSwap({ layout, seams }) {
 
 const STOPS = new Set(['copy-shape', 'copy-bound']);
 
+const boundOfStop = result => (result.rule === 'copy-bound' ? result.bound ?? null : null);
+
 /** The script's own line: a good one goes to the host's check and the swap, `copy-torn` is a retry, `copy-shape` and `copy-bound` end the refresh; any other rule is `copy-error`. */
 function judgeResult(ctx, result) {
   if (result.ok) return { ...checkAndSwap(ctx), counts: result.counts };
   if (result.rule === 'copy-torn') return { torn: true, git: result.git };
-  return { rule: STOPS.has(result.rule) ? result.rule : 'copy-error', counts: result.counts };
+  return { rule: STOPS.has(result.rule) ? result.rule : 'copy-error', bound: boundOfStop(result), counts: result.counts };
 }
 
 /** One pass and what follows it: the stop, a retry (`torn`), or the end. -> `{ rule?, torn?, git?, done?, counts? }`. */
@@ -157,7 +162,7 @@ async function passes(ctx, n = 1) {
   return n >= COPY_PASSES ? afterThird(last) : passes(ctx, n + 1);
 }
 
-/** One line of `coai-copy.ndjson` (append, 0600): `{ t, seq, tool, id, passes, ms, rule, git, recovered, counts }`. A write that fails is reported on stderr and does not change the result. */
+/** One line of `coai-copy.ndjson` (append, 0600): `{ t, seq, tool, id, passes, ms, rule, git, bound, recovered, counts }`. A write that fails is reported on stderr and does not change the result. */
 function logLine({ layout, tool, id, seams }, facts) {
   const now = seams?.now ?? Date.now;
   const file = layout.files.coaiCopyLog;
@@ -180,9 +185,9 @@ function worktreeNames({ layout, seams }) {
 }
 
 function finish(ctx, { r, recovered, started }) {
-  const facts = { passes: r.passes ?? 0, ms: Date.now() - started, rule: r.rule ?? null, git: r.git ?? null, recovered, counts: r.counts ?? null };
+  const facts = { passes: r.passes ?? 0, ms: Date.now() - started, rule: r.rule ?? null, git: r.git ?? null, bound: r.bound ?? null, recovered, counts: r.counts ?? null };
   logLine(ctx, facts);
-  return r.done === true ? ok({ passes: facts.passes, ms: facts.ms, counts: facts.counts, recovered, worktrees: worktreeNames(ctx) }) : fail(r.rule, { passes: facts.passes, ms: facts.ms });
+  return r.done === true ? ok({ passes: facts.passes, ms: facts.ms, counts: facts.counts, recovered, worktrees: worktreeNames(ctx) }) : fail(r.rule, { passes: facts.passes, ms: facts.ms, bound: facts.bound });
 }
 
 async function guarded(ctx, started) {

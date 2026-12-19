@@ -1,6 +1,6 @@
 // T-EP13, the script's part 2 (E10 PR 2, spec 5.3 and 5.4): the bounds of the source, what git can make from a small source, and the host's own check of the staging folder (`copyProblems`). The script's functions on temp folders; no bwrap, no vendor, no network.
 import assert from 'node:assert/strict';
-import { linkSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { linkSync, mkdirSync, readdirSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { test } from 'node:test';
@@ -20,7 +20,8 @@ function overAndUnder(label, bounds, build) {
     assert.equal(passed.ok, true, `under: ${JSON.stringify(passed)}`);
     const over = makeSource(`ep13-b-${label}-o`);
     build(over, true);
-    assert.deepEqual(rulesOf(copyNow(over, { bounds })), [false, 'copy-bound'], 'over');
+    const stopped = copyNow(over, { bounds });
+    assert.deepEqual([stopped.ok, stopped.rule, stopped.bound], [false, 'copy-bound', label], 'over');
   });
 }
 
@@ -73,6 +74,7 @@ test('T_EP13_git_limits_a_pack_under_1_MiB_that_holds_one_80_MiB_file_of_zeros_i
   zerosPack(src, 80);
   const r = copyNow(src);
   assert.deepEqual(rulesOf(r), [false, 'copy-bound'], JSON.stringify(r));
+  assert.equal(r.bound, 'objectBytes');
 });
 
 test('T_EP13_git_limits_a_pack_with_one_300_MiB_file_of_zeros_and_gitMemBytes_at_100_MiB_is_copy_bound_from_index_pack_and_the_script_still_gives_its_result_line', () => {
@@ -80,7 +82,7 @@ test('T_EP13_git_limits_a_pack_with_one_300_MiB_file_of_zeros_and_gitMemBytes_at
   zerosPack(src, 300);
   const r = copyNow(src, { bounds: { gitMemBytes: 100 * MIB } });
   assert.deepEqual(rulesOf(r), [false, 'copy-bound'], JSON.stringify(r));
-  assert.equal(r.git, 'index-pack');
+  assert.deepEqual([r.git, r.bound], ['index-pack', 'git']);
 });
 
 test('T_EP13_git_limits_gitFileBytes_at_1000_is_copy_bound_when_index_pack_ends_by_SIGXFSZ', () => {
@@ -89,7 +91,7 @@ test('T_EP13_git_limits_gitFileBytes_at_1000_is_copy_bound_when_index_pack_ends_
   src.git('gc', '-q', '--prune=now');
   const r = copyNow(src, { bounds: { gitFileBytes: 1000 } });
   assert.deepEqual(rulesOf(r), [false, 'copy-bound'], JSON.stringify(r));
-  assert.equal(r.git, 'index-pack');
+  assert.deepEqual([r.git, r.bound], ['index-pack', 'git']);
 });
 
 const blobOf = src => git(src.live.work, ['hash-object', '-w', '--stdin'], { home: src.root, input: 'x' });
@@ -114,6 +116,7 @@ test('T_EP13_git_limits_a_commit_whose_tree_is_8_levels_of_10_entries_of_the_sam
   const started = Date.now();
   const r = copyNow(src);
   assert.deepEqual(rulesOf(r), [false, 'copy-bound'], JSON.stringify(r));
+  assert.equal(r.bound, 'treeEntries');
   assert.ok(Date.now() - started < 5000, `took ${Date.now() - started} ms`);
 });
 
@@ -122,15 +125,18 @@ test('T_EP13_git_limits_a_commit_with_20001_names_of_one_small_blob_is_copy_boun
     const src = makeSource(`ep13-git-names-${n}`);
     const blob = blobOf(src);
     commitTree(src, mktree(src, Array.from({ length: n }, (_, i) => `100644 blob ${blob}\tn${i}`)));
-    assert.deepEqual(rulesOf(copyNow(src)), expected, `${n} names`);
+    const r = copyNow(src);
+    assert.deepEqual(rulesOf(r), expected, `${n} names`);
+    if (!r.ok) assert.equal(r.bound, 'treeEntries');
   }
 });
 
-/** A good copy: one commit, a pack, a worktree; `dir` = the staging folder. */
+/** A good copy: a commit in a pack, a loose commit, a worktree; `dir` = the staging folder. */
 function goodCopy() {
   const src = makeSource('ep13-check');
   commitFiles(src, { 'keep.txt': 'k\n', 'd/x.txt': 'x\n' });
   src.git('gc', '-q');
+  commitFiles(src, { 'loose.txt': 'l\n' });
   const { id } = addWorktree(src, 'wt1');
   const r = copyNow(src);
   assert.equal(r.ok, true, JSON.stringify(r));
@@ -142,6 +148,9 @@ test('T_EP13_the_host_check_finds_none_in_a_good_copy', () => {
   const g = goodCopy();
   assert.deepEqual(g.problems(), []);
 });
+
+/** The name of one loose-object folder of a good copy (the good copy holds a loose commit made after `gc`). */
+const looseFolder = g => readdirSync(path.join(g.dir, 'work', '.git', 'objects')).find(n => /^[0-9a-f]{2}$/.test(n));
 
 const PLANTS = Object.freeze({
   'a symbolic link': (g) => symlinkSync('keep.txt', path.join(g.dir, 'work', 'lnk')),
@@ -158,21 +167,37 @@ const PLANTS = Object.freeze({
   'a commondir that is not the host text': (g) => writeFileSync(path.join(g.dir, 'work', '.git', 'worktrees', g.id, 'commondir'), '../../..\n'),
   'a gitdir that is not the host text': (g) => writeFileSync(path.join(g.dir, 'work', '.git', 'worktrees', g.id, 'gitdir'), '/elsewhere/.git\n'),
   'a name at the top that is not work or wt': (g) => writeFileSync(path.join(g.dir, 'extra'), 'x'),
+  'a file in objects that is not a loose object or a pack folder': (g) => writeFileSync(path.join(g.dir, 'work', '.git', 'objects', 'evil'), 'x'),
+  'a folder objects/info': (g) => mkdirSync(path.join(g.dir, 'work', '.git', 'objects', 'info')),
+  'a file in a loose object folder whose name is not 38 hex': (g) => writeFileSync(path.join(g.dir, 'work', '.git', 'objects', looseFolder(g), 'evil'), 'x'),
+  'a folder inside a loose object folder': (g) => mkdirSync(path.join(g.dir, 'work', '.git', 'objects', looseFolder(g), 'sub')),
+  'a folder in objects/pack': (g) => mkdirSync(path.join(g.dir, 'work', '.git', 'objects', 'pack', 'sub')),
+  'a folder under refs that is not heads or tags': (g) => mkdirSync(path.join(g.dir, 'work', '.git', 'refs', 'remotes')),
+  'a file directly under refs': (g) => writeFileSync(path.join(g.dir, 'work', '.git', 'refs', 'stash'), `${'a'.repeat(40)}\n`),
+  'a loose ref that is not 41 bytes': (g) => writeFileSync(path.join(g.dir, 'work', '.git', 'refs', 'heads', 'bad'), 'ref: refs/heads/main\n'),
+  'a loose ref of 41 bytes that is not hex': (g) => writeFileSync(path.join(g.dir, 'work', '.git', 'refs', 'heads', 'bad'), `${'z'.repeat(40)}\n`),
+  'a worktree folder with no listed worktree behind it': (g) => { mkdirSync(path.join(g.dir, 'wt', 'extra')); writeFileSync(path.join(g.dir, 'wt', 'extra', '.git'), `gitdir: ${g.src.final.work}/.git/worktrees/${g.id}\n`); },
+  'a file in the wt folder': (g) => writeFileSync(path.join(g.dir, 'wt', 'file.txt'), 'x'),
+  'a worktree id with a leading dot': (g) => renameSync(path.join(g.dir, 'work', '.git', 'worktrees', g.id), path.join(g.dir, 'work', '.git', 'worktrees', '.hid')),
 });
 
 test('T_EP13_the_host_check_finds_each_problem_of_the_spec_when_it_is_planted', () => {
+  const missed = [];
+  const wrongRule = [];
   for (const [label, plant] of Object.entries(PLANTS)) {
     const g = goodCopy();
     plant(g);
     const found = g.problems();
-    assert.ok(found.length > 0, `not found: ${label}`);
-    assert.ok(found.every(p => p.rule === 'copy-verify'), `${label}: ${JSON.stringify(found)}`);
+    if (found.length === 0) missed.push(label);
+    else if (!found.every(p => p.rule === 'copy-verify')) wrongRule.push(`${label}: ${JSON.stringify(found)}`);
   }
+  assert.deepEqual(missed, [], 'planted and not found');
+  assert.deepEqual(wrongRule, [], 'found with another rule');
 });
 
 test('T_EP13_a_staging_folder_over_stagedBytes_or_stagedEntries_is_copy_bound_from_the_host_check', () => {
   const g = goodCopy();
-  assert.deepEqual(g.problems({ ...COPY_BOUNDS, stagedBytes: 10 }).map(p => p.rule), ['copy-bound']);
-  assert.deepEqual(g.problems({ ...COPY_BOUNDS, stagedEntries: 3 }).map(p => p.rule), ['copy-bound']);
+  assert.deepEqual(g.problems({ ...COPY_BOUNDS, stagedBytes: 10 }).map(p => [p.rule, p.bound]), [['copy-bound', 'stagedBytes']]);
+  assert.deepEqual(g.problems({ ...COPY_BOUNDS, stagedEntries: 3 }).map(p => [p.rule, p.bound]), [['copy-bound', 'stagedEntries']]);
   assert.deepEqual(g.problems({ ...COPY_BOUNDS }), []);
 });

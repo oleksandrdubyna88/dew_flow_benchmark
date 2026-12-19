@@ -12,15 +12,19 @@ const MAX_LINK_TEXT = 4096;
 const READ_TRIES = 3;
 const SEP = Buffer.from('/');
 
-/** A pass that cannot go on: `rule` is one of the copy rules, `detail` a short fixed sentence (never a file name), `git` the name of the git subcommand that ended it, when one did. */
+/** A pass that cannot go on: `rule` is one of the copy rules, `detail` a short fixed sentence (never a file name), `git` the name of the git subcommand that ended it, when one did, `bound` the key of `COPY_BOUNDS` that `copy-bound` reached (`git` for a git call that ended by a limit). */
 export class CopyStop extends Error {
-  constructor(rule, detail, git = null) {
+  constructor(rule, detail, git = null, bound = null) {
     super(`${rule}: ${detail}`);
     this.rule = rule;
     this.detail = detail;
     this.git = git;
+    this.bound = bound;
   }
 }
+
+/** The `copy-bound` stop of the bound `name` (a key of `COPY_BOUNDS`). */
+export const boundStop = (name, detail, git = null) => new CopyStop('copy-bound', detail, git, name);
 
 export const joinB = (dir, name) => Buffer.concat([dir, SEP, name]);
 export const keyOf = rel => rel.toString('latin1');
@@ -31,7 +35,7 @@ const sameSnap = (a, b) => SNAP_KEYS.every(k => a[k] === b[k]);
 const isGitName = name => name.toString('latin1').toLowerCase() === '.git';
 const modeOf = st => (Number(st.mode) & 0o111 ? 0o755 : 0o644);
 const torn = detail => new CopyStop('copy-torn', detail);
-const bound = detail => new CopyStop('copy-bound', detail);
+const bound = boundStop;
 
 export const lstatB = (ctx, p) => ctx.fs.lstatSync(p, { bigint: true });
 
@@ -58,7 +62,7 @@ function readOnce(ctx, p) {
   try {
     const before = ctx.fs.fstatSync(fd, { bigint: true });
     if (!before.isFile()) throw torn('an entry changed its kind');
-    if (before.size > BigInt(ctx.bounds.fileBytes)) throw bound('a file is over the size bound');
+    if (before.size > BigInt(ctx.bounds.fileBytes)) throw bound('fileBytes', 'a file is over the size bound');
     const bytes = ctx.fs.readFileSync(fd);
     return { bytes, before: snapOf(before), after: snapOf(ctx.fs.fstatSync(fd, { bigint: true })), mode: before.mode };
   } finally {
@@ -112,12 +116,12 @@ export function writeNew(ctx, dest, bytes, mode) {
 /** Add to the byte total of the copy; over the bound is `copy-bound`. */
 export function addBytes(ctx, n) {
   ctx.counts.bytes += n;
-  if (ctx.counts.bytes > ctx.bounds.copyBytes) throw bound('the copy is over the byte bound');
+  if (ctx.counts.bytes > ctx.bounds.copyBytes) throw bound('copyBytes', 'the copy is over the byte bound');
 }
 
 function addEntry(ctx) {
   ctx.counts.entries += 1;
-  if (ctx.counts.entries > ctx.bounds.entries) throw bound('the working folders are over the entry bound');
+  if (ctx.counts.entries > ctx.bounds.entries) throw bound('entries', 'the working folders are over the entry bound');
 }
 
 function copyFile(ctx, { src, dst, relKey }) {
@@ -176,7 +180,7 @@ const entryOf = (dir, name) => ({ name, src: joinB(dir.src, name), dst: joinB(di
 
 /** The first walk of one folder: every entry, in byte order, copied or left out. The top `.git` is not walked (it is copied apart); `dir` = `{ src, dst, rel }` as bytes. */
 export function walkCopy(ctx, dir, depth) {
-  if (depth > ctx.bounds.depth) throw bound('the working folders are deeper than the bound');
+  if (depth > ctx.bounds.depth) throw bound('depth', 'the working folders are deeper than the bound');
   for (const name of namesOf(ctx, dir.src)) {
     if (!skipsGit(depth, name)) copyEntry(ctx, entryOf(dir, name), depth);
   }

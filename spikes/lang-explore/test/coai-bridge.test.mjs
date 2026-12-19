@@ -489,6 +489,15 @@ test('T_EP14_a_refresh_that_throws_or_rejects_gives_copy_error_to_the_client_and
   assert.deepEqual(unhandled, []);
 });
 
+test('a_copy_bound_refusal_for_the_client_gives_the_sentence_of_the_bound_that_was_reached', async () => {
+  const answer = { ok: false, reason: 'copy-bound', bound: 'packs' };
+  const g = await gated(events => async ({ tool }) => { events.push(`refresh:${tool}`); return answer; });
+  g.client.send(call(1, 'consask', argsFor(g.f.layout.work).consask));
+  const refusal = await g.client.next();
+  assert.match(refusal.error.message, /^bench bridge: copy-bound: 'repoPath' \(the repository holds more than 50 pack files/);
+  assert.match(refusal.error.message, /git repack/);
+});
+
 test('T_EP14_a_repoPath_under_wt_whose_worktree_is_not_in_the_new_copy_is_copy_shape', async () => {
   const r = await gated(refreshed);
   const dir = addWorktree(r.f.layout, 'wt1');

@@ -7,7 +7,7 @@ import { layoutPaths } from '../../minigit-bench/lib/sandbox.mjs';
 import { runBounded } from '../../minigit-bench/lib/run.mjs';
 import { sandboxGate } from '../../minigit-bench/test/helpers.mjs';
 import { COAI_GIT_CONFIG } from '../lib/coai-box.mjs';
-import { COPY_BOUNDS, COPY_ENV_KEYS, COPY_LIVE, COPY_SENTENCES, copyBoxArgv, copyEnv, copySpec } from '../lib/coai-copy-box.mjs';
+import { COPY_BOUNDS, COPY_ENV_KEYS, COPY_LIVE, COPY_SENTENCES, boundSentence, copyBoxArgv, copyEnv, copySpec } from '../lib/coai-copy-box.mjs';
 import { refreshCopy } from '../lib/coai-copy.mjs';
 import { OPERATOR_HOME, coaiRig, hostGit, nodeDir } from './coai-box-fixture.mjs';
 import { addWorktree, listing } from './coai-copy-fixture.mjs';
@@ -98,4 +98,30 @@ test('The_real_copy_box_sees_no_login_no_home_no_network_and_a_read_only_live_fo
   assert.equal(facts.live.trim().includes('f.txt'), true, 'the live folder is the agent\'s');
   assert.equal(facts.env.trim(), [...COPY_ENV_KEYS].join(' '));
   assert.equal(existsSync(path.join(layout.work, 'x')), false);
+});
+
+const WORKING_FILE_BOUNDS = ['entries', 'copyBytes', 'fileBytes', 'depth'];
+const HISTORY_BOUNDS = ['objects', 'objectBytes', 'readBytes', 'treeEntries', 'treeBytes', 'treeDepth', 'git', 'stagedBytes', 'stagedEntries'];
+
+test('the_refusal_for_a_bound_names_the_bound_and_a_remedy_that_fits_it', () => {
+  for (const b of WORKING_FILE_BOUNDS) assert.match(boundSentence(b), /remove build output or large files from the work folders/, b);
+  for (const b of HISTORY_BOUNDS) assert.match(boundSentence(b), /removing working files will not help/, b);
+  assert.match(boundSentence('refs'), /delete branches or tags/);
+  assert.match(boundSentence('refDepth'), /delete branches or tags/);
+  assert.match(boundSentence('refEntries'), /delete branches or tags/);
+  assert.match(boundSentence('worktrees'), /remove worktrees/);
+  assert.match(boundSentence('packs'), /git repack/);
+  assert.match(boundSentence('looseObjects'), /git gc/);
+  for (const b of [...WORKING_FILE_BOUNDS, 'refs', 'worktrees', 'packs', 'looseObjects']) assert.doesNotMatch(boundSentence(b), /removing working files will not help/, b);
+});
+
+test('the_refusal_for_a_bound_states_the_limit_of_that_bound_and_none_of_the_others', () => {
+  assert.match(boundSentence('refs'), new RegExp(`more than ${COPY_BOUNDS.refs} refs`));
+  assert.match(boundSentence('entries'), new RegExp(`more than ${COPY_BOUNDS.entries} entries`));
+  assert.match(boundSentence('packs'), new RegExp(`more than ${COPY_BOUNDS.packs} pack`));
+  assert.doesNotMatch(boundSentence('refs'), new RegExp(String(COPY_BOUNDS.entries)));
+});
+
+test('an_unknown_or_missing_bound_gives_the_general_sentence_and_a_name_on_the_prototype_is_not_a_bound', () => {
+  for (const b of [null, undefined, 'nonsense', '__proto__', 'constructor', 'toString']) assert.equal(boundSentence(b), COPY_SENTENCES['copy-bound'], String(b));
 });

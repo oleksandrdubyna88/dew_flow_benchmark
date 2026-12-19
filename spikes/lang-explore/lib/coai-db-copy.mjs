@@ -2,13 +2,26 @@
 // A killed coai leaves `coai.db`, a `-wal` file with the last rows and maybe a `-shm` file. The byte copies of these go to `raw/` FIRST (a reader may write the `-shm` file again); then SQLite works on a second copy in `stage/`, never on `coai/`:
 // it recovers the `-wal` there (that needs write access) and `backup()` writes a clean database. The integrity text is recorded as it is; PR 4 judges it.
 import { createHash } from 'node:crypto';
-import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import nodeFs, { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync, backup } from 'node:sqlite';
 import { fail, ok } from '../../minigit-bench/lib/result.mjs';
 
 const DB_FILES = Object.freeze(['coai.db', 'coai.db-wal', 'coai.db-shm']);
-const sha256File = file => createHash('sha256').update(readFileSync(file)).digest('hex');
+const CHUNK = 1024 * 1024;
+
+/** The SHA-256 of a file, read in chunks of `CHUNK` bytes (a database file can be large; it is never held whole). `fs` is the tests' seam. */
+export function sha256File(file, fs = nodeFs) {
+  const hash = createHash('sha256');
+  const chunk = Buffer.alloc(CHUNK);
+  const fd = fs.openSync(file, 'r');
+  try {
+    for (let n = fs.readSync(fd, chunk, 0, CHUNK, null); n > 0; n = fs.readSync(fd, chunk, 0, CHUNK, null)) hash.update(chunk.subarray(0, n));
+  } finally {
+    fs.closeSync(fd);
+  }
+  return hash.digest('hex');
+}
 const factsOf = file => ({ bytes: statSync(file).size, sha256: sha256File(file) });
 
 /** Remove one folder that is a direct child of `parent` (a fixed name of the layout, never anything else). */

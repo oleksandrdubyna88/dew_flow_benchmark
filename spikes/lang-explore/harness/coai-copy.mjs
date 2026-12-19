@@ -1,13 +1,13 @@
 // The private copy's script (E10 PR 2, spec 5.3): `node coai-copy.mjs <spec.json>`, run by the host INSIDE the copy box (no login, no network, nothing of value in reach). Node builtins only. It reads the agent's repository and work folders (bound read-only at
 // `spec.live`) and builds, at `spec.final` (the staging folder, bound at the final paths), a repository the agent cannot reach: HEAD, the branch and tag refs, the objects, the session worktrees and the working files, with the host's own config and git's own index.
-// One pass, in the order of spec 5.3: shape, the refs hash, HEAD and refs, objects, worktrees, the first walk, the second walk, the refs hash again, git. One JSON line on stdout: `{ ok, rule, git, counts }`; never a file name and never a content.
+// One pass, in the order of spec 5.3: shape, the refs hash, HEAD and refs, objects, worktrees, the first walk, the second walk, the refs hash again, git. One JSON line on stdout: `{ ok, rule, git, bound, counts }`; never a file name and never a content.
 //
 // `runCopy(spec, seams)` is the whole pass for the unit tests; `seams` = `{ fs, spawn, killTree, env, onCopied }`. A change of the agent's tree while the pass runs is `copy-torn`, a tree that is too large or expands too far is `copy-bound`, a source that is not a repository is `copy-shape`.
 import nodeFs from 'node:fs';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { CopyStop, copyRoot, dirNamesOf, isAbsent, joinB, lstatB, readSmall, verifyAllSeen, verifyRoot, writeNew } from './coai-copy-tree.mjs';
+import { CopyStop, boundStop, copyRoot, dirNamesOf, isAbsent, joinB, lstatB, readSmall, verifyAllSeen, verifyRoot, writeNew } from './coai-copy-tree.mjs';
 import { copyLoose, copyPacks, expandedCheck, fsckCopy, indexPacks, readTreeIn, realSpawn, sharedKill } from './coai-copy-git.mjs';
 
 const COUNT_KEYS = Object.freeze(['entries', 'bytes', 'objects', 'packs', 'refs', 'refsDropped', 'worktrees', 'foreignWt', 'links', 'nestedGit', 'special', 'treeEntries', 'treeBytes']);
@@ -65,12 +65,12 @@ const refKind = (name, st) => (REF_PART.test(latin(name)) ? (st.isDirectory() ? 
 
 function countName(ctx, walk) {
   walk.entries.n += 1;
-  if (walk.entries.n > ctx.bounds.refEntries) throw new CopyStop('copy-bound', 'the refs folders hold more names than the bound');
+  if (walk.entries.n > ctx.bounds.refEntries) throw boundStop('refEntries', 'the refs folders hold more names than the bound');
 }
 
 /** The loose ref files under `dir` (a folder of refs): `out` gets `{ name, path }`, `drop` counts what is left out (a bad part, a link, a special file). `walk` = `{ depth, entries }`: the listing is `copy-bound` below `bounds.refDepth` folders or past `bounds.refEntries` names. */
 function listLoose(ctx, d) {
-  if (d.walk.depth > ctx.bounds.refDepth) throw new CopyStop('copy-bound', 'the refs folders are deeper than the bound');
+  if (d.walk.depth > ctx.bounds.refDepth) throw boundStop('refDepth', 'the refs folders are deeper than the bound');
   for (const name of dirNamesOf(ctx, d.dir)) listName(ctx, d, name);
 }
 
@@ -114,7 +114,7 @@ export function readRefs(ctx, gitDir) {
   }
   mergePacked(ctx, gitDir, { refs, known, drop });
   ctx.counts.refsDropped += drop.n;
-  if (refs.size > ctx.bounds.refs) throw new CopyStop('copy-bound', 'the repository holds more refs than the bound');
+  if (refs.size > ctx.bounds.refs) throw boundStop('refs', 'the repository holds more refs than the bound');
   return { refs, known };
 }
 
@@ -167,7 +167,7 @@ export function acceptWorktrees(ctx) {
     if (wt === null) ctx.counts.foreignWt += 1;
     else accepted.push(wt);
   }
-  if (accepted.length > ctx.bounds.worktrees) throw new CopyStop('copy-bound', 'the session holds more worktrees than the bound');
+  if (accepted.length > ctx.bounds.worktrees) throw boundStop('worktrees', 'the session holds more worktrees than the bound');
   ctx.counts.worktrees = accepted.length;
   return accepted;
 }
@@ -285,7 +285,7 @@ function copyAll(ctx) {
   gitSteps(ctx, worktrees);
 }
 
-const resultOf = (ctx, stop) => ({ ok: stop === null, rule: stop === null ? null : stop.rule, git: stop === null ? null : stop.git, counts: { ...ctx.counts } });
+const resultOf = (ctx, stop) => ({ ok: stop === null, rule: stop === null ? null : stop.rule, git: stop === null ? null : stop.git, bound: stop === null ? null : stop.bound, counts: { ...ctx.counts } });
 const asStop = e => (e instanceof CopyStop ? e : RACE_CODES.has(e?.code) ? new CopyStop('copy-torn', 'a file changed or vanished while it was read') : null);
 
 /** The whole pass: `{ ok, rule, git, counts }`. A stop is a value; a failure of the harness itself is thrown. */

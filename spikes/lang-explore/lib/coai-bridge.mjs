@@ -251,7 +251,7 @@ class Bridge {
     if (rule === null) return true;
     this.#pending.delete(keyOfId(msg.id));
     this.#log({ kind: 'call', ...callFacts(msg), verdict: 'refused', rule, arg: 'repoPath' });
-    if (rule !== 'copy-abort') this.#toClient(rpcError(idOf(msg.id), -32001, refusalMessage(rule, 'repoPath', sentenceOf(rule))));
+    if (rule !== 'copy-abort') this.#toClient(rpcError(idOf(msg.id), -32001, refusalMessage(rule, 'repoPath', sentenceOf(rule, answer?.bound))));
     return false;
   }
 

@@ -7,7 +7,8 @@ import { test } from 'node:test';
 import { DatabaseSync } from 'node:sqlite';
 import { layoutPaths } from '../../minigit-bench/lib/sandbox.mjs';
 import { tmpDir } from '../../minigit-bench/test/helpers.mjs';
-import { copyCoaiDb } from '../lib/coai-db-copy.mjs';
+import nodeFs from 'node:fs';
+import { copyCoaiDb, sha256File } from '../lib/coai-db-copy.mjs';
 
 const sha = file => createHash('sha256').update(readFileSync(file)).digest('hex');
 
@@ -101,4 +102,17 @@ test('T_EP16_no_coai_db_gives_copied_false_and_writes_nothing', async () => {
   assert.deepEqual(r, { ok: true, value: { copied: false, why: 'no coai.db' } });
   assert.equal(existsSync(layout.coaiDb), false);
   assert.equal(existsSync(layout.coaiDbTmp), false);
+});
+
+test('the_sha256_of_a_file_is_read_in_chunks_of_one_MiB_at_most_and_never_with_readFileSync', () => {
+  const dir = tmpDir('ep16-sha');
+  const file = path.join(dir, 'big.bin');
+  const bytes = Buffer.alloc(3 * 1024 * 1024 + 17, 7);
+  writeFileSync(file, bytes);
+  const reads = [];
+  let whole = 0;
+  const fs = { ...nodeFs, readFileSync: (...a) => { whole += 1; return nodeFs.readFileSync(...a); }, readSync: (fd, buf, ...rest) => { reads.push(buf.length); return nodeFs.readSync(fd, buf, ...rest); } };
+  assert.equal(sha256File(file, fs), createHash('sha256').update(bytes).digest('hex'));
+  assert.equal(whole, 0, 'readFileSync was used');
+  assert.ok(reads.length >= 3 && Math.max(...reads) <= 1024 * 1024, `chunk sizes: ${JSON.stringify(reads)}`);
 });
