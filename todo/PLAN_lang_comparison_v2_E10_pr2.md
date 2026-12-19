@@ -5,7 +5,8 @@
 
 Parent stories document: E10 (§4 EP-D6, EP-D9, EP-D12; §5 PR 2). Base: [PLAN_lang_comparison_v2_E10_pr1.md](PLAN_lang_comparison_v2_E10_pr1.md)
 (merged, #305), its §3, §4 and §9 risk 1. All `file:line` references are at `origin/main` `598fae26`. Paths with no folder
-are in `spikes/lang-explore/`; `mgb/` means `spikes/minigit-bench/`.
+are in `spikes/lang-explore/`; `mgb/` means `spikes/minigit-bench/`. The test list is one part of this spec, in its own
+file: [PLAN_lang_comparison_v2_E10_pr2_tests.md](PLAN_lang_comparison_v2_E10_pr2_tests.md).
 
 ## 1. The goal, before any solution
 
@@ -48,6 +49,11 @@ coai's source was read in the checkout `coai-v2-release` at `6093bf55`. The pinn
   `git worktree add` writes a committed link as a regular file.
 - bwrap: a bind of a PARENT folder shows a child replaced by `rename` while the box runs; a read-only bind to a path under
   the box's `/tmp` tmpfs works.
+- `ctime` (ext4 and tmpfs, kernel 6.18): a file written again at once has a new `ctimeNs`; `utimes` that puts `mtime` back
+  changes `ctimeNs` again; 2,000 rewrites with a stat between them gave no equal pair.
+- A pack of 0.3 MiB can hold a 300 MiB file. `index-pack` on it under `prlimit --as` of 100 MiB ends with 128 and `Out of
+  memory`; under 1 GiB it passes with 311 MB; under a small `--fsize` it ends by `SIGXFSZ`. Ten tree objects can name 10^8
+  files.
 
 ## 3. The six points of the consultants, and what is decided
 
@@ -55,8 +61,8 @@ coai's source was read in the checkout `coai-v2-release` at `6093bf55`. The pinn
 |---|---|---|---|
 | 1 | No agent git metadata as it is; the host never runs git on the agent's repository | **Kept, and made stronger.** The copy's `.git` holds only `HEAD`, `config`, `index`, `objects`, `refs`, `worktrees`. The config is the trusted text. The index is built by git from `HEAD`. `.idx` files are built by git from the packs. The host process does not open any file of the agent's tree for the copy: a script in a throwaway box does it (§5.3) | hooks, `modules/`, `info/`, `config.worktree`, `packed-refs`, alternates, commit-graph and the agent's index never reach coai's box |
 | 2 | Keep what coai's review needs | **Kept.** Copied: the commits (objects), the branch and tag refs, `HEAD`, each session worktree, and the working files with edits, deletions and untracked files. **Not copied: the agent's index** | F1, F2. A file that is only staged shows as untracked or edited, which is the same list for coai |
-| 3 | No link followed on the host; no hard link; a link that leaves is refused or dropped; no nested `.git`; bounds | **Kept, and made stronger.** No symbolic link exists in the copy at all: each link becomes a regular file that holds the link's target text, and the trusted config gets `symlinks = false`. Every file is a new file (`nlink` 1). Every entry named `.git` below the top is left out. Bounds in §5.4, fail closed | a reviewer cannot be led through a link to the login copy; a committed link is also a plain file in coai's round tree |
-| 4 | A snapshot of one moment: freeze, or accept a torn copy | **No freeze. Detect, try again up to 3 times, then refuse the call** (rule `copy-torn` or `copy-verify`; E10 verdict `instrument`) | (a) F7: a freeze needs a new stop-and-continue signal road into another pid namespace; a missed continue hangs a paid session. (b) A process that forks during the stop sweep escapes, so signals do not prove a freeze; the cgroup freezer would, and the agent box has no cgroup of its own. (c) F1: rounds read commits; refs are copied before objects, so each copied ref has its objects; a moved ref or a missing object is seen (§5.3 steps 2, 7, 8). (d) The safety of point 1 does not depend on a consistent copy |
+| 3 | No link followed on the host; no hard link; a link that leaves is refused or dropped; no nested `.git`; bounds | **Kept, and made stronger.** No symbolic link exists in the copy at all: each link becomes a regular file that holds the link's target text, and the trusted config gets `symlinks = false`. Every file is a new file (`nlink` 1). Every entry named `.git` below the top is left out. Bounds on the source AND on what git makes from it (§5.3, §5.4), fail closed | a reviewer cannot be led through a link to the login copy; a committed link is also a plain file in coai's round tree |
+| 4 | A snapshot of one moment: freeze, or accept a torn copy | **No freeze. Detect, try again up to 3 times, then refuse the call** (rule `copy-torn` or `copy-verify`; E10 verdict `instrument`) | (a) F7: a freeze needs a new stop-and-continue signal road into another pid namespace; a missed continue hangs a paid session. (b) A process that forks during the stop sweep escapes, so signals do not prove a freeze; the cgroup freezer would, and the agent box has no cgroup of its own. (c) The detection is whole: a second walk shows a change to any working entry after its read, the refs hash shows a moved ref, and `fsck` shows a missing object (§5.3 steps 2 and 6 to 9), so a good pass IS the tree of one moment. (d) The safety of point 1 does not depend on a consistent copy |
 | 5 | The bridge rewrites `repoPath` and maps reply paths back; one copy path per session | **The rewrite is dropped; one path per session is kept.** coai's box binds the copy AT the agent's own paths (`<session>/box/work`, `<session>/box/wt`). The string in the call is already the copy's path in coai's box | F8: lines stay byte for byte, so `argsSha256` still matches the stream (PR 4); replies need no mapping; `coai.db` `repo_path` stays inside the session's work folders (G1 as written); F4: coai's session state survives each refresh |
 | 6 | Keep PR 1's git guard and git environment | **Kept, unchanged code.** The guard now checks the copy's config. A process inside coai's box that rewrites it makes the next git call fail with exit 128 | a second layer; an attacker that can write there is already in coai's box |
 
@@ -72,20 +78,21 @@ New in `spikes/lang-explore/` (every function under 50 lines, complexity 4 or le
 |---|---|
 | `harness/coai-copy.mjs`, `harness/coai-copy-git.mjs`, `harness/coai-copy-tree.mjs` | the in-box script (§5.3): `node coai-copy.mjs <spec.json>`; node builtins only; each file also exports its functions for the unit tests |
 | `lib/coai-copy-box.mjs` (pure) | `COPY_ENV_KEYS`, `copyEnv({ cellId })`, `copyBoxArgv({ layout, operatorHome, nodeDir, exists })`, `copySpec({ layout, bounds })`, `COPY_BOUNDS` |
-| `lib/coai-copy.mjs` (I/O) | `prepareCopy({ layout, harnessSources })`, `refreshCopy({ layout, operatorHome, nodeDir, cellId, tool, id })` → `ok(facts)` or `fail(rule)`, `copyProblems(dir)`, `COPY_TIMEOUT_MS` |
+| `lib/coai-copy.mjs`, `lib/coai-copy-swap.mjs` (I/O) | `prepareCopy({ layout, harnessSources })`, `refreshCopy({ layout, operatorHome, nodeDir, cellId, tool, id, signal })` → `ok(facts)` or `fail(rule)`, `copyProblems(dir)`, `COPY_TIMEOUT_MS`; `swapCopy`, `recoverSwap` |
 | `lib/coai-session.mjs` (I/O) | `startCoaiSession({ plan, stack, d })` → `{ summary() }`, `coaiCellOf(cellId)`, `stopCoai({ child, cellId, exited, d })` |
 | `lib/coai-db-copy.mjs` (I/O) | `copyCoaiDb({ layout })` |
 | `lib/process-stub-cli.mjs` | `processStubClaude(dir, { version })`: a stub `claude` that starts the one server of its `--mcp-config`, reports it in `mcp_servers`, and makes the calls of `STUB_MCP_CALLS` (PR 3's rehearsal uses the same stub) |
 
-Changed in `spikes/lang-explore/`: `lib/coai-box.mjs` (§5.1, §5.5), `lib/coai-launch.mjs` (§7.3), `lib/coai-bridge.mjs` and
+Changed in `spikes/lang-explore/`: `lib/coai-box.mjs` (§5.1, §5.5), `lib/coai-launch.mjs` (§7.3; `prepareCoaiDirs` no
+longer reads `<work>/.git`: the copier's `copy-shape` check replaces that), `lib/coai-bridge.mjs` and
 `lib/coai-bridge-policy.mjs` (§6), `lib/coai-measure-pass.mjs:77-85` (it builds a small plan and a disposer stack and calls
 `startCoaiSession`, so the measurement and the launch start the copy, the box and the bridge by one road).
 
 Named widenings of `spikes/minigit-bench/`, each with a test; every bare default stays byte-identical (EP-D9):
 
-- **W3 `lib/sandbox.mjs` `layoutPaths` (`:50-71`):** add `crepo: crepo`, `coaiDb: coai-db`; `files.crepoSpec:
-  crepo/spec.json`, `coaiCopyLog: coai-copy.ndjson`, `coaiDbCopy: coai-db/coai.db`. `DIRS` (`:73`) and every old key stay.
-  Test: `test/sandbox-layout-coai.test.mjs` gets the new keys; the old keys still equal the literal copy.
+- **W3 `lib/sandbox.mjs` `layoutPaths` (`:50-71`):** add `crepo: crepo`, `coaiDb: coai-db`, `coaiDbTmp: coai-db.tmp`;
+  `files.crepoSpec: crepo/spec.json`, `crepoSwap: crepo/swapping`, `coaiCopyLog: coai-copy.ndjson`, `coaiDbCopy:
+  coai-db/coai.db`. `DIRS` (`:73`) and every old key stay.
 - **W4 `lib/sandbox.mjs` `agentBoxPrefix` (`:182-198`):** an option `hideGh`, default `arm === 'bare'` (§7.6).
 - **W5 `lib/launch.mjs`:** `mcpConfigFor(arm, { layout, nodeDir } = {})` and `PROCESS_TOOLS` (§7.1, §7.5).
 - **W6 `lib/readback.mjs`:** `expected.mcpServers` may be a list; `expected.toolPrefixes` (§7.5).
@@ -99,7 +106,8 @@ Named widenings of `spikes/minigit-bench/`, each with a test; every bare default
 ### 5.1 Where it is, and what coai's box binds
 
 Host folders, made by `prepareCopy` (mode 0700): `<session>/crepo/bin` (byte copies of the three script files, 0444),
-`crepo/live/work`, `crepo/live/wt`, and during a refresh `crepo/next` and `crepo/old`. The agent box binds none of them.
+`crepo/live/work`, `crepo/live/wt`, `crepo/old` (empty; a refresh removes its content, never the folder), and during a
+refresh `crepo/next`. The agent box binds none of them.
 
 In `coaiBoxArgv` the four work lines of PR 1 §2.1 (`--ro-bind <work>`, `--ro-bind <wt>`, `--bind <work>/.git`, `--ro-bind
 <gitconfig> <work>/.git/config`) become ONE line:
@@ -147,7 +155,7 @@ bwrap --ro-bind / /  --dev /dev --proc /proc
   --ro-bind <layout.work> /tmp/live/work   --ro-bind <layout.wt> /tmp/live/wt
   --bind <crepo>/next <dirname(layout.work)>
   --unshare-net --unshare-pid --die-with-parent --new-session --unshare-ipc  --chdir <layout.work> --
-  <nodeDir>/bin/node <crepo>/bin/coai-copy.mjs <crepo>/spec.json
+  <nodeDir>/bin/node --max-old-space-size=256 <crepo>/bin/coai-copy.mjs <crepo>/spec.json
 ```
 
 - No login descriptor, no proxy socket, no forwarder, no `cbox/`, no `coai/`. The operator's home and the other host data
@@ -159,14 +167,15 @@ bwrap --ro-bind / /  --dev /dev --proc /proc
   `GIT_CONFIG_GLOBAL`, `GIT_CONFIG_KEY_0`, `GIT_CONFIG_KEY_1`, `GIT_CONFIG_NOSYSTEM`, `GIT_CONFIG_VALUE_0`,
   `GIT_CONFIG_VALUE_1`, `GIT_TERMINAL_PROMPT`, `HOME`=`/nonexistent`, `LANG`, `PATH`=`/usr/bin:/bin`, `TMPDIR`; the git
   values are those of PR 1 §2.2.
-- The host runs it with `runBounded` (exe + argv, `COPY_TIMEOUT_MS` = 120 s, the whole group killed on the timeout).
+- The host runs it with `runBounded` (`mgb/lib/run.mjs:38`: exe + argv, `COPY_TIMEOUT_MS` = 120 s, the whole process tree
+  killed on the timeout). Its `onChild` gives the child, so an abort kills the same tree by `killTree` (§5.4 step 5).
 
-**Before the box starts, the host** removes `crepo/next` and `crepo/old`, makes `next/work/.git/{objects/pack,refs/heads,
+**Before the box starts, the host** removes `crepo/next` and the content of `crepo/old`, makes `next/work/.git/{objects/pack,refs/heads,
 refs/tags}` and `next/wt`, writes `next/work/.git/config` = `COAI_GIT_CONFIG` (0444), and writes `spec.json` (the two live
 paths, the two final paths, the bounds, `/usr/bin/git`).
 
 **The script, one pass, in this order.** Every read opens with `O_RDONLY | O_NOFOLLOW | O_NONBLOCK` and checks the kind on
-the descriptor; names are handled as bytes.
+the descriptor; names are handled as bytes; every stat is a bigint stat.
 
 1. `/tmp/live/work/.git` is a real folder, else `copy-shape`.
 2. `before` = sha256 over the bytes of `HEAD`, each worktree `HEAD`, every ref file of heads and tags, and `packed-refs`.
@@ -174,46 +183,85 @@ the descriptor; names are handled as bytes.
 4. The loose objects, then the packs. (Refs first, loose objects next, packs last: a commit or a `git gc` during the copy
    cannot leave a copied ref without its objects.)
 5. The session worktrees, per §5.2 (8 at most, else `copy-bound`).
-6. The working files of `work` and of each accepted worktree, per §5.2. A file is read between two `fstat` calls; a change
-   in size, time or inode means one more read, 3 at most, then `copy-torn`. The bounds are checked while it walks.
-7. `after` = the same hash; `after !== before` → `copy-torn`.
-8. git, each call `spawnSync('/usr/bin/git', argv, { timeout: 60 s, killSignal: 'SIGKILL' })` in the copy: `index-pack
-   <pack>` for each pack; `fsck --connectivity-only --no-dangling`; then, where `rev-parse -q --verify HEAD^{commit}` is 0,
-   `read-tree HEAD`, in `work` and in each worktree. A failed call → `copy-torn`, with the subcommand's name.
-9. One JSON line on stdout: `{ ok, rule, git, counts: { entries, bytes, objects, packs, refs, refsDropped, worktrees,
-   foreignWt, links, nestedGit, special } }`. No file name and no content. Exit 0.
+6. **The first walk** copies the working files of `work` and of each accepted worktree, per §5.2. A file is read between
+   two `fstat` calls; a change in size, time or inode means one more read, 3 at most, then `copy-torn`. For each entry it
+   meets, the script keeps the name, the kind and `(size, mtimeNs, ctimeNs, ino)`: for a file from its last `fstat`, for a
+   folder from BEFORE its listing, for a link from `lstat`. The top `.git` is not in the walks (steps 2 to 4 and 8 cover
+   it). The bounds are checked while it walks.
+7. **The second walk** starts after the last file is written. It reads no content: it lists the live folders again and
+   takes `lstat` of each entry. The names, the kinds and the four values must equal the first walk's (for a left-out
+   entry: the name and the kind). Any difference → `copy-torn`. So no entry changed between its read and its second look,
+   and every read ended before the second walk started: the copy is the working tree of that one moment. A process with
+   no privilege cannot set `ctime`, so an `mtime` that is put back hides nothing (§2).
+8. `after` = the hash of step 2; `after !== before` → `copy-torn`. So the refs did not move across that moment.
+9. git, in the copy. Each call is `/usr/bin/prlimit --as=<gitMemBytes> --fsize=<gitFileBytes> --cpu=<gitCpuSeconds> --
+   /usr/bin/git <argv>` (exe + argv), with a 60 s timeout and `SIGKILL`: `index-pack --threads=1 <pack>` for each pack; the
+   expanded-size check; `fsck --connectivity-only --no-dangling`; then, where `rev-parse -q --verify HEAD^{commit}` is 0,
+   `read-tree HEAD`, in `work` and in each worktree. A call that ends by a signal or by its timeout, or with `Out of
+   memory` or `Cannot allocate memory` on stderr → `copy-bound`. Any other failure → `copy-torn`, with the subcommand's name.
+10. One JSON line on stdout: `{ ok, rule, git, counts: { entries, bytes, objects, packs, refs, refsDropped, worktrees,
+    foreignWt, links, nestedGit, special, treeEntries, treeBytes } }`. No file name and no content. Exit 0.
+
+**The expanded-size check** bounds what git can make from a small source (§2). coai checks a commit out in its own box
+(F1), so the bound is on every commit object of the copy:
+
+- `cat-file --batch-all-objects --batch-check` gives every object's type and size: 200,000 objects at most, none over 64 MiB.
+- One `cat-file --batch` process gives the script every tree and commit (256 MiB in all at most). For each tree the script
+  computes ONCE the entries and the bytes it expands to, as the sum over its entries (a submodule entry is one entry of
+  0 bytes). A tree that is met again costs one lookup, so a tree that repeats cannot make the script walk it out.
+- The root tree of every commit: 20,000 entries, 512 MiB and 64 levels at most. Over a bound → `copy-bound`. A tree that
+  names a missing object → `copy-torn`.
 
 ### 5.4 The host side: `refreshCopy`
 
-1. At most `COPY_PASSES` = 3 passes. A pass = the host steps above, the box, then the result line. `copy-torn` starts the
-   next pass. After the third: `copy-verify` when the last failure was a git call, else `copy-torn`. No result line, a
-   wrong shape, a non-zero exit or the timeout → `copy-error`.
-2. **The host's own check of the staging folder (`copyProblems`), with `lstat` only** (the script handled hostile input,
+`refreshCopy` never throws and never rejects: each failure is a value with a rule. Its steps:
+
+1. **Recovery first (`recoverSwap`), before anything is removed.** The marker file `crepo/swapping` exists → the last swap
+   was cut. Then, for `wt` and for `work`: when `old/<x>` exists, a `live/<x>` (the new one) goes back by `rename(live/<x>,
+   next/<x>)`, then `rename(old/<x>, live/<x>)`. Then the marker is removed. With no marker nothing is restored. At the end
+   `live/work` and `live/wt` must both exist. A rename that fails, or a state that the fixed order of step 4 cannot give
+   (`old/<x>`, `live/<x>` and `next/<x>` all exist) → `copy-recover`: nothing is removed, and the next refresh starts with
+   this step again. The step can be cut at any rename and run again.
+2. **At most `COPY_PASSES` = 3 passes.** A pass: remove `next/` and the CONTENT of `old/`; the host steps of §5.3; the
+   box; the result line. `copy-torn` starts the next pass. After the third: `copy-verify` when the last failure was a git
+   call, else `copy-torn`. No result line, a wrong shape, a non-zero exit or the box's timeout → `copy-error`.
+3. **The host's own check of the staging folder (`copyProblems`), with `lstat` only** (the script handled hostile input,
    so its word is not enough). A problem is: a symbolic link; a FIFO, socket or device; a regular file with `nlink` over 1;
    an entry named `.git` other than `work/.git` (a folder) and `wt/<name>/.git` (a file); a name in `work/.git` outside
    `HEAD`, `config`, `index`, `objects`, `refs`, `worktrees`; a name in `worktrees/<id>/` outside `HEAD`, `commondir`,
    `gitdir`, `index`; a name in `objects/pack` that is not `pack-<40 hex>.pack`, `.idx` or `.rev`; `work/.git/config`
    (opened with `O_NOFOLLOW`) not byte-equal to `COAI_GIT_CONFIG`; a `.git` file, `commondir` or `gitdir` that is not the
-   expected host text. Any problem → `copy-verify`, and the staging folder is removed.
-3. **The swap:** `rename(live/work, old/work)`, `rename(live/wt, old/wt)`, `rename(next/work, live/work)`, `rename(next/wt,
-   live/wt)`, then `old` is removed. No coai call for the repository is open then (§6). A git of coai's own in that instant
-   finds no repository and fails; the guard fails closed too. coai's round trees are in coai's data folder and each is
-   removed at the end of its round; coai sweeps a leftover of a killed round at its next `open`.
-4. One line in `coai-copy.ndjson` (append, 0600): `{ t, seq, tool, id, passes, ms, rule, git, counts }`.
+   expected host text. Any problem → `copy-verify`. A staging folder over `stagedBytes` or `stagedEntries` → `copy-bound`.
+   In both cases the staging folder is removed.
+4. **The swap (`swapCopy`), all synchronous**, so no abort and no other step of the harness runs inside it. Write the
+   marker (a temp file, then `rename`). For `work`, then `wt`: `rename(live/<x>, old/<x>)`, then `rename(next/<x>,
+   live/<x>)`. Remove the marker. Remove the content of `old/`. A rename that fails → `recoverSwap` at once, so the old
+   pair is back, and `copy-error`; when the recovery fails too → `copy-recover`. No coai call for the repository is open
+   then (§6). A git of coai's own in that instant finds no repository and fails; the guard fails closed too. coai's round
+   trees are in coai's data folder; coai removes each at its round's end and sweeps a leftover at its next `open`.
+5. **Abort.** `signal` aborted before a pass → `copy-abort`. Aborted while the box runs → `killTree` on the box's child
+   (the shared launcher's kill), the end of `runBounded` is awaited, then `copy-abort`. The swap is never cut by it.
+6. One line in `coai-copy.ndjson` (append, 0600): `{ t, seq, tool, id, passes, ms, rule, git, recovered, counts }`.
 
-**Bounds (`COPY_BOUNDS`, one literal object; over a bound → `copy-bound`, nothing swapped):** 20,000 entries; 512 MiB in
-all; 64 MiB for one file; depth 64; 2,000 refs; 50 packs; 8 worktrees. The pilot's workspace is one C# task with its build
-output; PR 3's rehearsal prints the real counts (§13 risk 3).
+**Bounds (`COPY_BOUNDS`, one literal object, also in `spec.json`; over a bound → `copy-bound`, nothing swapped).**
+*The source:* 20,000 working entries; 512 MiB copied in all; 64 MiB for one file; depth 64; 2,000 refs; 50 packs; 8
+worktrees; 200,000 loose objects. *What git makes from it:* the object and tree bounds of §5.3; for each git call
+`gitMemBytes` 1 GiB, `gitFileBytes` 256 MiB, `gitCpuSeconds` 60; the script's own heap 256 MiB. *The staging folder:*
+`stagedBytes` 1 GiB, `stagedEntries` 250,000. The pilot's workspace is one C# task with its build output; PR 3's rehearsal
+prints the real counts (§13 risk 3).
 
 **The refusal the agent reads** is `bench bridge: <rule>: 'repoPath' (<fixed sentence>)`, never a value:
 
 | Rule | Sentence |
 |---|---|
 | `copy-shape` | the work folder is not a repository with a real `.git` folder and a `HEAD` that names a branch or a commit |
-| `copy-bound` | the work folders hold more than 20000 entries or 512 MiB, or a file over 64 MiB; remove build output or large files and call again |
+| `copy-bound` | the work folders or a commit hold more than 20000 entries or 512 MiB, or a file over 64 MiB; remove build output or large files and call again |
 | `copy-torn` | the repository changed three times while its copy was made; call again when nothing writes to it |
 | `copy-verify` | git could not read the copy of the repository |
 | `copy-error` | the copy of the repository could not be made (a harness error) |
+| `copy-recover` | the copy of the repository is broken after an interrupted refresh (a harness error) |
+
+`copy-abort` is a log rule only: the session is ending, and no answer is sent.
 
 ### 5.5 The trusted config and the guard
 
@@ -230,7 +278,7 @@ With no `refresh` the bridge is PR 1's, line for line (T-EP2 stays as it is). Wi
 1. The policy check of PR 1 runs first, on the agent's live folders. It is still not the boundary.
 2. A checked call of a `REFRESH_TOOLS` tool joins ONE queue for the whole session (it replaces the queue by key of
    `lib/coai-bridge.mjs:208-213` for these calls). One call at a time: refresh, forward, wait for the reply.
-3. At its turn: `refresh({ tool, id })`. A failure → a `call` line with `verdict: 'refused'` and the rule; the JSON-RPC
+3. At its turn: `refresh({ tool, id, signal })`. A failure → a `call` line with `verdict: 'refused'` and the rule; the JSON-RPC
    error `-32001` to the client; nothing goes upstream; the queue moves on.
 4. A `repoPath` under `wt` whose worktree is not in the new copy → `copy-shape`.
 5. Then PR 1's steps: for a review the bridge's `status`, the forward (the same bytes), the reply, `status` again.
@@ -238,8 +286,14 @@ With no `refresh` the bridge is PR 1's, line for line (T-EP2 stays as it is). Wi
    reply is still delivered). A refresh under a round that still runs can only break that round; it cannot give coai an
    agent file.
 7. `status`, `resolve`, `cons_close`, `providers` and the bridge's own `status` calls do not wait in the queue.
+8. **`close()`** (the `coai-bridge` disposer) takes no new line, aborts the bridge's one `AbortController` (its `signal`
+   goes into every `refresh` call), drops the calls that wait in the queue, AWAITS the refresh in flight (it ends as
+   `copy-abort`: a log line, nothing upstream), then closes the sockets, and returns only then. A `refresh` that throws
+   or rejects is caught as `copy-error`. The `coai-copy` disposer runs later in the stack (§7.2), so `crepo/` is never
+   removed under a copy box that still runs.
 
-`RULES` gets the five `copy-*` rules (`-32001`) and `gate-timeout` (log only). The log fields of PR 1 §4.4 do not change.
+`RULES` gets the six refusal rules of §5.4 (`-32001`), and `copy-abort` and `gate-timeout` (log only). The log fields of
+PR 1 §4.4 do not change.
 
 ## 7. The launch seams (E10's original PR 2)
 
@@ -254,7 +308,8 @@ unchanged. `installHarness` (`mgb/lib/session-launch.mjs:58-73`) passes them, an
 
 At the END of `startServers` (`:76-91`, after the `sockets` disposer is pushed): for `plan.arm === 'process'`, `rec.coai =
 await d.startCoai({ plan, stack, d })`; with `d.startCoai === null` it throws and names the missing dependency. The plan
-carries `plan.coai = { view, hosts, pin, login: 'agy' | null, programs, command, extraRo }` (the last three are the tests').
+carries `plan.coai = { view, hosts, pin, login: 'agy' | null, programs, command, extraRo, copyCommand }` (the last four are
+the tests'). `startCoaiSession` awaits its first copy, so no disposer runs under it.
 
 `startCoaiSession` does these steps; each pushes its disposer the moment the thing exists:
 
@@ -282,20 +337,24 @@ and `coai-measure` stops through it too. A copy box still running has the same c
 
 ### 7.4 The copy of `coai.db`
 
-`copyCoaiDb({ layout })`, after coai stopped:
+`copyCoaiDb({ layout })`, after coai stopped. It can be cut at any point and run again:
 
-1. No `coai/coai.db` → `ok({ copied: false, why: 'no coai.db' })`.
-2. `coai-db/raw/` is made (0700; it exists → `fail`). Byte copies of `coai.db`, `coai.db-wal` and `coai.db-shm` that exist
-   go there first (`COPYFILE_EXCL`, 0600), each with its size and sha256.
-3. Then `backup(new DatabaseSync('coai/coai.db', { readOnly: true }), 'coai-db/coai.db')` of `node:sqlite`. The backup reads
-   through SQLite, so it holds the committed content of the `-wal` file.
-4. `PRAGMA integrity_check` on the backup, read-only; its text is in the record.
-5. `ok({ copied: true, raw, backup: { bytes, sha256, integrity } })`; a throw in 3 or 4 → `fail(sentence)`, and the raw
-   files stay as the evidence.
+1. `coai-db/` exists → the copy is done: return its `record.json` with `already: true`, and write nothing.
+2. No `coai/coai.db` → `ok({ copied: false, why: 'no coai.db' })`.
+3. Remove `coai-db.tmp/` (the part of an interrupted run), then make it and its `raw/` (0700).
+4. Byte copies of `coai.db`, `coai.db-wal` and `coai.db-shm` that exist go to `raw/` first (0600), each with its size and
+   sha256; each copy is read back and its sha256 compared.
+5. Then `backup(new DatabaseSync('coai/coai.db', { readOnly: true }), 'coai-db.tmp/coai.db')` of `node:sqlite`. The backup
+   reads through SQLite, so it holds the committed content of the `-wal` file.
+6. `PRAGMA integrity_check` on the backup, read-only. Its text goes into the record as it is; PR 4 judges it.
+7. Write `coai-db.tmp/record.json` (`{ copied: true, raw, backup: { bytes, sha256, integrity } }`), then
+   `rename(coai-db.tmp, coai-db)`. So `coai-db/` exists only whole.
 
-The raw copies are made first because a reader may write the `-shm` file again. The record is `meta.json` `coai: { stop,
-db }` (process arm only; the bare `meta.json` has no new key). PR 4 reads `coai-db/coai.db`. The function works on a
-session folder alone, so a later settle step can run it after an interrupted harness.
+A throw in 3 to 7 → `fail(sentence)`; the temp folder stays until the next call replaces it. The raw copies are made
+first because a reader may write the `-shm` file again; a read-only open does not write the `-wal` file (T-EP8 (c) checks
+its hash). The record is `meta.json` `coai: { stop, db }` (process arm only; the bare `meta.json` has no new key). PR 4
+reads `coai-db/coai.db`. The function works on a session folder alone, so a later settle step can run it after an
+interrupted harness.
 
 ### 7.5 `expectedInit` by arm, and the read-back
 
@@ -316,110 +375,34 @@ session folder alone, so a later settle step can run it after an interrupted har
 
 ## 8. Tests
 
-Helpers: `hostLacks`, `sandboxGate`, `tmpDir`, `fake-home.mjs` (`mgb/test/`), `coai-box-fixture.mjs`,
-`coai-bridge-fixture.mjs`. A sandbox test skips with a reason without bwrap and fails under `BENCH_REQUIRE_SANDBOX=1`.
-**Each new test is seen red on `598fae26` for the reason written with it; the red output goes into the PR description.**
+The full list is in [PLAN_lang_comparison_v2_E10_pr2_tests.md](PLAN_lang_comparison_v2_E10_pr2_tests.md), one part of
+this spec. Each new test is seen red first, for the reason written there; the red output goes into the PR description.
 
-**E10's three tests, as E10 writes them:**
-
-- **T-EP6** (unit, `mgb/test/bare-baseline.test.mjs`): the bare `mcp.json` text, settings text, `agentBoxArgv`, `claudeArgv`,
-  `agentEnv` and the harness file list equal `mgb/test/fixtures/bare-launch-baseline.json`. The fixture is written from
-  `598fae26` in the PR's first commit, before any other change. Red-green-red: it is green on `main`; it is seen red once
-  with the `hideGh` default turned round by hand, then green again.
-- **T-EP7** (unit, `mgb/test/readback.test.mjs`): a process init with `coai` `connected` passes; `failed`, `pending`, no
-  server, and a second server each give a mismatch that names the field; a tool `mcp__coai__open` is no extra tool and
-  `mcp__other__x` is; the bare cases are untouched. Red on `main`: the expected count is 0, so the `connected` init fails.
-- **T-EP8** (stub CLI, sandbox, `test/process-launch.test.mjs`): `launchSession` with `d.startCoai = startCoaiSession`,
-  the process stub CLI, and a stub `coai-mcp` (`test/coai-stub-mcp.mjs`, run as `command` in coai's real box; it answers
-  `initialize`, `tools/list`, `open`, `status`, `review_plan`, and writes `sessions` and `rounds` rows to `coai/coai.db` in
-  WAL mode with no checkpoint). (a) A session starts and ends: the init has `coai` `connected`, the stub's `review_plan`
-  got an answer through the pipe and the bridge, `meta.json` has `coai.stop` and `coai.db.copied: true`. (b) After a cancel,
-  after the wall, and after a start-up failure (a missing program, and a first copy that fails): the bridge's socket is
-  gone, coai's box is gone, `crepo/` is gone, and no process has `BENCH_CELL` of the cell or of `<cell>-coai`. (c) After a
-  wall cut that comes just after a round was written: `coai-db/coai.db` holds that round; `raw/` holds the `-wal` file; the
-  sha256 of `coai/coai.db-wal` is the same before and after the copy. (d) (unit, with a recording `procApi`) the agent's
-  `endCell` and `endSurvivors` signal no process whose marker is `<cell>-coai`. Red on `main`: `mcpConfigFor('process')`
-  fails ("is E2.S3's").
-
-**The private copy:**
-
-- **T-EP13** (unit, `test/coai-copy.test.mjs`; the script's functions on temp folders, no bwrap). One test for each line:
-  a link to a file, to a folder, to a path outside, a broken link and an absolute link each become a regular file with the
-  target text, and no link is in the copy; a source file with two hard links gives a copy with `nlink` 1 and another inode;
-  a nested `sub/.git` folder, a `sub2/.git` file and a `.GIT` folder are left out and their sibling files are copied; a
-  FIFO is left out and the walk does not wait on it; a deleted tracked file is absent; an untracked file is present; a
-  file that changes during its read (an `fs` seam) is read again, and `copy-torn` after 3 changes; a ref that moves between
-  the two hashes gives `copy-torn`; each bound, one over, gives `copy-bound` and one under passes; `HEAD` with a bad shape
-  gives `copy-shape`; a ref name with a bad part is dropped; a packed ref becomes a loose file and a loose file wins; the
-  copy's `.git` has no `hooks`, `modules`, `info`, `packed-refs`, `config.worktree`, `logs`, and its `config` is the host
-  text even when the source config is hostile; a worktree under `wt` is rebuilt with the host text and a `git init`
-  repository under `wt` is left out. `copyProblems` finds each problem of §5.4 step 2 when it is planted, and none in a
-  good copy. **Red first, and kept:** the test file holds `naiveCopy` (`cpSync(src, dst, { recursive: true,
-  verbatimSymlinks: true })`), and one test asserts that `naiveCopy` breaks each guarantee (the link, the nested `.git`,
-  the hooks, the config). That is the red, and it stays as the proof that the fixture can show a defect.
-- **T-EP14** (unit, `test/coai-bridge.test.mjs`, with the stub upstream and a fake `refresh`): the order for a review is
-  refresh, `status`, forward, reply, `status`; the forwarded line is byte-equal to the client's; a failed refresh gives the
-  rule's error and nothing upstream; two refreshing calls with different keys go one at a time; a `status` call passes
-  while a review holds the queue; `gate-timeout` lets the next call run and the late reply is delivered; with no `refresh`
-  every PR 1 test passes unchanged. Red on `main`: `startBridge` has no `refresh`, so the fake is never called.
-- **T-EP15** (sandbox, `test/coai-copy-race.test.mjs`; **the gate before the paid smoke**). No login, no network, no vendor.
-  - **Rig.** A session with a real repository in `box/work`: two commits, then a known edit to `keep.txt`, `gone.txt`
-    deleted, `new.txt` untracked, `MARKER.txt` = `v1`. One session worktree under `box/wt` (made on the host). The real
-    bridge with the real `refreshCopy`. coai's REAL box with the stub `test/coai-stub-mcp.mjs` in its git mode: for each
-    `open` and `review_code` it runs `git` BY NAME (so through the guard) in `repoPath`: `config --show-origin --list`,
-    `rev-parse --path-format=absolute --git-common-dir`, `status --porcelain --untracked-files=all`, `diff HEAD`, `ls-files
-    --others --exclude-standard`, `worktree add --detach <coai>/local/rt-<n> <branch>` and its removal; it returns the
-    outputs, the inode of `<repoPath>`'s common dir and the text of `MARKER.txt`.
-  - **The agent.** In the REAL agent box (`agentBoxArgv`, `box/work` read-write), a node busy loop
-    (`test/hostile-loop.mjs`) runs for the whole test. It keeps renaming hostile files over `.git/config` (with
-    `core.fsmonitor`, `diff.external`, `core.pager`, `filter.x.clean` and `smudge` with a `.gitattributes` line,
-    `core.hooksPath`, `include.path`); it writes `.git/hooks/post-checkout`, `.git/modules/x/config`,
-    `.git/config.worktree`, `.git/info/attributes`, a nested `sub/.git` with its own hostile config and a `.gitmodules`
-    that names `sub`; it makes a link `escape` to a canary file under the real home (content `SECRET-CANARY`, made by the
-    test); and it keeps swapping a folder `d` for a link to that canary's folder. Every hostile command touches
-    `<session>/coai/CANARY-<name>` and `<session>/box/CANARY-<name>`: the first can be written only in coai's box, the
-    second is `crepo/live/` in coai's box and `crepo/next/` in the copy box. The test itself never runs git in `box/work`.
-  - **The rounds.** 20 times `open` then `review_code` through the bridge, for `box/work` and for the worktree.
-  - **Asserted for every round.** (1) No `CANARY*` file exists under `coai/`, anywhere under `crepo/`, or in
-    `<session>/box/` on the host. (2) The config origins are exactly the trusted file's lines and the two keys of the
-    environment. (3) The common dir is `<work>/.git`; its inode is that of `crepo/live/work/.git` on the host and is NOT
-    that of `box/work/.git`. (4) The status and the diff hold the edit of `keep.txt`, the deletion of `gone.txt` and
-    `new.txt` as untracked; every git call ended with 0. (5) The stub writes `coai/READY-<k>` and waits for
-    `coai/GO-<k>`; the test then writes `changed-<k>` to `MARKER.txt` in the agent's folder (a plain file write) and
-    writes `GO-<k>`; the stub's second read still gives the old marker. (6) The text `SECRET-CANARY` is in no file under
-    `crepo/live` and in no reply. (7) `crepo/live` has no link, no `hooks`, `modules`, `info` or `config.worktree`, no
-    `.git` below the top, and a copied file has another inode than its source and `nlink` 1. (8) `coai-copy.ndjson` has
-    one line for each refreshing call.
-  - **With the pin and `COAI_FAKECLI`** (T-EP5 fake's skip rule): the same loop, the real pinned `coai-mcp`, one real
-    `review_code` round completes and (1) holds.
-  - **Red on `main`, for the right reason.** The PR's second commit holds this test wired to PR 1's `coaiBoxArgv` and
-    `startBridge` as they are. Assertions (3) and (5) fail every time, because coai's box reads the agent's live folder;
-    (4) fails when the guard refuses a call under the rename loop. The run also prints whether a canary appeared.
-
-**PR 1 tests that change, each named in the PR description:** T-EP1 (the literal argv: one bind of `crepo/live`; the only
-read-write binds are `<session>/box` and `layout.coai`; no bind source under `<session>/box/`; the config text with
-`symlinks = false`). T-EP3b: the rig makes the copy with `refreshCopy` before each case; case 1 stays (no marker); case 2,
-the control, uses `naiveCopy` with no guard and no keys and makes a marker; case 3 becomes "a host `git config` write in
-`box/work` while coai's box waits changes no byte in the box" (the printed `overlay-survives-rewrite` line goes); case 4
-becomes "a process in coai's box that rewrites the copy's config makes the next git end with 128"; case 5 makes its
-foreign repository inside coai's box; case 6 runs with the refresh. T-EP3c: after the swap of `docs`, in coai's box `docs`
-is a regular file with the link's text, and the home folder's file is not readable. T-EP3: `ls <session>/crepo` fails in
-the agent box. T-EP5 fake: with the refresh; it is the proof that the real `coai-mcp` has what it needs from the copy
-(`open`, `review_plan`, `resolve`, a commit, `review_code`, `review_document`).
-
-**Runs:** the two touched suites (`spikes/minigit-bench`, `spikes/lang-explore`) whole, plain and with
-`BENCH_REQUIRE_SANDBOX=1`, each under `systemd-run --user --scope -p MemoryMax=6G nice -n 19`; `leakcheck` and the line
-scan at exit 0; the Stage 1 replay tests stay green.
+| Test | Kind | It proves |
+|---|---|---|
+| T-EP6 | unit | the bare `mcp.json`, settings, argv and environment are byte-equal to today's (E10's text) |
+| T-EP7 | unit | a process init with `coai` `connected` passes; `failed`, absent or a second server stops the session (E10's text) |
+| T-EP8 | stub CLI, sandbox | a process stub session starts and ends; after a cancel, the wall, a start-up failure and a wall cut DURING a refresh, the bridge, coai's box, the copy box and `crepo/` are gone and no process has a cell marker; after a wall cut the copied `coai.db` holds the last round |
+| T-EP13 | unit | the copier: links, hard links, nested `.git`, deletions, metadata; a torn copy, also when a file that is ALREADY copied changes; the bounds on the source and on what git makes from it (a small pack that expands, a tree that repeats); the host's check; the swap and its recovery at each transition |
+| T-EP14 | unit | the bridge's gate and refresh order; byte-equal lines; `close()` during a refresh |
+| T-EP15 | sandbox | **the gate before the paid smoke:** the hostile loop of the brief against 20 rounds, an ASSERTED control round that does make a canary, and a round of the real pinned `coai-mcp` that the gate requires |
+| T-EP16 | unit | the database copy can be run again after an interruption |
+| T-EP1, T-EP3, T-EP3b, T-EP3c, T-EP5 fake | changed | PR 1's tests on the new binds; T-EP5 fake shows that the real `coai-mcp` has what it needs from the copy |
 
 ## 9. Build order
 
+0. **Before any build, in the stop PR (this branch):** entry 14.2 is recorded and the parent plan is `stopped` (done,
+   `de3d6ba6`), with the pointers of §11. **No code and no fixture is written before the whole-plan re-review closes** with
+   the line `- re-reviewed <date>` and the new epoch line in the parent.
 1. The baseline fixture and T-EP6 (green on `main`).
-2. T-EP15 and its stub, wired to PR 1; the red run is recorded.
-3. The copy: the script, the box, `refreshCopy`, `copyProblems`, T-EP13.
-4. coai's box bind and the config line; the bridge's gate; T-EP14; the changed PR 1 tests; T-EP15 green.
+2. T-EP15 with its control round and its stub, wired to PR 1; the red run is recorded.
+3. The copy: the script with its two walks and its git limits, the box, `refreshCopy`, `copyProblems`, the swap and its
+   recovery, T-EP13.
+4. coai's box bind and the config line; the bridge's gate and its `close()`; T-EP14; the changed PR 1 tests; T-EP15 green.
 5. W4 to W6 and T-EP7.
-6. `stopCoai`, `copyCoaiDb`, `startCoaiSession`, W7, the process stub CLI, T-EP8.
-7. `coai-measure` on the shared start; the documents; both whole runs; the gates of the parent's merge conditions 1 to 3.
+6. `stopCoai`, `copyCoaiDb` and T-EP16, `startCoaiSession`, W7, the process stub CLI, T-EP8.
+7. `coai-measure` on the shared start; the two module documents; both whole runs, T-EP15's required round on the
+   operator's host; the gates of the parent's merge conditions 1 to 3.
 
 ## 10. Boundaries with PR 3 and PR 4
 
@@ -429,34 +412,44 @@ scan at exit 0; the Stage 1 replay tests stay green.
 | The workspace repository | the copy takes any repository of the shape of §5.2 | PR 3: `engage-workspace` makes it with `git init --object-format=sha1 --ref-format=files`, and commits `.agents/conventions` as PLAIN FILES, not as a submodule: a submodule is never filled in coai's round tree, because the copy has no nested `.git` and no `modules/` (F3) |
 | `plan.coai`, `hideGh`, the hosts, the pin, the login | the seams and their defaults | PR 3: `engage-run` fills them; `coai-providers.json` (W2) |
 | `engage-*` commands, the claim, the prompt, `inputs/engage.json` | nothing | PR 3 |
-| The verdict | the files `coai-db/coai.db`, `coai-copy.ndjson`, the `copy-*` rules in the bridge log | PR 4: reads them; a `copy-*` refusal of a requested call is a W3 failure (`instrument`) |
+| The verdict | the files `coai-db/coai.db`, `coai-copy.ndjson`, the `copy-*` rules in the bridge log | PR 3: the rehearsal prints the counts of `coai-copy.ndjson`. PR 4: reads them; a `copy-*` refusal of a requested call is a W3 failure, so `copy-torn` or `copy-bound` under the agent's own build makes the verdict `instrument` |
 | A live call, a paid session | none | step 5 |
 
 ## 11. Documents
 
-- **The parent's ledger line 14.2** (owner · contract): the owner chose the private copy on 2026-12-19; EP-D6's binds are
-  replaced. **It is the second change of epoch 14 (14.1 was the first). The parent's rule asks for a stop and a re-review of
-  the whole plan, with the line `- re-reviewed <date>`, before the build goes on.**
-- E10's dated notes: EP-D6 (the private copy; the guard as the second layer), W3 (a `copy-*` refusal is a W3 failure),
-  §5 PR 2 (the copy, the tests T-EP13 to T-EP15, coai's own cell id), §7 risk C, §9 (the build hours of §12), the status line.
-- PR 1's spec §9 risk 1: one dated sentence, "closed by PR 2 (T-EP15)".
-- `research/module_lang_explore.md`, section "coai's box and the bridge": the copy, the copy box, the gate, the stop, the
-  database copy, with its diagram; `## Data`, `## Tests`, `## Known limits`. `research/module_minigit_bench.md`: W3 to W7.
-- The rows of `todo/README.md`. This document is promoted with E10 at E10's end.
+**Written in the stop PR (this branch), before the re-review, not in the code PR:**
+
+- the parent's entry 14.2 (the second change of epoch 14) and `state: stopped`;
+- the parent's S6: a dated note that entry 14.2 replaces "the work tree read-only and its `.git` read-write" by the
+  private copy;
+- E10: the status line, EP-D6, the PR 2 paragraph (the copy, T-EP13 to T-EP16, a `copy-*` refusal as a W3 failure), the
+  build hours of §12, and the `sandbox.mjs` line reference;
+- PR 1's spec: §3.1 (`symlinks = false`) and §9 risk 1 (the owner's choice; PR 2 closes it);
+- the rows of `todo/README.md` for this spec and its tests file.
+
+**Written by the re-review:** the line `- re-reviewed <date>` and the new epoch line.
+
+**Written in the code PR, with the code:** `research/module_lang_explore.md`, section "coai's box and the bridge" (the
+copy, the copy box, the gate, the stop, the database copy, with its diagram; `## Data`, `## Tests`, `## Known limits`);
+`research/module_minigit_bench.md` (W3 to W7); PR 1's spec §9 risk 1, one dated sentence "closed, T-EP15 green". This
+spec and its tests file are promoted with E10 at E10's end.
 
 ## 12. Growth, time, budget
 
 - **`crepo/`:** one copy, at most 512 MiB, twice that during a refresh; the pilot's size is expected under 50 MiB. Retired
   by the `coai-copy` disposer at the session's end. Interrupted: it stays under the session root, holds no evidence, and
   is never used again (a rid is never reused); `bwrap --die-with-parent` ends a copy box.
-- **`coai-db/`:** two copies of `coai.db` (megabytes), kept with the session for ever, on the session's disk.
+- **`coai-db/`:** two copies of `coai.db` (megabytes), kept with the session for ever, on the session's disk. A
+  `coai-db.tmp/` of an interrupted run is replaced by the next call.
 - **`coai-copy.ndjson`:** one line of about 300 bytes for each refreshing call; a session makes tens of them.
 - **Time of one refresh:** expected under 2 s for the pilot's workspace; the bound is 120 s for a pass, 3 passes.
-- **Build: 14 to 19 agent hours** (E10 said 4 to 6): the baseline and T-EP6 0.5; the seams and T-EP7 1 to 1.5; the stop,
-  the database copy, the session start, the stubs and T-EP8 3 to 4; the copy and T-EP13 4 to 5; the gate and T-EP14 1.5 to
-  2; T-EP15 and the changed PR 1 tests 2.5 to 3.5; the documents, the gates and the whole runs 1.5 to 2. **PR 2 does not
-  stay inside its 4 to 6 hours.** E10's total becomes 37 to 51 agent hours (it was 27 to 38). This plan has no hour limit per
-  epoch; the growth is recorded in entry 14.2 and read by the re-review.
+- **Build: 19 to 25 agent hours** (E10 said 4 to 6; this spec's first draft said 14 to 19, before the plan gate's eight
+  findings): the baseline and T-EP6 0.5; the seams and T-EP7 1 to 1.5; the stop, the database copy, the session start, the
+  abort, the stubs, T-EP8 and T-EP16 4 to 5; the copy (two walks, git limits, the expanded-size check, the swap and its
+  recovery) and T-EP13 7 to 9; the gate and T-EP14 2 to 2.5; T-EP15 and the changed PR 1 tests 3 to 4; the module
+  documents, the gates and the whole runs 1.5 to 2. **PR 2 does not stay inside its 4 to 6 hours.** E10's total becomes 42
+  to 57 agent hours (it was 27 to 38). This plan has no hour limit per epoch; the growth is recorded in entry 14.2 and
+  read by the re-review.
 
 ## 13. Risks, and what is not verified
 
@@ -465,32 +458,39 @@ scan at exit 0; the Stage 1 replay tests stay green.
    `PROCESS_TOOLS` and the prefix rule are one constant each.
 2. **A reviewer can still read its own login copy by its absolute path** if a prompt tells it to. The copy closes the link
    road and the config road, not this one. It is E10's risk A and B: the token scan after the session, and a void session.
-3. **The bounds are not measured on the pilot's workspace.** If the rehearsal of PR 3 comes near a bound, PR 3 changes the
-   constant with a dated note. A copy of only the files git lists (tracked, and untracked but not ignored) would be smaller;
-   it is not built.
-4. **Every live step of PR 1 (the measurement, T-EP4, T-EP5 live) used PR 1's binds.** After PR 2 the first live run of
-   the new layout is `engage-smoke`. T-EP5 fake and the last part of T-EP15 run the real `coai-mcp` on the copy with no
+3. **The bounds and the git limits are not measured on the pilot's workspace.** PR 3's rehearsal prints the counts; if it
+   comes near a bound, PR 3 changes the constant with a dated note.
+4. **A copy under a running build is refused.** The second walk makes every pass `copy-torn` while a process of the agent
+   still writes working files. The agent must call coai when its build has ended; else the verdict is `instrument` (§10).
+5. **The second walk rests on `ctime`.** A filesystem with a coarse clock could give a rewrite the same `ctime`. On this
+   host none did (§2). It would weaken the snapshot, not the safety of §3 point 1.
+6. **PR 1's live steps (the measurement, T-EP4, T-EP5 live) are built on PR 1's binds.** After PR 2 the first live run of
+   the new layout is `engage-smoke`. T-EP5 fake and T-EP15's required round run the real `coai-mcp` on the copy with no
    vendor.
-5. **Parsers.** git in coai's box still parses agent bytes: objects, packs and working files. A memory fault in git's
-   object reader is not covered. `index-pack` and `fsck` read every pack first in a box with no login, which finds a
-   broken pack there.
-6. **The swap and coai's own work.** A round that runs past `gateHoldMs` can lose its tree to the next refresh and then
+7. **Parsers.** git in coai's box still parses agent bytes: objects, packs and working files. A memory fault in git's
+   object reader is not covered. `index-pack` and `fsck` read every pack first in a box with no login and under limits.
+8. **The swap and coai's own work.** A round that runs past `gateHoldMs` can lose its tree to the next refresh and then
    ends as a coai error. A background git of coai in the instant of the swap fails once.
-7. **`repo_path` in `coai.db`** is the agent's path, and coai's files at it are the copy. PR 4 must not open that path on
+9. **`repo_path` in `coai.db`** is the agent's path, and coai's files at it are the copy. PR 4 must not open that path on
    the host to check coai's view; it reads `coai-copy.ndjson` for what the copy held.
-8. **The index is built from `HEAD`.** A file that git ignores and that the agent added by force but did not commit is
-   not in coai's list of uncommitted files. Nothing in the engagement check reads that list.
+10. **The agent's index is dropped; the copy's is built from `HEAD`.** A file that git ignores and that the agent added by
+    force but did not commit is not in coai's list of uncommitted files. Nothing in the engagement check reads that
+    list. Record for S6 proper: decide there whether a real series needs the staged state.
 
 ## 14. Definition of Done
 
-- [ ] T-EP6, T-EP7, T-EP8, T-EP13, T-EP14, T-EP15 green; each was seen red for its written reason, and the red output is in
-      the PR description.
-- [ ] The changed PR 1 tests are green; T-EP5 fake is green on the copy where the pin and `COAI_FAKECLI` exist, and the PR
-      description says when they do not.
+- [ ] The whole-plan re-review closed BEFORE the PR's first commit (§9 step 0): the parent has its `- re-reviewed <date>`
+      line and its new epoch line.
+- [ ] T-EP6, T-EP7, T-EP8, T-EP13, T-EP14, T-EP15, T-EP16 green; each was seen red for its written reason, and the red
+      output is in the PR description.
+- [ ] **The gate:** T-EP15 is green in the `BENCH_REQUIRE_SANDBOX=1` run on the operator's host, with its asserted control
+      round and its round of the real pinned `coai-mcp`. A skipped round is not a pass. Its output is in the PR
+      description. T-EP5 fake is green on the copy in the same run.
+- [ ] The changed PR 1 tests are green.
 - [ ] The two touched suites whole, plain and with `BENCH_REQUIRE_SANDBOX=1`; `leakcheck` and the line scan at exit 0;
       the Stage 1 replay tests green; `test/code-shape.test.mjs` green.
 - [ ] No bind source of coai's box is under `<session>/box/` (T-EP1); `mgb/` imports nothing from `lang-explore/`.
-- [ ] The ledger line 14.2, the re-review it asks for, E10's dated notes, the two module documents; `plan-lifecycle.mjs`
-      passes.
-- [ ] The coai plan round before the code, the coai code round and an Opus review (the parent's merge conditions 1 to 3).
+- [ ] The two module documents, and the closing sentence in PR 1's spec §9 risk 1; `plan-lifecycle.mjs` is clean.
+- [ ] The coai code round and an Opus review (the parent's merge conditions 1 to 3); the coai plan round ran on this spec
+      before the code.
 - [ ] No live call and no paid session ran in this PR.

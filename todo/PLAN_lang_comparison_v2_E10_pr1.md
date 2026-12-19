@@ -146,6 +146,8 @@ Exactly these lines (tab-indented): `[core]`, `repositoryformatversion = 0`, `fi
 `logallrefupdates = true`, `hooksPath = /dev/null`, `fsmonitor = false`. No `include`, `includeIf`, `extensions`, `filter`,
 `diff`, `merge`, `alias`, `url`, `credential`, `core.pager`, `core.sshCommand`, `core.attributesFile`. `prepareCoaiDirs`
 fails when `<work>/.git` is not a real directory or `<work>/.git/config` is not a regular file.
+*(2026-12-19, parent entry 14.2: PR 2 adds the line `symlinks = false`; the same text is the `.git/config` of coai's private
+copy, and `prepareCoaiDirs` no longer reads `<work>/.git`; PR 2 spec §4 and §5.5)*
 
 ### 3.2 Why each agent-written thing does nothing
 
@@ -362,6 +364,7 @@ seen red first.
    here. PR 2 must make the agent unable to replace `.git/config` (for example the agent-box bind above) or give coai a
    private copy of the repository; the owner chooses, after the consultants, and a test shows the race closed before the
    paid smoke. T-EP3b case 3 printed `false` on 2026-12-18 (the overlay does not survive a host rewrite).
+   *(2026-12-19: the owner chose the private copy, parent entry 14.2; PR 2 builds it, and its T-EP15 is that test)*
 2. agy in an empty home is not tested; it may need local DNS or stop when its update check is refused. T-EP4 shows it; no
    resolver is added without a new decision. **Settled 2026-12-18:** it needs no local DNS (the proxy resolves); its update check is refused and it still answers.
 3. `hostAgyCheck`'s argv (`agy --print "Reply with the single word OK." --mode plan` in an empty temp folder) is confirmed
