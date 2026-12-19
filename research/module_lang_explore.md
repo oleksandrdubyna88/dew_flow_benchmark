@@ -962,8 +962,7 @@ the session after its calls, so a test can cut it. PR 3's rehearsal uses the sam
 
 ## Tests
 
-`node --test spikes/lang-explore/test/*.test.mjs` (use `--test-concurrency=1`: a leftover-scope check of `judge.test.mjs`
-sees the live scope of another file's test when files run side by side). The olympiad plan's T-O1 and T-O2 are
+`node --test spikes/lang-explore/test/*.test.mjs`. The judge names each case scope `lang-explore-<12 hex>`; the variable `LANG_EXPLORE_SCOPE_PREFIX` replaces `lang-explore-` (it must be `lang-explore-` plus at most 39 lowercase letters, digits or `-`; anything else is a harness failure, never a fallback; unset keeps the name as it was). `judge.test.mjs` sets a prefix of its own (`lang-explore-jt-<pid>-<random>-`), so its leftover-scope checks list only its own scopes and never see a scope of `heldout-real`, `e2e` or `olympiad-rehearse` that runs side by side (a bug of the test since E10 PR 1: it made `--test-concurrency=1` necessary, and failed on a busy whole run). The olympiad plan's T-O1 and T-O2 are
 `olympiad-tasks.test.mjs`, T-O3 `olympiad-samples`, T-O4 and T-O8 `olympiad-calibrate`, T-O5 `olympiad-leak` and `olympiad-leak-scan` (the tiers, the baseline), `olympiad-leak-perf` (5 million lines in under 60 s; skipped unless `LEAK_PERF=1`), T-O6
 `olympiad-rehearse` (a toy task, so no real `heldout-NN/` is read), T-O7 `olympiad-pause`; `olympiad-note` pins the per-task
 note. T-O2 copies the real series `x-20261101-13cc` into a temp home at run time (`hostLacks` without it) and compares
