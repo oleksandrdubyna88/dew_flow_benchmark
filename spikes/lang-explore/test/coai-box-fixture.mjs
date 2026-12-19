@@ -27,12 +27,18 @@ export const hostGit = (cwd, ...args) => spawnSync('/usr/bin/git', args, { cwd, 
 /** The marker files (`MARK-*`) coai's data folder holds: what a command run by a hostile config would leave. */
 export const markers = layout => readdirSync(layout.coai).filter(n => n.startsWith('MARK-')).sort();
 
-/** A session whose `box/work` is a repository with two commits, the coai folders and settings made (`view` = the settings view, default the committed one), and the fake programs. `{ layout, programs, argv(command, over), env, run(script, options) }`. */
-export function coaiRig({ view = null } = {}) {
+/** A new session folder whose `box/work` is a repository with two commits (the coai folders are not made). */
+export function sessionWithRepo() {
   const layout = newSession();
   mkdirSync(layout.work, { recursive: true });
   hostGit(layout.work, 'init', '-q');
   for (const n of ['one', 'two']) { writeFileSync(path.join(layout.work, 'f.txt'), `${n}\n`); hostGit(layout.work, 'add', 'f.txt'); hostGit(layout.work, 'commit', '-q', '-m', n); }
+  return layout;
+}
+
+/** A session whose `box/work` is a repository with two commits, the coai folders and settings made (`view` = the settings view, default the committed one), and the fake programs. `{ layout, programs, argv(command, over), env, run(script, options) }`. */
+export function coaiRig({ view = null } = {}) {
+  const layout = sessionWithRepo();
   const made = prepareCoaiDirs({ layout, nodeDir, harnessSources: SOURCES });
   if (!made.ok) throw new Error(made.reason);
   const written = writeCoaiSettings({ layout, view: view ?? loadCoaiSettings().value });

@@ -5,14 +5,18 @@ import { chmodSync, closeSync, copyFileSync, existsSync, mkdirSync, mkdtempSync,
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { endCell, realProcApi } from '../../minigit-bench/lib/janitor.mjs';
 import { runBounded } from '../../minigit-bench/lib/run.mjs';
 import { fail, ok } from '../../minigit-bench/lib/result.mjs';
+import { killTree } from '../../policy-ab-quick/lib/proc.mjs';
 import { upstreamOfChild } from './coai-bridge.mjs';
 import { COAI_GIT_CONFIG, coaiBoxArgv, coaiEnv, coaiGitBin } from './coai-box.mjs';
 import { coaiPinPaths, coaiPinProblems } from './coai-pin.mjs';
+import { stopCoai } from './coai-stop.mjs';
 
-export const STOP_WAIT_MS = 10_000;
 const LOGIN_FD = 3;
+/** The edges of the stop: the janitor's `endCell`, the shared `killTree` and the process API (the tests give recording ones). */
+export const REAL_STOP_DEPS = Object.freeze({ endCell, killTree, procApi: realProcApi });
 
 const DIR_MODES = Object.freeze([['wt', 0o755], ['coai', 0o700], ['coai/local', 0o700], ['cbox', 0o700], ['cbox/bin', 0o700]]);
 
@@ -65,16 +69,6 @@ function programsOf({ pin, programs, operatorHome, command }) {
 
 const loginRecord = facts => ({ vendor: 'antigravity', facts, codex: 'left out: its CLI rotates the refresh login (step 0b)' });
 
-/** `stop()` of a started box: end coai's stdin, wait up to `STOP_WAIT_MS`, then SIGKILL bwrap (`--die-with-parent` ends the rest). Resolves when the process has exited. */
-function stopper(child, exited) {
-  return async () => {
-    child.stdin.end();
-    const timer = setTimeout(() => child.kill('SIGKILL'), STOP_WAIT_MS);
-    await exited;
-    clearTimeout(timer);
-  };
-}
-
 /** What the host records of the box: its argv, and the login facts (never the login). */
 function writeRecords({ layout, argv, login }) {
   writeFileSync(layout.files.coaiArgv, `${JSON.stringify(argv, null, 2)}\n`, { mode: 0o600 });
@@ -94,16 +88,16 @@ function spawnBox({ layout, argv, env, login }) {
 /**
  * Start coai's box and return `ok({ child, upstream, argv, stop, exited })`: the bwrap process, the stdio line seam the bridge takes, the argv it ran (also written to `coai-argv.json`) and the stop. The agy login copy, when given (`login` = the
  * `ok` value of `stageAgyLogin`, `{ fd, facts }`), travels as descriptor 3 (`--file 3 <dest>`: bwrap copies it to the tmpfs); `coai-login.json` holds its facts. With no `command`, the pinned `coai-mcp` runs, and only if `coaiPinProblems` is
- * empty; `command`, `programs` and `extraRo` are the tests' way to run something else in the same box. The proxy and the bridge are the caller's.
+ * empty; `command`, `programs` and `extraRo` are the tests' way to run something else in the same box. `stop()` is `stopCoai` (spec 7.3): it returns the record of `endCell`. The proxy and the bridge are the caller's.
  */
-export function startCoaiBox({ layout, operatorHome, nodeDir, pin = null, programs = null, login = null, cellId, extra = {}, extraRo = [], command = null, exists = existsSync }) {
+export function startCoaiBox({ layout, operatorHome, nodeDir, pin = null, programs = null, login = null, cellId, extra = {}, extraRo = [], command = null, exists = existsSync, deps = REAL_STOP_DEPS }) {
   const found = programsOf({ pin, programs, operatorHome, command });
   if (!found.ok) return found;
   const argv = coaiBoxArgv({ layout, operatorHome, nodeDir, coaiMcpDir: found.value.coaiMcpDir, agyBinary: found.value.agyBinary, loginFd: login === null ? null : LOGIN_FD, command, extraRo, exists });
   writeRecords({ layout, argv, login });
   const child = spawnBox({ layout, argv, env: coaiEnv({ layout, operatorHome, cellId, extra }), login });
   const exited = new Promise(resolve => child.once('close', resolve));
-  return ok({ child, upstream: upstreamOfChild(child), argv, stop: stopper(child, exited), exited });
+  return ok({ child, upstream: upstreamOfChild(child), argv, stop: () => stopCoai({ child, cellId, exited, d: deps }), exited });
 }
 
 const HOST_CHECK_ARGS = Object.freeze(['--print', 'Reply with the single word OK.', '--mode', 'plan']);

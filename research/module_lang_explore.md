@@ -797,7 +797,7 @@ Choices the registered rules do not settle, made by the code and recorded here: 
 ## coai's box and the bridge (E10 PR 1)
 
 The engagement pilot (plan `todo/PLAN_lang_comparison_v2_E10_engage.md`) runs ONE process session whose agent calls coai, the review gate of other vendors' models. coai is a program that runs a vendor CLI (here Antigravity, `agy`) with
-the operator's login, so it runs in a box of its own. PR 1 built this section; PR 2 changed what coai's box reads (a private copy of the agent's repository, the last subsection) and added the gate and refresh of the bridge. The launch seams of PR 2 and PR 3 to PR 5 (the process workspace, the check, the run) are not built yet.
+the operator's login, so it runs in a box of its own. PR 1 built this section; PR 2 changed what coai's box reads (a private copy of the agent's repository, the last subsection) and added the gate and refresh of the bridge. PR 2 also built the launch seams of the process arm (the last subsection but one). PR 3 to PR 5 (the process workspace, the check, the run) are not built yet.
 
 ```mermaid
 flowchart LR
@@ -870,7 +870,7 @@ answers; the file is written only when both checks pass (a failed check publishe
 
 **Tests** (all red-green-red): `coai-box`, `coai-login`, `coai-pin`, `coai-settings`, `coai-hosts`, `coai-measure`, `coai-measure-command`, `coai-measure-pass` (a pass's session is ready, settings written inside `coai/`, without the vendor; found by the first live run), `coai-bridge` (+ `-wire`), `coai-pipe`, `coai-git`, `coai-launch` run anywhere. The sandbox tests need bwrap (they
 skip with a reason without it and fail under `BENCH_REQUIRE_SANDBOX=1`): `coai-bridge-box` (T-EP3), `coai-git-box` (T-EP3b cases 1 to 5, T-EP3c), and, with the pin in place and `COAI_FAKECLI` set to the built fake CLI of coai (`src_mcp/tests_fakecli` of
-`dew_flow_connect_other_ais`), `coai-real` (T-EP5 fake) and case 6 of `coai-git-box`. `coai-live` (T-EP4, T-EP5 live) runs only with `ENGAGE_LIVE=1`. **Run 2026-12-18, both pass:** a real plan round answered in coai's box with the operator's login files unchanged and no login shape in any retained file (T-EP4); the flow plan → resolve → code → resolve gave one round per review call (`PlanReview` 1 and `CodeReview` 1, both `proceed`), and the first real fixtures are `minigit-bench/test/fixtures/real/coai-7e65eab3997c/` (`db.json`, `usage.jsonl`) (T-EP5). A `resolve` decides every open finding of coai's `status` (`pending`): with an empty list coai keeps the round open and refuses the next review with no verdict, which the first live run showed.
+`dew_flow_connect_other_ais`), `coai-real` (T-EP5 fake) and case 6 of `coai-git-box`. `process-launch` (T-EP8: a process session by the real `launchSession`, the stub CLI in the agent box and a stub `coai-mcp` in coai's box; cancel, wall, start-up failures and a wall cut during a refresh) and `coai-db-copy` (T-EP16, unit). `coai-live` (T-EP4, T-EP5 live) runs only with `ENGAGE_LIVE=1`. **Run 2026-12-18, both pass:** a real plan round answered in coai's box with the operator's login files unchanged and no login shape in any retained file (T-EP4); the flow plan → resolve → code → resolve gave one round per review call (`PlanReview` 1 and `CodeReview` 1, both `proceed`), and the first real fixtures are `minigit-bench/test/fixtures/real/coai-7e65eab3997c/` (`db.json`, `usage.jsonl`) (T-EP5). A `resolve` decides every open finding of coai's `status` (`pending`): with an empty list coai keeps the round open and refuses the next review with no verdict, which the first live run showed.
 
 ### The private copy of the agent's repository (E10 PR 2)
 
@@ -911,6 +911,31 @@ and only then sends the call upstream; `lib/coai-bridge-gate.mjs` (`Gate`) holds
 
 **Where the copy stops.** Coai's box reads the copy, and what coai's box writes to the copy (a commit, a worktree, a rewritten config) stays in the copy: the next refresh replaces it. The agent's folders are never written by coai.
 
+### The process session's coai side (E10 PR 2, spec 7)
+
+The launch (`minigit-bench/lib/session-launch.mjs`) imports nothing from here: for `plan.arm === 'process'` it calls the dependency `d.startCoai` (default `null`; a launch with none stops at start-up and names it). `lib/coai-session.mjs` `startCoaiSession({ plan, stack, d })`
+is that dependency, and the host measurement (`coai-measure-pass.mjs`) uses it too, so both start the copy, the box and the bridge by one road. `plan.coai` = `{ view, hosts, pin, login: 'agy' | null, programs, command, extraRo, copyCommand, extra }`; the last five are the tests'.
+
+| Step | What | Its disposer (LIFO) |
+|---|---|---|
+| 1 | `prepareCoaiDirs`, `writeCoaiSettings`, `prepareCopy`, then the FIRST `refreshCopy` (a failure is a start-up failure) | `coai-copy`: remove `crepo/` (a cache; `coai-copy.ndjson` stays); pushed before the first refresh |
+| 2 | the egress proxy on `cbox/px.sock`, its log `coai-egress.ndjson` | `coai-proxy` |
+| 3 | `stageAgyLogin` (when `login === 'agy'`), `startCoaiBox` with the cell `coaiCellOf(cellId)` = `<cell>-coai` | `coai-box`: `stopCoai`, then `copyCoaiDb` |
+| 4 | `startBridge` with the `refresh` seam | `coai-bridge`: `close()` aborts and awaits the refresh in flight |
+
+The stack runs the agent's box, the timers, the bridge, coai's box and the copy of its database, coai's proxy, `crepo/`, then the sockets and the servers of the bare launch; a normal exit, the wall, the stall, a cancel, a read-back stop and a start-up failure all end in `finish`, so the order is the same. The
+cell marker `BENCH_CELL=<id>` is matched whole, so the agent's `endCell` and `endSurvivors` never touch `<cell>-coai` and coai's stop never touches the agent; the copy box carries coai's cell id and ends with it.
+
+**The copy of `coai.db` (`lib/coai-db-copy.mjs`, `copyCoaiDb({ layout })`).** After coai stopped. A killed coai leaves `coai.db`, a `-wal` with the last rows and maybe a `-shm`. `coai-db/` exists: its `record.json` with `already: true`, nothing written. No `coai/coai.db`: `ok({ copied: false, why })`. Otherwise `coai-db.tmp/` of an earlier run
+is removed, the three files that exist are copied as bytes to `raw/` first (each read back and compared by sha256), then to `stage/`, where SQLite opens `coai.db` read-write (it recovers the `-wal` there), `backup()` writes `coai-db.tmp/coai.db`, `stage/` goes, `PRAGMA integrity_check` runs read-only on the backup (its text is recorded as it is; PR 4 judges it), `record.json`
+is written, and `coai-db.tmp` is renamed to `coai-db`. SQLite never opens `coai/coai.db*` or `raw/`. A throw gives `fail(sentence)` and leaves `coai-db.tmp/` for the next call. `meta.json` of a process session has `coai: { stop, db }` (`stop` = the record of `endCell`, `db` = the record above or `{ error }`); a bare `meta.json` has no such key.
+
+**The launch seams.** `installHarness` copies `coai-pipe.mjs` for the process arm and writes `mcp.json` with `coai` (W5); `expectedInit` is by arm (process: the server `coai` `connected`, tools of the prefix `mcp__coai__`; bare: no server); the tools of a plan are `plan.tools`, else `PROCESS_TOOLS` for the process arm, else `BARE_TOOLS`, the same list for `claudeArgv` and the read-back;
+`sessionBoxArgv` passes `plan.hideGh` when the plan has it (W4). A read-back mismatch stops the session as before (`stop('readback')`, outcome `void: harness`).
+
+**The process stub CLI** (`lib/process-stub-cli.mjs`, `processStubClaude(dir, { version })`, one executable file made from the template `lib/process-stub-claude.cjs`): it starts the one server of its `--mcp-config` (the pipe), does the MCP handshake, reports the server and its tools in the init event, and makes the calls of `STUB_MCP_CALLS` (one stderr line `STUB_MCP_CALL <name> error=<bool> <text>` each); the base stub of `minigit-bench/lib/stub-cli.mjs` runs inside it and does the rest. `STUB_HOLD_MS` holds
+the session after its calls, so a test can cut it. PR 3's rehearsal uses the same stub.
+
 ## Data
 
 - Private, outside every git tree (mode 0700): `~/rsd/lang-v2/explore/` — `package-NN/<run>/` (a package's records, `s.json`), `refs-NN/<stack>/` (the two references), `heldout/` and `heldout-NN/` (generator, cases,
@@ -937,4 +962,4 @@ category does not know this task's scripts (the explore section's own field does
 cache; the leak check's default history range starts before main's merges (use `--range origin/main..HEAD`). Details:
 the analysis, §4.
 
-The coai box (E10 PR 2): coai's box reads a private copy of the agent's repository, so the race of PR 1 (the agent replaces `.git/config` between the guard's check and git's own read) is closed; test T-EP15 shows it with a hostile loop; a link in the work folder is a regular file with the link's text in the copy, so what a link names is never read through it; `box-init.mjs` ignores SIGTERM, so `stop()` ends stdin, waits 10 s and then kills bubblewrap. Settled by the live runs of 2026-12-18: the agy login's sign-in method is `consumer`; the real coai runs with its `settings.json` bound read-only (it did not need to write it); the hosts are in `inputs/coai-hosts.json`.
+The coai box (E10 PR 2): coai's box reads a private copy of the agent's repository, so the race of PR 1 (the agent replaces `.git/config` between the guard's check and git's own read) is closed; test T-EP15 shows it with a hostile loop; a link in the work folder is a regular file with the link's text in the copy, so what a link names is never read through it; `box-init.mjs` ignores SIGTERM, so `stopCoai` ends stdin, runs `endCell` (SIGTERM to each inner process, 10 s of grace, then the one shared `killTree`, then `endSurvivors`) and waits at most 5 s for the child's `close`. Settled by the live runs of 2026-12-18: the agy login's sign-in method is `consumer`; the real coai runs with its `settings.json` bound read-only (it did not need to write it); the hosts are in `inputs/coai-hosts.json`.
