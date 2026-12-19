@@ -10,7 +10,11 @@ import { ok } from '../../minigit-bench/lib/result.mjs';
 import { COPY_BOUNDS } from '../lib/coai-copy-box.mjs';
 import { prepareCopy } from '../lib/coai-copy.mjs';
 import { runCopy } from '../harness/coai-copy.mjs';
-import { killTree } from '../../policy-ab-quick/lib/proc.mjs';
+import { killTree, spawnTracked } from '../../policy-ab-quick/lib/proc.mjs';
+import { launcherOf } from '../harness/coai-copy-git.mjs';
+
+/** The git launcher of the script over the shared `proc.mjs` (in the box the script finds its byte copy beside it; here the repository's own). */
+export const sharedRun = launcherOf({ spawnTracked, killTree });
 
 const HARNESS = fileURLToPath(new URL('../harness/', import.meta.url));
 const PROC = fileURLToPath(new URL('../../policy-ab-quick/lib/proc.mjs', import.meta.url));
@@ -86,9 +90,9 @@ export function stage(src) {
 export const specOf = (src, bounds = {}) => ({ live: src.live, final: src.final, bounds: { ...COPY_BOUNDS, ...bounds }, git: GIT, prlimit: PRLIMIT });
 
 /** The script's whole pass, in this process: stage, then `runCopy`. `bounds` overrides some of `COPY_BOUNDS`; `seams` are the script's seams. */
-export function copyNow(src, { bounds = {}, seams = {} } = {}) {
+export async function copyNow(src, { bounds = {}, seams = {} } = {}) {
   stage(src);
-  return runCopy(specOf(src, bounds), { env: gitEnv(src.root), killTree, ...seams });
+  return runCopy(specOf(src, bounds), { env: gitEnv(src.root), run: sharedRun, ...seams });
 }
 
 /** The script as a CHILD process (`node coai-copy.mjs spec.json`), with a timeout: a walk that waits on a FIFO fails the test and does not hang it. -> `{ line, status, signal }`. */

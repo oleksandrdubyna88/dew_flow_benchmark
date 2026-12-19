@@ -73,7 +73,8 @@ test('The_bare_arm_blocks_gh_where_the_host_has_it_and_the_process_arm_does_not'
   assert.equal(has(agentBoxPrefix(boxOptions(layout, { arm: 'process', ...EVERYTHING_EXISTS }))), false);
 });
 
-test('W4_hideGh_decides_the_gh_block_and_defaults_to_the_bare_arm_so_a_process_plan_can_hide_gh_too', () => {
+// W4
+test('hideGh_decides_the_gh_block_and_defaults_to_the_bare_arm_so_a_process_plan_can_hide_gh_too', () => {
   const layout = layoutPaths('/r', 'a');
   const has = argv => argv.some((a, i) => a === '--ro-bind' && argv[i + 1] === '/dev/null' && argv[i + 2] === '/usr/bin/gh');
   assert.equal(has(agentBoxPrefix(boxOptions(layout, { arm: 'process', hideGh: true, ...EVERYTHING_EXISTS }))), true, 'a process plan that asks for it hides gh');

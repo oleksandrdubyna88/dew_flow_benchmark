@@ -1,6 +1,6 @@
 // T-EP13, the script's part 2 (E10 PR 2, spec 5.3 and 5.4): the bounds of the source, what git can make from a small source, and the host's own check of the staging folder (`copyProblems`). The script's functions on temp folders; no bwrap, no vendor, no network.
 import assert from 'node:assert/strict';
-import { linkSync, mkdirSync, readdirSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import nodeFs, { linkSync, mkdirSync, readdirSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { test } from 'node:test';
@@ -13,14 +13,14 @@ const rulesOf = r => [r.ok, r.rule];
 
 /** One bound: a source one over it must give `copy-bound`, a source one under (or at) it must pass. `build(src, over)` makes the source. */
 function overAndUnder(label, bounds, build) {
-  test(`bounds_${label}_one_over_is_copy_bound_and_one_under_passes`, () => {
+  test(`bounds_${label}_one_over_is_copy_bound_and_one_under_passes`, async () => {
     const under = makeSource(`ep13-b-${label}-u`);
     build(under, false);
-    const passed = copyNow(under, { bounds });
+    const passed = await copyNow(under, { bounds });
     assert.equal(passed.ok, true, `under: ${JSON.stringify(passed)}`);
     const over = makeSource(`ep13-b-${label}-o`);
     build(over, true);
-    const stopped = copyNow(over, { bounds });
+    const stopped = await copyNow(over, { bounds });
     assert.deepEqual([stopped.ok, stopped.rule, stopped.bound], [false, 'copy-bound', label], 'over');
   });
 }
@@ -69,27 +69,27 @@ function zerosPack(src, mib) {
   assert.ok(size < MIB, `the pack is ${size} bytes: a small source`);
 }
 
-test('git_limits_a_pack_under_1_MiB_that_holds_one_80_MiB_file_of_zeros_is_copy_bound_for_an_object_over_64_MiB', () => {
+test('git_limits_a_pack_under_1_MiB_that_holds_one_80_MiB_file_of_zeros_is_copy_bound_for_an_object_over_64_MiB', async () => {
   const src = makeSource('ep13-git-80');
   zerosPack(src, 80);
-  const r = copyNow(src);
+  const r = await copyNow(src);
   assert.deepEqual(rulesOf(r), [false, 'copy-bound'], JSON.stringify(r));
   assert.equal(r.bound, 'objectBytes');
 });
 
-test('git_limits_a_pack_with_one_300_MiB_file_of_zeros_and_gitMemBytes_at_100_MiB_is_copy_bound_from_index_pack_and_the_script_still_gives_its_result_line', () => {
+test('git_limits_a_pack_with_one_300_MiB_file_of_zeros_and_gitMemBytes_at_100_MiB_is_copy_bound_from_index_pack_and_the_script_still_gives_its_result_line', async () => {
   const src = makeSource('ep13-git-300');
   zerosPack(src, 300);
-  const r = copyNow(src, { bounds: { gitMemBytes: 100 * MIB } });
+  const r = await copyNow(src, { bounds: { gitMemBytes: 100 * MIB } });
   assert.deepEqual(rulesOf(r), [false, 'copy-bound'], JSON.stringify(r));
   assert.deepEqual([r.git, r.bound], ['index-pack', 'git']);
 });
 
-test('git_limits_gitFileBytes_at_1000_is_copy_bound_when_index_pack_ends_by_SIGXFSZ', () => {
+test('git_limits_gitFileBytes_at_1000_is_copy_bound_when_index_pack_ends_by_SIGXFSZ', async () => {
   const src = makeSource('ep13-git-fsize');
   commitFiles(src, { 'a.txt': 'a\n' });
   src.git('gc', '-q', '--prune=now');
-  const r = copyNow(src, { bounds: { gitFileBytes: 1000 } });
+  const r = await copyNow(src, { bounds: { gitFileBytes: 1000 } });
   assert.deepEqual(rulesOf(r), [false, 'copy-bound'], JSON.stringify(r));
   assert.deepEqual([r.git, r.bound], ['index-pack', 'git']);
 });
@@ -110,42 +110,42 @@ function explodingCommit(src, levels) {
   commitTree(src, tree);
 }
 
-test('git_limits_a_commit_whose_tree_is_8_levels_of_10_entries_of_the_same_tree_names_10_to_the_8_files_and_is_copy_bound_in_under_5_seconds', () => {
+test('git_limits_a_commit_whose_tree_is_8_levels_of_10_entries_of_the_same_tree_names_10_to_the_8_files_and_is_copy_bound_in_under_5_seconds', async () => {
   const src = makeSource('ep13-git-bomb');
   explodingCommit(src, 8);
   const started = Date.now();
-  const r = copyNow(src);
+  const r = await copyNow(src);
   assert.deepEqual(rulesOf(r), [false, 'copy-bound'], JSON.stringify(r));
   assert.equal(r.bound, 'treeEntries');
   assert.ok(Date.now() - started < 5000, `took ${Date.now() - started} ms`);
 });
 
-test('git_limits_a_commit_with_20001_names_of_one_small_blob_is_copy_bound_and_20000_passes', () => {
+test('git_limits_a_commit_with_20001_names_of_one_small_blob_is_copy_bound_and_20000_passes', async () => {
   for (const [n, expected] of [[20_000, [true, null]], [20_001, [false, 'copy-bound']]]) {
     const src = makeSource(`ep13-git-names-${n}`);
     const blob = blobOf(src);
     commitTree(src, mktree(src, Array.from({ length: n }, (_, i) => `100644 blob ${blob}\tn${i}`)));
-    const r = copyNow(src);
+    const r = await copyNow(src);
     assert.deepEqual(rulesOf(r), expected, `${n} names`);
     if (!r.ok) assert.equal(r.bound, 'treeEntries');
   }
 });
 
 /** A good copy: a commit in a pack, a loose commit, a worktree; `dir` = the staging folder. */
-function goodCopy() {
+async function goodCopy() {
   const src = makeSource('ep13-check');
   commitFiles(src, { 'keep.txt': 'k\n', 'd/x.txt': 'x\n' });
   src.git('gc', '-q');
   commitFiles(src, { 'loose.txt': 'l\n' });
   const { id } = addWorktree(src, 'wt1');
-  const r = copyNow(src);
+  const r = await copyNow(src);
   assert.equal(r.ok, true, JSON.stringify(r));
   const dir = path.join(src.root, 'stage');
   return { src, dir, id, problems: (bounds = COPY_BOUNDS) => copyProblems(dir, { final: src.final, bounds }) };
 }
 
-test('the_host_check_finds_none_in_a_good_copy', () => {
-  const g = goodCopy();
+test('the_host_check_finds_none_in_a_good_copy', async () => {
+  const g = await goodCopy();
   assert.deepEqual(g.problems(), []);
 });
 
@@ -181,11 +181,11 @@ const PLANTS = Object.freeze({
   'a worktree id with a leading dot': (g) => renameSync(path.join(g.dir, 'work', '.git', 'worktrees', g.id), path.join(g.dir, 'work', '.git', 'worktrees', '.hid')),
 });
 
-test('the_host_check_finds_each_problem_of_the_spec_when_it_is_planted', () => {
+test('the_host_check_finds_each_problem_of_the_spec_when_it_is_planted', async () => {
   const missed = [];
   const wrongRule = [];
   for (const [label, plant] of Object.entries(PLANTS)) {
-    const g = goodCopy();
+    const g = await goodCopy();
     plant(g);
     const found = g.problems();
     if (found.length === 0) missed.push(label);
@@ -195,9 +195,19 @@ test('the_host_check_finds_each_problem_of_the_spec_when_it_is_planted', () => {
   assert.deepEqual(wrongRule, [], 'found with another rule');
 });
 
-test('a_staging_folder_over_stagedBytes_or_stagedEntries_is_copy_bound_from_the_host_check', () => {
-  const g = goodCopy();
+test('a_staging_folder_over_stagedBytes_or_stagedEntries_is_copy_bound_from_the_host_check', async () => {
+  const g = await goodCopy();
   assert.deepEqual(g.problems({ ...COPY_BOUNDS, stagedBytes: 10 }).map(p => [p.rule, p.bound]), [['copy-bound', 'stagedBytes']]);
   assert.deepEqual(g.problems({ ...COPY_BOUNDS, stagedEntries: 3 }).map(p => [p.rule, p.bound]), [['copy-bound', 'stagedEntries']]);
   assert.deepEqual(g.problems({ ...COPY_BOUNDS }), []);
+});
+
+test('the_host_check_looks_at_each_entry_of_the_staging_folder_once_and_still_counts_its_entries_and_bytes', async () => {
+  const g = await goodCopy();
+  const seen = new Map();
+  const fs = { ...nodeFs, lstatSync: (p, ...rest) => { seen.set(String(p), (seen.get(String(p)) ?? 0) + 1); return nodeFs.lstatSync(p, ...rest); } };
+  assert.deepEqual(copyProblems(g.dir, { final: g.src.final, bounds: COPY_BOUNDS, fs }), []);
+  assert.deepEqual([...seen].filter(([, n]) => n > 1).map(([p]) => p), [], 'an entry was looked at more than once');
+  assert.ok(seen.size > 10, 'the walk saw the entries');
+  assert.deepEqual(copyProblems(g.dir, { final: g.src.final, bounds: { ...COPY_BOUNDS, stagedEntries: 3 } }).map(p => p.bound), ['stagedEntries']);
 });

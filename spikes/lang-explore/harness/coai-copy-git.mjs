@@ -2,7 +2,6 @@
 //
 // The loose objects and the pack files are copied as bytes, as NEW files; git in the copy builds each `.idx` and the index, so no index file of the agent ever reaches coai. Every git call runs under `prlimit` (memory, file size, CPU), with a timeout and SIGKILL, because a pack
 // of 0.3 MiB can hold a 300 MiB file and ten tree objects can name 10^8 files (spec 2, measured). The expanded-size check bounds what git can make from the copy before coai checks a commit out.
-import { spawnSync } from 'node:child_process';
 import { CopyStop, addBytes, boundStop, dirNamesOf, joinB, readStable, writeNew } from './coai-copy-tree.mjs';
 
 const HEX2 = /^[0-9a-f]{2}$/;
@@ -12,9 +11,39 @@ const OUT_OF_MEMORY = /Out of memory|Cannot allocate memory/i;
 const MAX_OUTPUT = 400 * 1024 * 1024;
 const bound = boundStop;
 
-// The one shared kill of the three spikes (policy-ab-quick/lib/proc.mjs, node built-ins only) is a byte copy beside this script (`crepo/bin/proc.mjs`). Without it no git runs: a git that could not be killed with its children is never started.
-export const sharedKill = await import('./proc.mjs').then(m => m.killTree, () => null);
-const latin = b => b.toString('latin1');
+// The shared launcher of the three spikes (policy-ab-quick/lib/proc.mjs, node built-ins only) is a byte copy beside this script (`crepo/bin/proc.mjs`): its `spawnTracked` starts git in a process group of its own and its `killTree` ends the whole tree. Without the copy no git runs: a git that
+// could not be killed with its children is never started. (The copy is the pinned file: it is not changed for this script, so the timeout and the output bound are kept here, in `launcherOf`.)
+const sharedProc = await import('./proc.mjs').then(m => ({ spawnTracked: m.spawnTracked, killTree: m.killTree }), () => null);
+
+/**
+ * The async launcher of a git call over the shared `{ spawnTracked, killTree }`: `(exe, args, { cwd, env, input, timeoutMs, maxBytes }) => Promise<{ code, stdout, stderr, timedOut, overflow }>`. At the timeout, or when stdout and stderr together pass `maxBytes`,
+ * `killTree` ends the whole tree WHILE the child still runs, and the promise settles when the child has ended and its streams are closed (the descendant that held a pipe is dead by then). `code` is null for a child that a signal ended. A failure to start rejects.
+ */
+export const launcherOf = ({ spawnTracked, killTree }) => (exe, args, { cwd, env, input, timeoutMs, maxBytes }) => new Promise((resolve, reject) => {
+  const child = spawnTracked(exe, args, { cwd, env });
+  const out = [];
+  const err = [];
+  const state = { timedOut: false, overflow: false, size: 0 };
+  const stop = () => killTree(child.pid, { log: line => process.stderr.write(`coai-copy: ${line}\n`) });
+  const timer = setTimeout(() => { state.timedOut = true; stop(); }, timeoutMs);
+  const take = list => chunk => {
+    list.push(chunk);
+    state.size += chunk.length;
+    if (state.size > maxBytes && !state.overflow) { state.overflow = true; stop(); }
+  };
+  child.stdout.on('data', take(out));
+  child.stderr.on('data', take(err));
+  child.on('error', e => { clearTimeout(timer); reject(e); });
+  child.on('close', code => {
+    clearTimeout(timer);
+    resolve({ code, stdout: Buffer.concat(out), stderr: Buffer.concat(err), timedOut: state.timedOut, overflow: state.overflow });
+  });
+  child.stdin.on('error', () => {});
+  child.stdin.end(input ?? '');
+});
+
+/** The default launcher of the pass: the one over the byte copy of `proc.mjs`, or `null` when it is not beside the script. */
+export const defaultRun = sharedProc === null ? null : launcherOf(sharedProc);
 
 /** One loose-object folder (`objects/<2 hex>`): its `<38 hex>` files as new files (mode 0444). */
 function copyLooseFolder(ctx, src, dst) {
@@ -52,42 +81,34 @@ export function copyPacks(ctx, srcPack, dstPack) {
   return names.map(latin);
 }
 
-const harnessError = r => (r.error !== undefined && !['ETIMEDOUT', 'ENOBUFS'].includes(r.error.code) ? r.error : null);
-const endedByBound = (r, err) => r.error !== undefined || r.signal !== null || OUT_OF_MEMORY.test(err);
-const failedEnd = (r, allowFail) => !(allowFail || r.status === 0);
+const latin = b => b.toString('latin1');
+const endedByBound = (r, err) => r.timedOut === true || r.overflow === true || r.code === null || OUT_OF_MEMORY.test(err);
+const failedEnd = (r, allowFail) => !(allowFail || r.code === 0);
 
-/** What a git call's ending says: a timeout, a signal, a full buffer or a memory limit is `copy-bound`; any other failure is `copy-torn`; a spawn failure of the harness itself is thrown. */
+/** What a git call's ending says: a timeout, a signal, a full output buffer or a memory limit is `copy-bound`; any other failure is `copy-torn`. A failure to start git is thrown by the launcher (a harness error). */
 function judge(r, name, allowFail) {
-  const harness = harnessError(r);
-  if (harness !== null) throw harness;
   if (endedByBound(r, Buffer.from(r.stderr ?? '').toString('latin1'))) throw bound('git', 'git ended by a timeout, a signal or a memory limit', name);
   if (failedEnd(r, allowFail)) throw new CopyStop('copy-torn', 'git could not read the copy', name);
-  return { status: r.status, stdout: r.stdout };
+  return { status: r.code, stdout: r.stdout };
 }
 
-/** A git call that ended by a timeout, a signal or a failure to run: the shared `killTree` ends its whole process group (the spawn's own kill reaches the direct child only, and git starts children). */
-function endTree(ctx, r) {
-  if (r.pid && (r.error !== undefined || r.signal !== null)) ctx.killTree(r.pid);
-}
-
-/** One git call, as `prlimit --as --fsize --cpu -- git <args>` (exe + argv), `gitTimeoutMs`, SIGKILL to the child and then `killTree` to its group. -> `{ status, stdout }` (stdout is bytes). */
-export function runGit(ctx, name, args, { cwd, input, allowFail = false } = {}) {
-  if (typeof ctx.killTree !== 'function') throw new Error('the shared kill module proc.mjs is not beside the copy script: git is not started');
+/** One git call, as `prlimit --as --fsize --cpu -- git <args>` (exe + argv) through the shared `run`: `gitTimeoutMs` and `MAX_OUTPUT` end it with the kill of its whole process tree, and the call settles when git has ended and its pipes are closed. -> `{ status, stdout }` (stdout is bytes). */
+export async function runGit(ctx, name, args, { cwd, input, allowFail = false } = {}) {
+  if (typeof ctx.run !== 'function') throw new Error('the shared launcher proc.mjs is not beside the copy script: git is not started');
   const b = ctx.bounds;
   const argv = [`--as=${b.gitMemBytes}`, `--fsize=${b.gitFileBytes}`, `--cpu=${b.gitCpuSeconds}`, '--', ctx.spec.git, ...args];
-  const r = ctx.spawn(ctx.spec.prlimit, argv, { cwd, env: ctx.env, input, timeout: b.gitTimeoutMs, killSignal: 'SIGKILL', maxBuffer: MAX_OUTPUT });
-  endTree(ctx, r);
+  const r = await ctx.run(ctx.spec.prlimit, argv, { cwd, env: ctx.env, input, timeoutMs: b.gitTimeoutMs, maxBytes: MAX_OUTPUT });
   return judge(r, name, allowFail);
 }
 
 /** `index-pack --threads=1` on each copied pack, in the copy: git writes the `.idx` (and `.rev`) beside it. */
-export function indexPacks(ctx, packNames) {
-  for (const name of packNames) runGit(ctx, 'index-pack', ['index-pack', '--threads=1', `${ctx.spec.final.work}/.git/objects/pack/${name}`], { cwd: ctx.spec.final.work });
+export async function indexPacks(ctx, packNames) {
+  for (const name of packNames) await runGit(ctx, 'index-pack', ['index-pack', '--threads=1', `${ctx.spec.final.work}/.git/objects/pack/${name}`], { cwd: ctx.spec.final.work });
 }
 
 /** `cat-file --batch-all-objects --batch-check`: every object's type and size. 200,000 objects at most, none over `objectBytes`, 256 MiB of trees and commits in all. -> `{ sizes, trees, commits }`. */
-function listObjects(ctx) {
-  const out = runGit(ctx, 'cat-file', ['cat-file', '--batch-all-objects', '--batch-check'], { cwd: ctx.spec.final.work }).stdout.toString('latin1');
+async function listObjects(ctx) {
+  const out = (await runGit(ctx, 'cat-file', ['cat-file', '--batch-all-objects', '--batch-check'], { cwd: ctx.spec.final.work })).stdout.toString('latin1');
   const lines = out.split('\n').filter(l => l !== '');
   if (lines.length > ctx.bounds.objects) throw bound('objects', 'the repository holds more objects than the bound');
   const listing = { sizes: new Map(), trees: [], commits: [], bytes: 0 };
@@ -121,9 +142,9 @@ function* parseBatch(buf) {
 }
 
 /** One `cat-file --batch` for the given objects: -> `Map(oid -> content)`. */
-function fetchObjects(ctx, oids) {
+async function fetchObjects(ctx, oids) {
   if (oids.length === 0) return new Map();
-  const out = runGit(ctx, 'cat-file', ['cat-file', '--batch'], { cwd: ctx.spec.final.work, input: `${oids.join('\n')}\n` }).stdout;
+  const out = (await runGit(ctx, 'cat-file', ['cat-file', '--batch'], { cwd: ctx.spec.final.work, input: `${oids.join('\n')}\n` })).stdout;
   return new Map([...parseBatch(out)].map(o => [o.oid, o.content]));
 }
 
@@ -188,9 +209,9 @@ function expand(ctx, known, oid, depth) {
 const rootTreeOf = raw => /^tree ([0-9a-f]{40})\n/.exec(raw.toString('latin1'))?.[1];
 
 /** The expanded-size check (spec 5.3): the root tree of EVERY commit of the copy stays inside the entry, byte and level bounds. */
-export function expandedCheck(ctx) {
-  const listing = listObjects(ctx);
-  const objects = fetchObjects(ctx, [...listing.trees, ...listing.commits]);
+export async function expandedCheck(ctx) {
+  const listing = await listObjects(ctx);
+  const objects = await fetchObjects(ctx, [...listing.trees, ...listing.commits]);
   const known = { sizes: listing.sizes, objects, memo: new Map() };
   for (const oid of listing.commits) {
     const root = rootTreeOf(objects.get(oid));
@@ -202,13 +223,10 @@ export function expandedCheck(ctx) {
 }
 
 /** `fsck --connectivity-only --no-dangling` in the copy. */
-export const fsckCopy = ctx => runGit(ctx, 'fsck', ['fsck', '--connectivity-only', '--no-dangling'], { cwd: ctx.spec.final.work });
+export const fsckCopy = async ctx => runGit(ctx, 'fsck', ['fsck', '--connectivity-only', '--no-dangling'], { cwd: ctx.spec.final.work });
 
 /** `read-tree HEAD` in one work tree of the copy when its HEAD names a commit; the index is git's own, built from `HEAD`. */
-export function readTreeIn(ctx, cwd) {
-  const head = runGit(ctx, 'rev-parse', ['rev-parse', '-q', '--verify', 'HEAD^{commit}'], { cwd, allowFail: true });
-  if (head.status === 0) runGit(ctx, 'read-tree', ['read-tree', 'HEAD'], { cwd });
+export async function readTreeIn(ctx, cwd) {
+  const head = await runGit(ctx, 'rev-parse', ['rev-parse', '-q', '--verify', 'HEAD^{commit}'], { cwd, allowFail: true });
+  if (head.status === 0) await runGit(ctx, 'read-tree', ['read-tree', 'HEAD'], { cwd });
 }
-
-/** The default launcher of the git calls; a test passes its own through `seams.spawn`. `detached`: git leads a process group of its own, so `killTree` can end it with its children. */
-export const realSpawn = (exe, argv, options) => spawnSync(exe, argv, { ...options, detached: true });

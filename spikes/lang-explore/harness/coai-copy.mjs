@@ -2,13 +2,13 @@
 // `spec.live`) and builds, at `spec.final` (the staging folder, bound at the final paths), a repository the agent cannot reach: HEAD, the branch and tag refs, the objects, the session worktrees and the working files, with the host's own config and git's own index.
 // One pass, in the order of spec 5.3: shape, the refs hash, HEAD and refs, objects, worktrees, the first walk, the second walk, the refs hash again, git. One JSON line on stdout: `{ ok, rule, git, bound, counts }`; never a file name and never a content.
 //
-// `runCopy(spec, seams)` is the whole pass for the unit tests; `seams` = `{ fs, spawn, killTree, env, onCopied }`. A change of the agent's tree while the pass runs is `copy-torn`, a tree that is too large or expands too far is `copy-bound`, a source that is not a repository is `copy-shape`.
+// `runCopy(spec, seams)` is the whole pass for the unit tests; `seams` = `{ fs, run, env, onCopied }` (`run` launches git: the shared `proc.mjs` `run`). A change of the agent's tree while the pass runs is `copy-torn`, a tree that is too large or expands too far is `copy-bound`, a source that is not a repository is `copy-shape`.
 import nodeFs from 'node:fs';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { CopyStop, boundStop, copyRoot, dirNamesOf, isAbsent, joinB, lstatB, readSmall, verifyAllSeen, verifyRoot, writeNew } from './coai-copy-tree.mjs';
-import { copyLoose, copyPacks, expandedCheck, fsckCopy, indexPacks, readTreeIn, realSpawn, sharedKill } from './coai-copy-git.mjs';
+import { copyLoose, copyPacks, expandedCheck, defaultRun, fsckCopy, indexPacks, readTreeIn } from './coai-copy-git.mjs';
 
 const COUNT_KEYS = Object.freeze(['entries', 'bytes', 'objects', 'packs', 'refs', 'refsDropped', 'worktrees', 'foreignWt', 'links', 'nestedGit', 'special', 'treeEntries', 'treeBytes']);
 const REF_PART = /^[A-Za-z0-9_][A-Za-z0-9._@+-]{0,99}$/;
@@ -26,7 +26,7 @@ const freshCounts = () => Object.fromEntries(COUNT_KEYS.map(k => [k, 0]));
 
 /** The context of one pass: the spec, the seams, the counters and the first walk's record. */
 export function makeCtx(spec, seams = {}) {
-  return { spec, bounds: spec.bounds, fs: seams.fs ?? nodeFs, spawn: seams.spawn ?? realSpawn, killTree: seams.killTree ?? sharedKill, env: seams.env ?? process.env, onCopied: seams.onCopied, counts: freshCounts(), snaps: new Map(), packNames: [] };
+  return { spec, bounds: spec.bounds, fs: seams.fs ?? nodeFs, run: seams.run ?? defaultRun, env: seams.env ?? process.env, onCopied: seams.onCopied, counts: freshCounts(), snaps: new Map(), packNames: [] };
 }
 
 export const refNameOk = name => name.length <= 255 && !name.endsWith('.lock') && name.split('/').every(p => REF_PART.test(p));
@@ -63,35 +63,45 @@ const isRealDir = (ctx, p) => {
 
 const refKind = (name, st) => (REF_PART.test(latin(name)) ? (st.isDirectory() ? 'dir' : st.isFile() ? 'file' : 'bad') : 'bad');
 
-function countName(ctx, walk) {
-  walk.entries.n += 1;
-  if (walk.entries.n > ctx.bounds.refEntries) throw boundStop('refEntries', 'the refs folders hold more names than the bound');
+/** `seen` + 1: one more name listed; past `bounds.refEntries` is `copy-bound`. */
+function countName(ctx, seen) {
+  if (seen + 1 > ctx.bounds.refEntries) throw boundStop('refEntries', 'the refs folders hold more names than the bound');
+  return seen + 1;
 }
 
-/** The loose ref files under `dir` (a folder of refs): `out` gets `{ name, path }`, `drop` counts what is left out (a bad part, a link, a special file). `walk` = `{ depth, entries }`: the listing is `copy-bound` below `bounds.refDepth` folders or past `bounds.refEntries` names. */
+/**
+ * The loose ref files under `d.dir` (a folder of refs at `d.depth` folders below `refs/heads` or `refs/tags`; `d.seen` names were listed before it): -> a NEW `{ seen, files, dropped }`, `files` = `{ name, path }` each, `dropped` = what is left out (a bad part, a link, a
+ * special file). More than `bounds.refDepth` folders or `bounds.refEntries` names in all is `copy-bound`.
+ */
 function listLoose(ctx, d) {
-  if (d.walk.depth > ctx.bounds.refDepth) throw boundStop('refDepth', 'the refs folders are deeper than the bound');
-  for (const name of dirNamesOf(ctx, d.dir)) listName(ctx, d, name);
+  if (d.depth > ctx.bounds.refDepth) throw boundStop('refDepth', 'the refs folders are deeper than the bound');
+  const files = [];
+  let seen = d.seen;
+  let dropped = 0;
+  for (const name of dirNamesOf(ctx, d.dir)) {
+    const r = listName(ctx, { ...d, seen }, name);
+    seen = r.seen;
+    dropped += r.dropped;
+    for (const f of r.files) files.push(f);
+  }
+  return { seen, files, dropped };
 }
 
-function listName(ctx, { dir, prefix, out, drop, walk }, name) {
-  countName(ctx, walk);
-  const p = joinB(dir, name);
-  const full = `${prefix}/${latin(name)}`;
+function listName(ctx, d, name) {
+  const seen = countName(ctx, d.seen);
+  const p = joinB(d.dir, name);
+  const full = `${d.prefix}/${latin(name)}`;
   const kind = refKind(name, lstatB(ctx, p));
-  if (kind === 'dir') listLoose(ctx, { dir: p, prefix: full, out, drop, walk: { depth: walk.depth + 1, entries: walk.entries } });
-  else if (kind === 'file') out.push({ name: full, path: p });
-  else drop.n += 1;
+  if (kind === 'dir') return listLoose(ctx, { dir: p, prefix: full, depth: d.depth + 1, seen });
+  return { seen, files: kind === 'file' ? [{ name: full, path: p }] : [], dropped: kind === 'file' ? 0 : 1 };
 }
 
-const looseFiles = (ctx, gitDir, drop) => {
-  const entries = { n: 0 };
-  return ['heads', 'tags'].flatMap(kind => {
-    const out = [];
-    listLoose(ctx, { dir: Buffer.from(`${gitDir}/refs/${kind}`), prefix: `refs/${kind}`, out, drop, walk: { depth: 0, entries } });
-    return out;
-  });
-};
+/** The loose ref files of `heads` and then `tags`: -> `{ files, dropped }`; the name count runs on from one to the other. */
+function looseFiles(ctx, gitDir) {
+  const heads = listLoose(ctx, { dir: Buffer.from(`${gitDir}/refs/heads`), prefix: 'refs/heads', depth: 0, seen: 0 });
+  const tags = listLoose(ctx, { dir: Buffer.from(`${gitDir}/refs/tags`), prefix: 'refs/tags', depth: 0, seen: heads.seen });
+  return { files: [...heads.files, ...tags.files], dropped: heads.dropped + tags.dropped };
+}
 
 function refValue(ctx, p) {
   const bytes = readSmall(ctx, p, SMALL);
@@ -103,10 +113,11 @@ const looseValue = (ctx, f) => (refNameOk(f.name) ? refValue(ctx, f.path) : null
 
 /** The refs of heads and tags: the loose files first (a loose file wins, even a broken one), then the lines of `packed-refs`. -> `{ refs: Map(name -> hex), known: Set }`; over `refs` is `copy-bound`. */
 export function readRefs(ctx, gitDir) {
-  const drop = { n: 0 };
+  const loose = looseFiles(ctx, gitDir);
+  const drop = { n: loose.dropped };
   const refs = new Map();
   const known = new Set();
-  for (const f of looseFiles(ctx, gitDir, drop)) {
+  for (const f of loose.files) {
     known.add(f.name);
     const hex = looseValue(ctx, f);
     if (hex === null) drop.n += 1;
@@ -227,7 +238,7 @@ export function refsState(ctx, worktrees) {
   const git = `${ctx.spec.live.work}/.git`;
   const files = [['HEAD', Buffer.from(`${git}/HEAD`), SMALL], ['packed-refs', Buffer.from(`${git}/packed-refs`), PACKED_MAX],
     ...worktrees.map(w => [`worktree:${w.id}`, Buffer.from(`${git}/worktrees/${w.id}/HEAD`), SMALL]),
-    ...looseFiles(ctx, git, { n: 0 }).map(f => [f.name, f.path, SMALL])];
+    ...looseFiles(ctx, git).files.map(f => [f.name, f.path, SMALL])];
   const hash = createHash('sha256');
   const ids = new Map();
   for (const [name, p, max] of files) {
@@ -261,20 +272,20 @@ function copyFiles(ctx, worktrees) {
 }
 
 /** Step 9: git in the copy builds the `.idx` files, the expanded-size check bounds what the commits make, `fsck` checks the objects, `read-tree HEAD` makes each index. */
-function gitSteps(ctx, worktrees) {
+async function gitSteps(ctx, worktrees) {
   const { final } = ctx.spec;
-  indexPacks(ctx, ctx.packNames);
-  expandedCheck(ctx);
-  fsckCopy(ctx);
-  readTreeIn(ctx, final.work);
-  for (const wt of worktrees) readTreeIn(ctx, `${final.wt}/${wt.name}`);
+  await indexPacks(ctx, ctx.packNames);
+  await expandedCheck(ctx);
+  await fsckCopy(ctx);
+  await readTreeIn(ctx, final.work);
+  for (const wt of worktrees) await readTreeIn(ctx, `${final.wt}/${wt.name}`);
 }
 
 function checkTop(ctx) {
   if (!isRealDir(ctx, ctx.spec.live.work) || !isRealDir(ctx, `${ctx.spec.live.work}/.git`)) throw shape('the work folder is not a repository with a real .git folder');
 }
 
-function copyAll(ctx) {
+async function copyAll(ctx) {
   checkTop(ctx);
   const worktrees = acceptWorktrees(ctx);
   const before = refsState(ctx, worktrees);
@@ -282,17 +293,17 @@ function copyAll(ctx) {
   copyFiles(ctx, worktrees);
   const after = refsState(ctx, worktrees);
   if (before.digest !== after.digest || before.ids !== after.ids) throw new CopyStop('copy-torn', 'a ref moved while the copy was made');
-  gitSteps(ctx, worktrees);
+  await gitSteps(ctx, worktrees);
 }
 
 const resultOf = (ctx, stop) => ({ ok: stop === null, rule: stop === null ? null : stop.rule, git: stop === null ? null : stop.git, bound: stop === null ? null : stop.bound, counts: { ...ctx.counts } });
 const asStop = e => (e instanceof CopyStop ? e : RACE_CODES.has(e?.code) ? new CopyStop('copy-torn', 'a file changed or vanished while it was read') : null);
 
 /** The whole pass: `{ ok, rule, git, counts }`. A stop is a value; a failure of the harness itself is thrown. */
-export function runCopy(spec, seams = {}) {
+export async function runCopy(spec, seams = {}) {
   const ctx = makeCtx(spec, seams);
   try {
-    copyAll(ctx);
+    await copyAll(ctx);
     return resultOf(ctx, null);
   } catch (e) {
     const stop = asStop(e);
@@ -302,9 +313,9 @@ export function runCopy(spec, seams = {}) {
 }
 
 /** `node coai-copy.mjs <spec.json>`: one JSON line on stdout, exit 0. */
-export function main(argv = process.argv) {
+export async function main(argv = process.argv) {
   const spec = JSON.parse(nodeFs.readFileSync(argv[2], 'utf8'));
-  process.stdout.write(`${JSON.stringify(runCopy(spec))}\n`);
+  process.stdout.write(`${JSON.stringify(await runCopy(spec))}\n`);
 }
 
 if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) main();

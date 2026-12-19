@@ -14,7 +14,7 @@ const noLinks = dir => listing(dir).filter(([, k]) => k === 'link');
 /** What a plain recursive copy does: the baseline that must show a defect (links kept, `.git` taken as it is). */
 const naiveCopy = (from, to) => cpSync(from, to, { recursive: true, verbatimSymlinks: true });
 
-test('kinds_links_become_regular_files_that_hold_the_target_text_and_no_link_is_in_the_copy', () => {
+test('kinds_links_become_regular_files_that_hold_the_target_text_and_no_link_is_in_the_copy', async () => {
   const src = makeSource('ep13-links');
   commitFiles(src, { 'real.txt': 'r\n', 'dir/inner.txt': 'i\n' });
   const w = src.live.work;
@@ -23,7 +23,7 @@ test('kinds_links_become_regular_files_that_hold_the_target_text_and_no_link_is_
   symlinkSync('../../outside.txt', path.join(w, 'l-out'));
   symlinkSync('/usr/bin/env', path.join(w, 'l-abs'));
   symlinkSync('nowhere', path.join(w, 'l-broken'));
-  const r = copyNow(src);
+  const r = await copyNow(src);
   assert.equal(r.ok, true, JSON.stringify(r));
   for (const [name, target] of [['l-file', 'real.txt'], ['l-dir', 'dir'], ['l-out', '../../outside.txt'], ['l-abs', '/usr/bin/env'], ['l-broken', 'nowhere']]) {
     assert.equal(kindAt(staged(src, name)), 'file', name);
@@ -33,24 +33,24 @@ test('kinds_links_become_regular_files_that_hold_the_target_text_and_no_link_is_
   assert.equal(r.counts.links, 5);
 });
 
-test('kinds_a_file_with_two_hard_links_gives_a_copy_with_nlink_1_and_another_inode', () => {
+test('kinds_a_file_with_two_hard_links_gives_a_copy_with_nlink_1_and_another_inode', async () => {
   const src = makeSource('ep13-hard');
   commitFiles(src, { 'a.txt': 'same\n' });
   linkSync(path.join(src.live.work, 'a.txt'), path.join(src.live.work, 'b.txt'));
   assert.equal(statSync(path.join(src.live.work, 'a.txt')).nlink, 2);
-  assert.equal(copyNow(src).ok, true);
+  assert.equal((await copyNow(src)).ok, true);
   for (const n of ['a.txt', 'b.txt']) {
     assert.equal(statSync(staged(src, n)).nlink, 1, n);
     assert.notEqual(statSync(staged(src, n)).ino, statSync(path.join(src.live.work, n)).ino, n);
   }
 });
 
-test('kinds_a_nested_git_folder_a_git_file_and_a_GIT_folder_are_left_out_and_their_siblings_are_copied', () => {
+test('kinds_a_nested_git_folder_a_git_file_and_a_GIT_folder_are_left_out_and_their_siblings_are_copied', async () => {
   const src = makeSource('ep13-nested');
   commitFiles(src, { 'top.txt': 't\n' });
   const w = src.live.work;
   writeTree(w, { 'sub/.git/config': '[core]\n', 'sub/sibling.txt': 's1\n', 'sub2/.git': 'gitdir: /elsewhere\n', 'sub2/sibling.txt': 's2\n', 'sub3/.GIT/config': '[x]\n', 'sub3/sibling.txt': 's3\n' });
-  const r = copyNow(src);
+  const r = await copyNow(src);
   assert.equal(r.ok, true, JSON.stringify(r));
   assert.equal(r.counts.nestedGit, 3);
   for (const d of ['sub', 'sub2', 'sub3']) assert.equal(textAt(staged(src, d, 'sibling.txt')), `s${d.slice(3) || '1'}\n`, d);
@@ -70,40 +70,40 @@ test('kinds_a_FIFO_is_left_out_and_the_walk_does_not_wait_on_it', () => {
   assert.equal(listing(src.final.work).some(([p]) => p === 'pipe'), false);
 });
 
-test('kinds_a_deleted_tracked_file_is_absent_and_an_untracked_file_is_present_and_git_says_so', () => {
+test('kinds_a_deleted_tracked_file_is_absent_and_an_untracked_file_is_present_and_git_says_so', async () => {
   const src = makeSource('ep13-status');
   commitFiles(src, { 'keep.txt': 'k1\n', 'gone.txt': 'g\n' });
   writeFileSync(path.join(src.live.work, 'keep.txt'), 'k2 edited\n');
   rmSync(path.join(src.live.work, 'gone.txt'));
   writeFileSync(path.join(src.live.work, 'new.txt'), 'n\n');
-  assert.equal(copyNow(src).ok, true);
+  assert.equal((await copyNow(src)).ok, true);
   assert.equal(listing(src.final.work).some(([p]) => p === 'gone.txt'), false);
   assert.equal(textAt(staged(src, 'new.txt')), 'n\n');
   assert.deepEqual(stagedGit(src, ['status', '--porcelain']).split('\n').map(l => l.trim()).sort(), ['D gone.txt', 'M keep.txt', '?? new.txt'].sort());
 });
 
-test('metadata_a_HEAD_with_a_bad_shape_gives_copy_shape', () => {
+test('metadata_a_HEAD_with_a_bad_shape_gives_copy_shape', async () => {
   const src = makeSource('ep13-head');
   commitFiles(src, { 'a.txt': 'a\n' });
   for (const bad of ['ref: ../../etc/passwd\n', 'ref: refs/heads/a b\n', 'not a head\n', 'abc123\n', '']) {
     writeFileSync(path.join(src.live.work, '.git', 'HEAD'), bad);
-    const r = copyNow(src);
+    const r = await copyNow(src);
     assert.deepEqual([r.ok, r.rule], [false, 'copy-shape'], JSON.stringify(bad));
   }
 });
 
-test('metadata_a_ref_with_a_bad_part_is_dropped_and_counted_and_the_good_ones_stay', () => {
+test('metadata_a_ref_with_a_bad_part_is_dropped_and_counted_and_the_good_ones_stay', async () => {
   const src = makeSource('ep13-refname');
   const c = commitFiles(src, { 'a.txt': 'a\n' });
   mkdirSync(path.join(src.live.work, '.git', 'refs', 'heads'), { recursive: true });
   for (const bad of ['-leading-dash', 'has space', 'x.lock']) writeFileSync(path.join(src.live.work, '.git', 'refs', 'heads', bad), `${c}\n`);
-  const r = copyNow(src);
+  const r = await copyNow(src);
   assert.equal(r.ok, true, JSON.stringify(r));
   assert.equal(r.counts.refsDropped, 3);
   assert.deepEqual(stagedGit(src, ['for-each-ref', '--format=%(refname)']).split('\n'), ['refs/heads/main']);
 });
 
-test('metadata_a_packed_ref_becomes_a_loose_file_and_a_loose_file_wins', () => {
+test('metadata_a_packed_ref_becomes_a_loose_file_and_a_loose_file_wins', async () => {
   const src = makeSource('ep13-packed');
   const first = commitFiles(src, { 'a.txt': 'a1\n' });
   src.git('branch', 'b', first);
@@ -111,13 +111,13 @@ test('metadata_a_packed_ref_becomes_a_loose_file_and_a_loose_file_wins', () => {
   src.git('pack-refs', '--all');
   const second = commitFiles(src, { 'a.txt': 'a2\n' });
   src.git('update-ref', 'refs/heads/b', second);
-  assert.equal(copyNow(src).ok, true);
+  assert.equal((await copyNow(src)).ok, true);
   assert.equal(textAt(staged(src, '.git', 'refs', 'heads', 'b')).trim(), second, 'the loose value wins over the packed line');
   assert.equal(textAt(staged(src, '.git', 'refs', 'heads', 'c')).trim(), first, 'a packed-only ref is a loose file');
   assert.equal(listing(src.final.work).some(([p]) => p === '.git/packed-refs'), false);
 });
 
-test('metadata_the_copys_git_folder_holds_none_of_the_agents_extras_and_its_config_is_the_host_text_even_when_the_source_config_is_hostile', () => {
+test('metadata_the_copys_git_folder_holds_none_of_the_agents_extras_and_its_config_is_the_host_text_even_when_the_source_config_is_hostile', async () => {
   const src = makeSource('ep13-gitdir');
   commitFiles(src, { 'a.txt': 'a\n' });
   const g = path.join(src.live.work, '.git');
@@ -126,7 +126,7 @@ test('metadata_the_copys_git_folder_holds_none_of_the_agents_extras_and_its_conf
   writeFileSync(path.join(g, 'config.worktree'), '[core]\n\tfsmonitor = /bin/true\n');
   writeFileSync(path.join(g, 'info', 'attributes'), '* filter=x\n');
   writeFileSync(path.join(g, 'config'), '[core]\n\tfsmonitor = /bin/true\n[include]\n\tpath = evil\n');
-  const r = copyNow(src);
+  const r = await copyNow(src);
   assert.equal(r.ok, true, JSON.stringify(r));
   const top = listing(path.join(src.final.work, '.git')).map(([p]) => p).filter(p => !p.includes('/'));
   assert.deepEqual(top.filter(n => !['HEAD', 'config', 'index', 'objects', 'refs', 'worktrees'].includes(n)), []);
@@ -134,7 +134,7 @@ test('metadata_the_copys_git_folder_holds_none_of_the_agents_extras_and_its_conf
   assert.equal(textAt(staged(src, '.git', 'config')), COAI_GIT_CONFIG);
 });
 
-test('metadata_a_worktree_under_wt_is_rebuilt_with_the_host_text_and_a_git_init_repository_under_wt_is_left_out', () => {
+test('metadata_a_worktree_under_wt_is_rebuilt_with_the_host_text_and_a_git_init_repository_under_wt_is_left_out', async () => {
   const src = makeSource('ep13-wt');
   commitFiles(src, { 'a.txt': 'a\n' });
   const { id } = addWorktree(src, 'wt1');
@@ -143,7 +143,7 @@ test('metadata_a_worktree_under_wt_is_rebuilt_with_the_host_text_and_a_git_init_
   mkdirSync(foreign);
   git(foreign, ['init', '-q'], { home: src.root });
   writeFileSync(path.join(foreign, 'f.txt'), 'f\n');
-  const r = copyNow(src);
+  const r = await copyNow(src);
   assert.equal(r.ok, true, JSON.stringify(r));
   assert.deepEqual([r.counts.worktrees, r.counts.foreignWt], [1, 1]);
   assert.equal(textAt(stagedWt(src, 'wt1', '.git')), `gitdir: ${src.final.work}/.git/worktrees/${id}\n`);
@@ -178,31 +178,31 @@ function tornFs(changes = Infinity) {
   };
 }
 
-test('torn_a_file_that_changes_during_its_read_is_read_again_and_is_copy_torn_after_three_changes', () => {
+test('torn_a_file_that_changes_during_its_read_is_read_again_and_is_copy_torn_after_three_changes', async () => {
   const src = makeSource('ep13-fstat');
   commitFiles(src, { 'torn.txt': 'x\n' });
-  const once = copyNow(src, { seams: { fs: tornFs(1) } });
+  const once = await copyNow(src, { seams: { fs: tornFs(1) } });
   assert.equal(once.ok, true, `one change is read again: ${JSON.stringify(once)}`);
-  const thrice = copyNow(src, { seams: { fs: tornFs(3) } });
+  const thrice = await copyNow(src, { seams: { fs: tornFs(3) } });
   assert.deepEqual([thrice.ok, thrice.rule], [false, 'copy-torn']);
 });
 
-test('torn_a_link_that_is_replaced_by_a_regular_file_between_its_lstat_and_its_readlink_is_copy_torn_not_a_harness_error', () => {
+test('torn_a_link_that_is_replaced_by_a_regular_file_between_its_lstat_and_its_readlink_is_copy_torn_not_a_harness_error', async () => {
   const src = makeSource('ep13-readlink');
   commitFiles(src, { 'a.txt': 'a\n' });
   symlinkSync('a.txt', path.join(src.live.work, 'l'));
   const fs = { ...nodeFs, readlinkSync: (p, o) => { if (String(p).endsWith('/l')) { const e = new Error('EINVAL: invalid argument, readlink'); e.code = 'EINVAL'; throw e; } return nodeFs.readlinkSync(p, o); } };
-  const r = copyNow(src, { seams: { fs } });
+  const r = await copyNow(src, { seams: { fs } });
   assert.deepEqual([r.ok, r.rule], [false, 'copy-torn'], JSON.stringify(r));
 });
 
-test('torn_a_ref_that_moves_between_the_two_hashes_gives_copy_torn_though_no_file_changed', () => {
+test('torn_a_ref_that_moves_between_the_two_hashes_gives_copy_torn_though_no_file_changed', async () => {
   const src = makeSource('ep13-ref');
   commitFiles(src, { 'a.txt': 'a\n' });
   const second = commitFiles(src, { 'b.txt': 'b\n' });
   src.git('branch', 'side', 'HEAD~1');
   let moved = false;
-  const r = copyNow(src, { seams: { onCopied: () => { if (!moved) { moved = true; src.git('update-ref', 'refs/heads/side', second); } } } });
+  const r = await copyNow(src, { seams: { onCopied: () => { if (!moved) { moved = true; src.git('update-ref', 'refs/heads/side', second); } } } });
   assert.deepEqual([r.ok, r.rule], [false, 'copy-torn']);
 });
 
@@ -228,18 +228,18 @@ function sourceForSecondWalk(name) {
   return src;
 }
 
-test('torn_the_second_walk_finds_each_change_made_after_a_file_was_copied', () => {
+test('torn_the_second_walk_finds_each_change_made_after_a_file_was_copied', async () => {
   for (const [label, change] of Object.entries(CHANGES)) {
     const src = sourceForSecondWalk('ep13-walk2');
     let done = false;
-    const r = copyNow(src, { seams: { onCopied: rel => { if (rel === 'work/z.txt' && !done) { done = true; change(src.live.work); } } } });
+    const r = await copyNow(src, { seams: { onCopied: rel => { if (rel === 'work/z.txt' && !done) { done = true; change(src.live.work); } } } });
     assert.deepEqual([r.ok, r.rule], [false, 'copy-torn'], label);
   }
 });
 
-test('torn_with_no_change_the_pass_is_good', () => {
+test('torn_with_no_change_the_pass_is_good', async () => {
   const src = sourceForSecondWalk('ep13-nochange');
-  const r = copyNow(src, { seams: { onCopied: () => {} } });
+  const r = await copyNow(src, { seams: { onCopied: () => {} } });
   assert.equal(r.ok, true, JSON.stringify(r));
   assert.equal(textAt(staged(src, 'a.txt')), 'A-1\n');
 });

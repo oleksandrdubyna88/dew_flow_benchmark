@@ -100,7 +100,7 @@ test('The_real_copy_box_sees_no_login_no_home_no_network_and_a_read_only_live_fo
   assert.equal(existsSync(path.join(layout.work, 'x')), false);
 });
 
-const WORKING_FILE_BOUNDS = ['entries', 'copyBytes', 'fileBytes', 'depth'];
+const WORKING_FILE_BOUNDS = ['entries', 'fileBytes', 'depth'];
 const HISTORY_BOUNDS = ['objects', 'objectBytes', 'readBytes', 'treeEntries', 'treeBytes', 'treeDepth', 'git', 'stagedBytes', 'stagedEntries'];
 
 test('the_refusal_for_a_bound_names_the_bound_and_a_remedy_that_fits_it', () => {
@@ -120,6 +120,13 @@ test('the_refusal_for_a_bound_states_the_limit_of_that_bound_and_none_of_the_oth
   assert.match(boundSentence('entries'), new RegExp(`more than ${COPY_BOUNDS.entries} entries`));
   assert.match(boundSentence('packs'), new RegExp(`more than ${COPY_BOUNDS.packs} pack`));
   assert.doesNotMatch(boundSentence('refs'), new RegExp(String(COPY_BOUNDS.entries)));
+});
+
+test('the_copy_bytes_refusal_says_that_history_and_packs_count_too_and_what_to_do_when_working_files_are_not_enough', () => {
+  const text = boundSentence('copyBytes');
+  assert.match(text, /remove build output or large files from the work folders/);
+  assert.match(text, /history and the packs of the repository count too/);
+  assert.match(text, /if removing working files is not enough, reduce the history or the packs/);
 });
 
 test('an_unknown_or_missing_bound_gives_the_general_sentence_and_a_name_on_the_prototype_is_not_a_bound', () => {

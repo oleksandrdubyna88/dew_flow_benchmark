@@ -145,7 +145,6 @@ function linkedProblems(fs, dir, final) {
   return names(fs, path.join(dir, 'work', '.git', 'worktrees')).flatMap(id => worktreeProblems(fs, dir, final, id));
 }
 
-const totalsOf = (fs, dir) => [...entries(fs, dir)].reduce((t, { st }) => ({ count: t.count + 1, bytes: t.bytes + (st.isFile() ? st.size : 0) }), { count: 0, bytes: 0 });
 
 const isRefFile = ({ parts, st }) => st.isFile() && parts.length >= 5 && parts.slice(0, 3).join('/') === 'work/.git/refs';
 
@@ -168,8 +167,8 @@ function wtProblems(fs, dir, final) {
   return names(fs, path.join(dir, 'wt')).filter(n => !listed.has(n)).map(() => verify('a name in wt is not the folder of a listed worktree'));
 }
 
-function sizeProblems(fs, dir, bounds) {
-  const t = totalsOf(fs, dir);
+/** The staging bound over the totals `t` = `{ count, bytes }` that the one walk counted. */
+function sizeProblems(t, bounds) {
   if (t.count > bounds.stagedEntries) return [{ rule: 'copy-bound', problem: 'the copy is over the staging entry bound', bound: 'stagedEntries' }];
   return t.bytes > bounds.stagedBytes ? [{ rule: 'copy-bound', problem: 'the copy is over the staging byte bound', bound: 'stagedBytes' }] : [];
 }
@@ -181,10 +180,13 @@ function sizeProblems(fs, dir, bounds) {
  */
 export function copyProblems(dir, { final, bounds = COPY_BOUNDS, fs = nodeFs }) {
   const found = [...topProblems(fs, dir), ...configProblem(fs, dir), ...linkedProblems(fs, dir, final), ...wtProblems(fs, dir, final)];
+  const totals = { count: 0, bytes: 0 };
   for (const e of entries(fs, dir)) {
+    totals.count += 1;
+    totals.bytes += e.st.isFile() ? e.st.size : 0;
     const problem = entryProblem(e.st, e.parts);
     if (problem !== null) found.push(problem);
     found.push(...refTextProblem(fs, dir, e));
   }
-  return [...found, ...sizeProblems(fs, dir, bounds)];
+  return [...found, ...sizeProblems(totals, bounds)];
 }

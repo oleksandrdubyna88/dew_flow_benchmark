@@ -71,7 +71,7 @@ const B = COPY_BOUNDS;
  */
 export const BOUND_SENTENCES = Object.freeze({
   entries: `the work folders hold more than ${B.entries} entries; ${WORK_REMEDY}`,
-  copyBytes: `the work folders and the repository hold more than ${B.copyBytes / MIB} MiB; ${WORK_REMEDY}`,
+  copyBytes: `the work folders and the repository hold more than ${B.copyBytes / MIB} MiB; ${WORK_REMEDY}; the history and the packs of the repository count too: if removing working files is not enough, reduce the history or the packs`,
   fileBytes: `a file is over ${B.fileBytes / MIB} MiB; ${WORK_REMEDY}`,
   depth: `the work folders are nested deeper than ${B.depth} levels; ${WORK_REMEDY}`,
   refs: `the repository holds more than ${B.refs} refs; delete branches or tags that you do not need and call again`,
