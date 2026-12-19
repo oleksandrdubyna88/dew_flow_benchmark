@@ -13,7 +13,7 @@ const rulesOf = r => [r.ok, r.rule];
 
 /** One bound: a source one over it must give `copy-bound`, a source one under (or at) it must pass. `build(src, over)` makes the source. */
 function overAndUnder(label, bounds, build) {
-  test(`T_EP13_bounds_${label}_one_over_is_copy_bound_and_one_under_passes`, () => {
+  test(`bounds_${label}_one_over_is_copy_bound_and_one_under_passes`, () => {
     const under = makeSource(`ep13-b-${label}-u`);
     build(under, false);
     const passed = copyNow(under, { bounds });
@@ -65,11 +65,11 @@ function zerosPack(src, mib) {
   src.git('gc', '-q', '--prune=now');
   const packs = listing(path.join(src.live.work, '.git', 'objects', 'pack')).filter(([p]) => p.endsWith('.pack'));
   assert.equal(packs.length, 1);
-  const size = Number(spawnSync('/usr/bin/stat', ['-c', '%s', path.join(src.live.work, '.git', 'objects', 'pack', packs[0][0])], { encoding: 'utf8' }).stdout);
+  const size = Number(spawnSync('/usr/bin/stat', ['-c', '%s', path.join(src.live.work, '.git', 'objects', 'pack', packs[0][0])], { encoding: 'utf8', timeout: 30_000, killSignal: 'SIGKILL' }).stdout);
   assert.ok(size < MIB, `the pack is ${size} bytes: a small source`);
 }
 
-test('T_EP13_git_limits_a_pack_under_1_MiB_that_holds_one_80_MiB_file_of_zeros_is_copy_bound_for_an_object_over_64_MiB', () => {
+test('git_limits_a_pack_under_1_MiB_that_holds_one_80_MiB_file_of_zeros_is_copy_bound_for_an_object_over_64_MiB', () => {
   const src = makeSource('ep13-git-80');
   zerosPack(src, 80);
   const r = copyNow(src);
@@ -77,7 +77,7 @@ test('T_EP13_git_limits_a_pack_under_1_MiB_that_holds_one_80_MiB_file_of_zeros_i
   assert.equal(r.bound, 'objectBytes');
 });
 
-test('T_EP13_git_limits_a_pack_with_one_300_MiB_file_of_zeros_and_gitMemBytes_at_100_MiB_is_copy_bound_from_index_pack_and_the_script_still_gives_its_result_line', () => {
+test('git_limits_a_pack_with_one_300_MiB_file_of_zeros_and_gitMemBytes_at_100_MiB_is_copy_bound_from_index_pack_and_the_script_still_gives_its_result_line', () => {
   const src = makeSource('ep13-git-300');
   zerosPack(src, 300);
   const r = copyNow(src, { bounds: { gitMemBytes: 100 * MIB } });
@@ -85,7 +85,7 @@ test('T_EP13_git_limits_a_pack_with_one_300_MiB_file_of_zeros_and_gitMemBytes_at
   assert.deepEqual([r.git, r.bound], ['index-pack', 'git']);
 });
 
-test('T_EP13_git_limits_gitFileBytes_at_1000_is_copy_bound_when_index_pack_ends_by_SIGXFSZ', () => {
+test('git_limits_gitFileBytes_at_1000_is_copy_bound_when_index_pack_ends_by_SIGXFSZ', () => {
   const src = makeSource('ep13-git-fsize');
   commitFiles(src, { 'a.txt': 'a\n' });
   src.git('gc', '-q', '--prune=now');
@@ -110,7 +110,7 @@ function explodingCommit(src, levels) {
   commitTree(src, tree);
 }
 
-test('T_EP13_git_limits_a_commit_whose_tree_is_8_levels_of_10_entries_of_the_same_tree_names_10_to_the_8_files_and_is_copy_bound_in_under_5_seconds', () => {
+test('git_limits_a_commit_whose_tree_is_8_levels_of_10_entries_of_the_same_tree_names_10_to_the_8_files_and_is_copy_bound_in_under_5_seconds', () => {
   const src = makeSource('ep13-git-bomb');
   explodingCommit(src, 8);
   const started = Date.now();
@@ -120,7 +120,7 @@ test('T_EP13_git_limits_a_commit_whose_tree_is_8_levels_of_10_entries_of_the_sam
   assert.ok(Date.now() - started < 5000, `took ${Date.now() - started} ms`);
 });
 
-test('T_EP13_git_limits_a_commit_with_20001_names_of_one_small_blob_is_copy_bound_and_20000_passes', () => {
+test('git_limits_a_commit_with_20001_names_of_one_small_blob_is_copy_bound_and_20000_passes', () => {
   for (const [n, expected] of [[20_000, [true, null]], [20_001, [false, 'copy-bound']]]) {
     const src = makeSource(`ep13-git-names-${n}`);
     const blob = blobOf(src);
@@ -144,7 +144,7 @@ function goodCopy() {
   return { src, dir, id, problems: (bounds = COPY_BOUNDS) => copyProblems(dir, { final: src.final, bounds }) };
 }
 
-test('T_EP13_the_host_check_finds_none_in_a_good_copy', () => {
+test('the_host_check_finds_none_in_a_good_copy', () => {
   const g = goodCopy();
   assert.deepEqual(g.problems(), []);
 });
@@ -154,7 +154,7 @@ const looseFolder = g => readdirSync(path.join(g.dir, 'work', '.git', 'objects')
 
 const PLANTS = Object.freeze({
   'a symbolic link': (g) => symlinkSync('keep.txt', path.join(g.dir, 'work', 'lnk')),
-  'a FIFO': (g) => assert.equal(spawnSync('/usr/bin/mkfifo', [path.join(g.dir, 'work', 'pipe')]).status, 0),
+  'a FIFO': (g) => assert.equal(spawnSync('/usr/bin/mkfifo', [path.join(g.dir, 'work', 'pipe')], { timeout: 30_000, killSignal: 'SIGKILL' }).status, 0),
   'a regular file with nlink over 1': (g) => linkSync(path.join(g.dir, 'work', 'keep.txt'), path.join(g.dir, 'work', 'hard.txt')),
   'a nested .git folder': (g) => mkdirSync(path.join(g.dir, 'work', 'd', '.git')),
   'a nested .GIT file in a worktree': (g) => writeFileSync(path.join(g.dir, 'wt', 'wt1', '.GIT'), 'x'),
@@ -181,7 +181,7 @@ const PLANTS = Object.freeze({
   'a worktree id with a leading dot': (g) => renameSync(path.join(g.dir, 'work', '.git', 'worktrees', g.id), path.join(g.dir, 'work', '.git', 'worktrees', '.hid')),
 });
 
-test('T_EP13_the_host_check_finds_each_problem_of_the_spec_when_it_is_planted', () => {
+test('the_host_check_finds_each_problem_of_the_spec_when_it_is_planted', () => {
   const missed = [];
   const wrongRule = [];
   for (const [label, plant] of Object.entries(PLANTS)) {
@@ -195,7 +195,7 @@ test('T_EP13_the_host_check_finds_each_problem_of_the_spec_when_it_is_planted', 
   assert.deepEqual(wrongRule, [], 'found with another rule');
 });
 
-test('T_EP13_a_staging_folder_over_stagedBytes_or_stagedEntries_is_copy_bound_from_the_host_check', () => {
+test('a_staging_folder_over_stagedBytes_or_stagedEntries_is_copy_bound_from_the_host_check', () => {
   const g = goodCopy();
   assert.deepEqual(g.problems({ ...COPY_BOUNDS, stagedBytes: 10 }).map(p => [p.rule, p.bound]), [['copy-bound', 'stagedBytes']]);
   assert.deepEqual(g.problems({ ...COPY_BOUNDS, stagedEntries: 3 }).map(p => [p.rule, p.bound]), [['copy-bound', 'stagedEntries']]);

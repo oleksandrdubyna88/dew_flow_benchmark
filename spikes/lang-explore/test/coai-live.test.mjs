@@ -74,7 +74,8 @@ function textFiles(layout) {
 
 const hitsIn = files => tokenHits(files.map(f => ({ source: f, text: readFileSync(f, 'utf8') })));
 
-test('T_EP4_live_agy_in_coais_box_answers_a_plan_round_and_the_operators_login_files_are_unchanged_and_nothing_leaks', { skip: SKIP }, async () => {
+// T-EP4
+test('live_agy_in_coais_box_answers_a_plan_round_and_the_operators_login_files_are_unchanged_and_nothing_leaks', { skip: SKIP }, async () => {
   const need = prerequisites();
   const before = { agy: loginFingerprint(agyLoginFile(OPERATOR_HOME)), codex: loginFingerprint(CODEX_LOGIN) };
   assert.ok(before.agy.ok && before.codex.ok);
@@ -114,7 +115,8 @@ test('T_EP4_live_agy_in_coais_box_answers_a_plan_round_and_the_operators_login_f
 /** A row with its free text replaced by its length and its paths by `<session>`: the shape of a real round, no content. */
 const scrub = (row, layout) => Object.fromEntries(Object.entries(row).map(([k, v]) => [k, typeof v !== 'string' ? v : v.includes(layout.dir) ? '<session>' : ['stage', 'status', 'verdict', 'provider', 'kind', 'role'].includes(k) ? v : `<${v.length} chars>`]));
 
-test('T_EP5_live_the_flow_with_real_agy_writes_the_first_real_fixtures_of_coai_usage_and_the_round_strings', { skip: SKIP }, async () => {
+// T-EP5
+test('live_the_flow_with_real_agy_writes_the_first_real_fixtures_of_coai_usage_and_the_round_strings', { skip: SKIP }, async () => {
   const need = prerequisites();
   const s = await liveSession(need);
   try {

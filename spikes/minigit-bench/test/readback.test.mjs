@@ -49,11 +49,11 @@ test('A_readback_mismatch_kills_before_the_work', () => {
 const processExpected = (over = {}) => expected({ mcpServers: [{ name: 'coai', status: 'connected' }], toolPrefixes: ['mcp__coai__'], ...over });
 const processInit = (over = {}) => init({ mcp_servers: [{ name: 'coai', status: 'connected' }], tools: [...init().tools, 'mcp__coai__open', 'mcp__coai__review_plan'], ...over });
 
-test('T_EP7_a_process_init_with_coai_connected_passes_and_its_mcp_tools_are_no_extra_tools', () => {
+test('a_process_init_with_coai_connected_passes_and_its_mcp_tools_are_no_extra_tools', () => {
   assert.deepEqual(readBackInit(processInit(), processExpected()), { ok: true });
 });
 
-test('T_EP7_failed_pending_no_server_and_a_second_server_each_give_a_mismatch_that_names_the_field', () => {
+test('failed_pending_no_server_and_a_second_server_each_give_a_mismatch_that_names_the_field', () => {
   const rows = [
     ['coai failed', processInit({ mcp_servers: [{ name: 'coai', status: 'failed' }] }), 'mcp_servers.coai', 'connected', 'failed'],
     ['coai pending', processInit({ mcp_servers: [{ name: 'coai', status: 'pending' }] }), 'mcp_servers.coai', 'connected', 'pending'],
@@ -69,7 +69,7 @@ test('T_EP7_failed_pending_no_server_and_a_second_server_each_give_a_mismatch_th
   }
 });
 
-test('T_EP7_a_tool_of_another_server_is_an_extra_tool_and_the_bare_cases_are_untouched', () => {
+test('a_tool_of_another_server_is_an_extra_tool_and_the_bare_cases_are_untouched', () => {
   const r = readBackInit(processInit({ tools: [...processInit().tools, 'mcp__other__x'] }), processExpected());
   assert.equal(r.ok, false);
   assert.ok(r.mismatches.some(m => m.field === 'tools' && m.observed === 'mcp__other__x'));

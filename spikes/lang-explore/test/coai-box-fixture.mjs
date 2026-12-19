@@ -22,7 +22,7 @@ export const OPERATOR_HOME = os.homedir();
 const GIT_ENV = { PATH: '/usr/bin:/bin', HOME: '/nonexistent', GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1', GIT_AUTHOR_NAME: 'a', GIT_AUTHOR_EMAIL: 'a@x', GIT_COMMITTER_NAME: 'a', GIT_COMMITTER_EMAIL: 'a@x' };
 
 /** A git command on the HOST in `cwd` (a plain environment: used before an agent-written config is in place, never after). */
-export const hostGit = (cwd, ...args) => spawnSync('/usr/bin/git', args, { cwd, env: GIT_ENV, encoding: 'utf8' });
+export const hostGit = (cwd, ...args) => spawnSync('/usr/bin/git', args, { cwd, env: GIT_ENV, encoding: 'utf8', timeout: 60_000, killSignal: 'SIGKILL' });
 
 /** The marker files (`MARK-*`) coai's data folder holds: what a command run by a hostile config would leave. */
 export const markers = layout => readdirSync(layout.coai).filter(n => n.startsWith('MARK-')).sort();

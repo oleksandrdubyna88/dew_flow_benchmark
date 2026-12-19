@@ -23,7 +23,7 @@ async function rig() {
   const layout = newSession();
   copyFileSync(harness('coai-pipe.mjs'), layout.files.coaiPipe);
   mkdirSync(layout.work, { recursive: true });
-  assert.equal(spawnSync('/usr/bin/git', ['-C', layout.work, 'init', '-q'], { encoding: 'utf8' }).status, 0);
+  assert.equal(spawnSync('/usr/bin/git', ['-C', layout.work, 'init', '-q'], { encoding: 'utf8', timeout: 60_000, killSignal: 'SIGKILL' }).status, 0);
   const dirs = prepareCoaiDirs({ layout, nodeDir, harnessSources: SOURCES });
   assert.equal(dirs.ok, true, dirs.reason);
   const stub = stubUpstream();

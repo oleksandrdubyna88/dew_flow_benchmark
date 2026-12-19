@@ -156,7 +156,7 @@ const stopAll = async up => { if (up.session !== null) await up.session.stop().c
 const clearHandshake = layout => readdirSync(layout.coai).filter(n => /^(CANARY|READY|GO)/.test(n)).forEach(n => rmSync(path.join(layout.coai, n)));
 const hello = async client => { client.send({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'bench', version: '1' } } }); return client.next(); };
 
-test('T_EP15_a_the_control_round_makes_the_canary_and_the_guarded_rounds_make_none_and_see_the_copy_of_one_moment', async t => {
+test('a_the_control_round_makes_the_canary_and_the_guarded_rounds_make_none_and_see_the_copy_of_one_moment', async t => {
   if (!sandboxGate(t)) return;
   const rig = coaiRig();
   const up = await bringUp({ rig, options: { command: [`${nodeDir}/bin/node`, STUB], extra: GIT_MODE } });
@@ -185,7 +185,7 @@ test('T_EP15_a_the_control_round_makes_the_canary_and_the_guarded_rounds_make_no
   }
 });
 
-test('T_EP15_b_a_round_of_the_real_pinned_coai_mcp_completes_under_the_same_loop_and_makes_no_canary_and_reads_none', async t => {
+test('b_a_round_of_the_real_pinned_coai_mcp_completes_under_the_same_loop_and_makes_no_canary_and_reads_none', async t => {
   const g = gate(t);
   if (g === null) return;
   const rig = coaiRig({ view: fakeView(g.fake) });

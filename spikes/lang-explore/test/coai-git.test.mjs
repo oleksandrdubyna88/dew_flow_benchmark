@@ -14,7 +14,7 @@ const PROC_SOURCE = fileURLToPath(new URL('../../policy-ab-quick/lib/proc.mjs', 
 const REAL_GIT = '/usr/bin/git';
 const GIT_ENV = { PATH: '/usr/bin:/bin', HOME: '/nonexistent', GIT_AUTHOR_NAME: 'a', GIT_AUTHOR_EMAIL: 'a@x', GIT_COMMITTER_NAME: 'a', GIT_COMMITTER_EMAIL: 'a@x', GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' };
 
-const git = (cwd, ...args) => spawnSync(REAL_GIT, args, { cwd, env: GIT_ENV, encoding: 'utf8' });
+const git = (cwd, ...args) => spawnSync(REAL_GIT, args, { cwd, env: GIT_ENV, encoding: 'utf8', timeout: 60_000, killSignal: 'SIGKILL' });
 
 /** A session: `work` (a repository with one commit and the host-owned config), the `gitconfig` the guard compares with beside a copy of the guard, and coai's own folder. */
 function session() {

@@ -171,7 +171,7 @@ test('Coai_s_environment_turns_off_Go_s_GREASE_ECH_so_the_strict_proxy_can_pass_
   assert.equal(COAI_ENV_KEYS.includes('GODEBUG'), true);
 });
 
-test('T_EP1_the_copy_box_argv_is_the_literal_list_of_the_spec_in_its_order_and_its_environment_keys_are_the_literal_sorted_list', () => {
+test('the_copy_box_argv_is_the_literal_list_of_the_spec_in_its_order_and_its_environment_keys_are_the_literal_sorted_list', () => {
   const argv = copyBoxArgv({ layout, operatorHome, nodeDir, exists: () => true });
   assert.deepEqual(argv, [
     'bwrap', '--ro-bind', '/', '/', '--dev', '/dev', '--proc', '/proc',

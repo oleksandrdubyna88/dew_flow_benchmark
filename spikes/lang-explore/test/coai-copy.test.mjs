@@ -14,7 +14,7 @@ const noLinks = dir => listing(dir).filter(([, k]) => k === 'link');
 /** What a plain recursive copy does: the baseline that must show a defect (links kept, `.git` taken as it is). */
 const naiveCopy = (from, to) => cpSync(from, to, { recursive: true, verbatimSymlinks: true });
 
-test('T_EP13_kinds_links_become_regular_files_that_hold_the_target_text_and_no_link_is_in_the_copy', () => {
+test('kinds_links_become_regular_files_that_hold_the_target_text_and_no_link_is_in_the_copy', () => {
   const src = makeSource('ep13-links');
   commitFiles(src, { 'real.txt': 'r\n', 'dir/inner.txt': 'i\n' });
   const w = src.live.work;
@@ -33,7 +33,7 @@ test('T_EP13_kinds_links_become_regular_files_that_hold_the_target_text_and_no_l
   assert.equal(r.counts.links, 5);
 });
 
-test('T_EP13_kinds_a_file_with_two_hard_links_gives_a_copy_with_nlink_1_and_another_inode', () => {
+test('kinds_a_file_with_two_hard_links_gives_a_copy_with_nlink_1_and_another_inode', () => {
   const src = makeSource('ep13-hard');
   commitFiles(src, { 'a.txt': 'same\n' });
   linkSync(path.join(src.live.work, 'a.txt'), path.join(src.live.work, 'b.txt'));
@@ -45,7 +45,7 @@ test('T_EP13_kinds_a_file_with_two_hard_links_gives_a_copy_with_nlink_1_and_anot
   }
 });
 
-test('T_EP13_kinds_a_nested_git_folder_a_git_file_and_a_GIT_folder_are_left_out_and_their_siblings_are_copied', () => {
+test('kinds_a_nested_git_folder_a_git_file_and_a_GIT_folder_are_left_out_and_their_siblings_are_copied', () => {
   const src = makeSource('ep13-nested');
   commitFiles(src, { 'top.txt': 't\n' });
   const w = src.live.work;
@@ -58,7 +58,7 @@ test('T_EP13_kinds_a_nested_git_folder_a_git_file_and_a_GIT_folder_are_left_out_
   assert.equal(names.some(p => /(^|\/)\.git$/i.test(p)), false, names.join(','));
 });
 
-test('T_EP13_kinds_a_FIFO_is_left_out_and_the_walk_does_not_wait_on_it', () => {
+test('kinds_a_FIFO_is_left_out_and_the_walk_does_not_wait_on_it', () => {
   const src = makeSource('ep13-fifo');
   commitFiles(src, { 'a.txt': 'a\n' });
   const made = spawnSync('/usr/bin/mkfifo', [path.join(src.live.work, 'pipe')], { encoding: 'utf8', timeout: 10_000 });
@@ -70,7 +70,7 @@ test('T_EP13_kinds_a_FIFO_is_left_out_and_the_walk_does_not_wait_on_it', () => {
   assert.equal(listing(src.final.work).some(([p]) => p === 'pipe'), false);
 });
 
-test('T_EP13_kinds_a_deleted_tracked_file_is_absent_and_an_untracked_file_is_present_and_git_says_so', () => {
+test('kinds_a_deleted_tracked_file_is_absent_and_an_untracked_file_is_present_and_git_says_so', () => {
   const src = makeSource('ep13-status');
   commitFiles(src, { 'keep.txt': 'k1\n', 'gone.txt': 'g\n' });
   writeFileSync(path.join(src.live.work, 'keep.txt'), 'k2 edited\n');
@@ -82,7 +82,7 @@ test('T_EP13_kinds_a_deleted_tracked_file_is_absent_and_an_untracked_file_is_pre
   assert.deepEqual(stagedGit(src, ['status', '--porcelain']).split('\n').map(l => l.trim()).sort(), ['D gone.txt', 'M keep.txt', '?? new.txt'].sort());
 });
 
-test('T_EP13_metadata_a_HEAD_with_a_bad_shape_gives_copy_shape', () => {
+test('metadata_a_HEAD_with_a_bad_shape_gives_copy_shape', () => {
   const src = makeSource('ep13-head');
   commitFiles(src, { 'a.txt': 'a\n' });
   for (const bad of ['ref: ../../etc/passwd\n', 'ref: refs/heads/a b\n', 'not a head\n', 'abc123\n', '']) {
@@ -92,7 +92,7 @@ test('T_EP13_metadata_a_HEAD_with_a_bad_shape_gives_copy_shape', () => {
   }
 });
 
-test('T_EP13_metadata_a_ref_with_a_bad_part_is_dropped_and_counted_and_the_good_ones_stay', () => {
+test('metadata_a_ref_with_a_bad_part_is_dropped_and_counted_and_the_good_ones_stay', () => {
   const src = makeSource('ep13-refname');
   const c = commitFiles(src, { 'a.txt': 'a\n' });
   mkdirSync(path.join(src.live.work, '.git', 'refs', 'heads'), { recursive: true });
@@ -103,7 +103,7 @@ test('T_EP13_metadata_a_ref_with_a_bad_part_is_dropped_and_counted_and_the_good_
   assert.deepEqual(stagedGit(src, ['for-each-ref', '--format=%(refname)']).split('\n'), ['refs/heads/main']);
 });
 
-test('T_EP13_metadata_a_packed_ref_becomes_a_loose_file_and_a_loose_file_wins', () => {
+test('metadata_a_packed_ref_becomes_a_loose_file_and_a_loose_file_wins', () => {
   const src = makeSource('ep13-packed');
   const first = commitFiles(src, { 'a.txt': 'a1\n' });
   src.git('branch', 'b', first);
@@ -117,7 +117,7 @@ test('T_EP13_metadata_a_packed_ref_becomes_a_loose_file_and_a_loose_file_wins', 
   assert.equal(listing(src.final.work).some(([p]) => p === '.git/packed-refs'), false);
 });
 
-test('T_EP13_metadata_the_copys_git_folder_holds_none_of_the_agents_extras_and_its_config_is_the_host_text_even_when_the_source_config_is_hostile', () => {
+test('metadata_the_copys_git_folder_holds_none_of_the_agents_extras_and_its_config_is_the_host_text_even_when_the_source_config_is_hostile', () => {
   const src = makeSource('ep13-gitdir');
   commitFiles(src, { 'a.txt': 'a\n' });
   const g = path.join(src.live.work, '.git');
@@ -134,7 +134,7 @@ test('T_EP13_metadata_the_copys_git_folder_holds_none_of_the_agents_extras_and_i
   assert.equal(textAt(staged(src, '.git', 'config')), COAI_GIT_CONFIG);
 });
 
-test('T_EP13_metadata_a_worktree_under_wt_is_rebuilt_with_the_host_text_and_a_git_init_repository_under_wt_is_left_out', () => {
+test('metadata_a_worktree_under_wt_is_rebuilt_with_the_host_text_and_a_git_init_repository_under_wt_is_left_out', () => {
   const src = makeSource('ep13-wt');
   commitFiles(src, { 'a.txt': 'a\n' });
   const { id } = addWorktree(src, 'wt1');
@@ -178,7 +178,7 @@ function tornFs(changes = Infinity) {
   };
 }
 
-test('T_EP13_torn_a_file_that_changes_during_its_read_is_read_again_and_is_copy_torn_after_three_changes', () => {
+test('torn_a_file_that_changes_during_its_read_is_read_again_and_is_copy_torn_after_three_changes', () => {
   const src = makeSource('ep13-fstat');
   commitFiles(src, { 'torn.txt': 'x\n' });
   const once = copyNow(src, { seams: { fs: tornFs(1) } });
@@ -187,7 +187,7 @@ test('T_EP13_torn_a_file_that_changes_during_its_read_is_read_again_and_is_copy_
   assert.deepEqual([thrice.ok, thrice.rule], [false, 'copy-torn']);
 });
 
-test('T_EP13_torn_a_link_that_is_replaced_by_a_regular_file_between_its_lstat_and_its_readlink_is_copy_torn_not_a_harness_error', () => {
+test('torn_a_link_that_is_replaced_by_a_regular_file_between_its_lstat_and_its_readlink_is_copy_torn_not_a_harness_error', () => {
   const src = makeSource('ep13-readlink');
   commitFiles(src, { 'a.txt': 'a\n' });
   symlinkSync('a.txt', path.join(src.live.work, 'l'));
@@ -196,7 +196,7 @@ test('T_EP13_torn_a_link_that_is_replaced_by_a_regular_file_between_its_lstat_an
   assert.deepEqual([r.ok, r.rule], [false, 'copy-torn'], JSON.stringify(r));
 });
 
-test('T_EP13_torn_a_ref_that_moves_between_the_two_hashes_gives_copy_torn_though_no_file_changed', () => {
+test('torn_a_ref_that_moves_between_the_two_hashes_gives_copy_torn_though_no_file_changed', () => {
   const src = makeSource('ep13-ref');
   commitFiles(src, { 'a.txt': 'a\n' });
   const second = commitFiles(src, { 'b.txt': 'b\n' });
@@ -228,7 +228,7 @@ function sourceForSecondWalk(name) {
   return src;
 }
 
-test('T_EP13_torn_the_second_walk_finds_each_change_made_after_a_file_was_copied', () => {
+test('torn_the_second_walk_finds_each_change_made_after_a_file_was_copied', () => {
   for (const [label, change] of Object.entries(CHANGES)) {
     const src = sourceForSecondWalk('ep13-walk2');
     let done = false;
@@ -237,14 +237,14 @@ test('T_EP13_torn_the_second_walk_finds_each_change_made_after_a_file_was_copied
   }
 });
 
-test('T_EP13_torn_with_no_change_the_pass_is_good', () => {
+test('torn_with_no_change_the_pass_is_good', () => {
   const src = sourceForSecondWalk('ep13-nochange');
   const r = copyNow(src, { seams: { onCopied: () => {} } });
   assert.equal(r.ok, true, JSON.stringify(r));
   assert.equal(textAt(staged(src, 'a.txt')), 'A-1\n');
 });
 
-test('T_EP13_the_naive_copy_breaks_each_guarantee_of_the_kinds_and_metadata_groups_so_the_fixture_can_show_a_defect', () => {
+test('the_naive_copy_breaks_each_guarantee_of_the_kinds_and_metadata_groups_so_the_fixture_can_show_a_defect', () => {
   const src = makeSource('ep13-naive');
   commitFiles(src, { 'real.txt': 'r\n' });
   symlinkSync('/usr/bin/env', path.join(src.live.work, 'l-abs'));

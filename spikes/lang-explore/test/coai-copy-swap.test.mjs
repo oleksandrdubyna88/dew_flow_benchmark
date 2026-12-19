@@ -22,7 +22,7 @@ const throwsOnGenRename = k => {
 const stopsAfter = j => rigged({ after: n => { if (n === j) throw new Stop('interrupted'); } });
 const marker = s => path.join(s.crepo, 'swapping');
 
-test('T_EP13_swap_a_rename_that_throws_at_each_of_the_four_renames_gives_copy_error_with_the_old_pair_back_and_the_next_swap_passes', () => {
+test('swap_a_rename_that_throws_at_each_of_the_four_renames_gives_copy_error_with_the_old_pair_back_and_the_next_swap_passes', () => {
   for (const k of [1, 2, 3, 4]) {
     const s = copySession(`ep13-swap-i${k}`);
     stageNew(s);
@@ -35,7 +35,7 @@ test('T_EP13_swap_a_rename_that_throws_at_each_of_the_four_renames_gives_copy_er
   }
 });
 
-test('T_EP13_swap_an_interruption_after_the_marker_and_after_each_of_the_four_renames_is_restored_by_the_next_refresh_to_one_whole_generation', async () => {
+test('swap_an_interruption_after_the_marker_and_after_each_of_the_four_renames_is_restored_by_the_next_refresh_to_one_whole_generation', async () => {
   for (const j of [1, 2, 3, 4, 5]) {
     const s = copySession(`ep13-swap-ii${j}`);
     stageNew(s);
@@ -57,7 +57,7 @@ test('T_EP13_swap_an_interruption_after_the_marker_and_after_each_of_the_four_re
   }
 });
 
-test('T_EP13_swap_an_interruption_inside_the_recovery_after_each_of_its_renames_ends_the_same_way_on_the_next_refresh', async () => {
+test('swap_an_interruption_inside_the_recovery_after_each_of_its_renames_ends_the_same_way_on_the_next_refresh', async () => {
   for (const j of [1, 2, 3, 4]) {
     const s = copySession(`ep13-swap-iii${j}`);
     stageNew(s);
@@ -70,7 +70,7 @@ test('T_EP13_swap_an_interruption_inside_the_recovery_after_each_of_its_renames_
   }
 });
 
-test('T_EP13_swap_a_recovery_whose_rename_throws_is_copy_recover_and_no_file_was_removed', async () => {
+test('swap_a_recovery_whose_rename_throws_is_copy_recover_and_no_file_was_removed', async () => {
   const s = copySession('ep13-swap-iv');
   stageNew(s);
   assert.throws(() => swapCopy({ crepo: s.crepo, fs: stopsAfter(3) }), Stop);
@@ -83,7 +83,7 @@ test('T_EP13_swap_a_recovery_whose_rename_throws_is_copy_recover_and_no_file_was
   assert.deepEqual(listing(s.crepo), before, 'nothing was removed');
 });
 
-test('T_EP13_swap_the_first_refresh_of_a_session_passes_with_old_present_and_empty_and_leaves_the_old_pair_in_it', async () => {
+test('swap_the_first_refresh_of_a_session_passes_with_old_present_and_empty_and_leaves_the_old_pair_in_it', async () => {
   const s = copySession('ep13-swap-v');
   assert.deepEqual(listing(path.join(s.crepo, 'old')), []);
   const r = await refreshCopy({ ...refreshArgs(s), seams: refreshSeams(s, stubRun(s).run) });
@@ -106,7 +106,7 @@ test('the_old_pair_is_removed_when_the_next_refresh_stages_and_not_at_the_end_of
   assert.deepEqual(seen, [[]], 'the staging of the next refresh emptied old/ before the box ran');
 });
 
-test('T_EP13_swap_a_state_the_fixed_order_cannot_give_is_copy_recover', () => {
+test('swap_a_state_the_fixed_order_cannot_give_is_copy_recover', () => {
   const s = copySession('ep13-swap-state');
   stageNew(s);
   for (const n of ['work', 'wt']) nodeFs.mkdirSync(path.join(s.crepo, 'old', n)); // old, live and next all exist for each name
@@ -116,7 +116,7 @@ test('T_EP13_swap_a_state_the_fixed_order_cannot_give_is_copy_recover', () => {
   assert.deepEqual(s.gens(), ['old', 'old']);
 });
 
-test('T_EP13_swap_with_no_marker_nothing_is_restored', () => {
+test('swap_with_no_marker_nothing_is_restored', () => {
   const s = copySession('ep13-swap-nomarker');
   stageNew(s);
   nodeFs.mkdirSync(path.join(s.crepo, 'old', 'work'));

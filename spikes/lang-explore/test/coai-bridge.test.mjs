@@ -435,7 +435,7 @@ async function gated(refresh, stubOptions = {}, bridgeOptions = {}) {
   return { ...r, events };
 }
 
-test('T_EP14_the_order_for_a_review_is_refresh_status_forward_reply_status_and_the_forwarded_line_is_byte_equal_to_the_clients', async () => {
+test('the_order_for_a_review_is_refresh_status_forward_reply_status_and_the_forwarded_line_is_byte_equal_to_the_clients', async () => {
   const r = await gated(refreshed);
   const line = JSON.stringify(call(1, 'review_plan', argsFor(r.f.layout.work).review_plan));
   r.client.send(line);
@@ -445,7 +445,7 @@ test('T_EP14_the_order_for_a_review_is_refresh_status_forward_reply_status_and_t
   assert.ok(r.stub.sent.includes(line), 'the forwarded line is the client\'s line, byte for byte');
 });
 
-test('T_EP14_only_the_six_refreshing_tools_refresh_and_status_resolve_providers_and_cons_close_do_not_wait', async () => {
+test('only_the_six_refreshing_tools_refresh_and_status_resolve_providers_and_cons_close_do_not_wait', async () => {
   const r = await gated(refreshed);
   const a = argsFor(r.f.layout.work);
   let id = 100;
@@ -456,7 +456,7 @@ test('T_EP14_only_the_six_refreshing_tools_refresh_and_status_resolve_providers_
   assert.deepEqual(r.events.filter(e => e.startsWith('refresh:')).map(e => e.slice(8)), ['open', 'review_plan', 'review_code', 'review_document', 'cons', 'consask']);
 });
 
-test('T_EP14_a_failed_refresh_gives_the_rules_error_and_nothing_goes_upstream_and_the_queue_moves_on', async () => {
+test('a_failed_refresh_gives_the_rules_error_and_nothing_goes_upstream_and_the_queue_moves_on', async () => {
   let n = 0;
   const r = await gated(events => async ({ tool }) => { events.push(`refresh:${tool}`); n += 1; return n === 1 ? failing('copy-torn') : { ok: true, value: {} }; });
   r.client.send(call(1, 'open', argsFor(r.f.layout.work).open));
@@ -470,7 +470,7 @@ test('T_EP14_a_failed_refresh_gives_the_rules_error_and_nothing_goes_upstream_an
   assert.equal((await r.client.next()).id, 2, 'the next call runs');
 });
 
-test('T_EP14_a_refresh_that_throws_or_rejects_gives_copy_error_to_the_client_and_no_crash', async () => {
+test('a_refresh_that_throws_or_rejects_gives_copy_error_to_the_client_and_no_crash', async () => {
   const unhandled = [];
   const listener = e => unhandled.push(e);
   process.on('unhandledRejection', listener);
@@ -498,7 +498,7 @@ test('a_copy_bound_refusal_for_the_client_gives_the_sentence_of_the_bound_that_w
   assert.match(refusal.error.message, /git repack/);
 });
 
-test('T_EP14_a_repoPath_under_wt_whose_worktree_is_not_in_the_new_copy_is_copy_shape', async () => {
+test('a_repoPath_under_wt_whose_worktree_is_not_in_the_new_copy_is_copy_shape', async () => {
   const r = await gated(refreshed);
   const dir = addWorktree(r.f.layout, 'wt1');
   r.client.send(call(1, 'open', argsFor(dir).open));
@@ -510,7 +510,7 @@ test('T_EP14_a_repoPath_under_wt_whose_worktree_is_not_in_the_new_copy_is_copy_s
   assert.equal((await ok.client.next()).id, 2);
 });
 
-test('T_EP14_two_refreshing_calls_with_different_keys_go_one_at_a_time_and_a_status_call_passes_while_a_review_holds_the_queue', async () => {
+test('two_refreshing_calls_with_different_keys_go_one_at_a_time_and_a_status_call_passes_while_a_review_holds_the_queue', async () => {
   const r = await gated(refreshed);
   const a = argsFor(r.f.layout.work);
   r.stub.hold.add('review_plan');
@@ -562,7 +562,7 @@ test('the_gate_is_released_when_coai_ends_while_a_review_holds_it_and_no_call_ha
   for (const m of replies) assert.equal(m.error.message, 'bench bridge: upstream-closed');
 });
 
-test('T_EP14_close_during_a_refresh_aborts_it_resolves_only_after_it_settled_sends_nothing_upstream_and_leaves_no_rejection', async () => {
+test('close_during_a_refresh_aborts_it_resolves_only_after_it_settled_sends_nothing_upstream_and_leaves_no_rejection', async () => {
   const unhandled = [];
   const listener = e => unhandled.push(e);
   process.on('unhandledRejection', listener);
@@ -586,7 +586,7 @@ test('T_EP14_close_during_a_refresh_aborts_it_resolves_only_after_it_settled_sen
   assert.deepEqual(unhandled, []);
 });
 
-test('T_EP14_close_drops_the_calls_that_wait_in_the_queue_and_takes_no_new_line', async () => {
+test('close_drops_the_calls_that_wait_in_the_queue_and_takes_no_new_line', async () => {
   const refresh = () => ({ signal }) => new Promise(resolve => signal.addEventListener('abort', () => resolve(failing('copy-abort'))));
   const r = await gated(refresh);
   const a = argsFor(r.f.layout.work);

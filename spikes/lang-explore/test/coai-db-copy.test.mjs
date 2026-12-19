@@ -32,7 +32,7 @@ const lastNote = file => {
   try { return db.prepare('select note from rounds order by id desc limit 1').get().note; } finally { db.close(); }
 };
 
-test('T_EP16_a_good_database_with_a_wal_file_gives_the_raw_files_a_backup_with_the_last_row_and_the_record', async () => {
+test('a_good_database_with_a_wal_file_gives_the_raw_files_a_backup_with_the_last_row_and_the_record', async () => {
   const { layout } = killedCoaiSession('ep16-good');
   const walBefore = sha(path.join(layout.coai, 'coai.db-wal'));
   const r = await copyCoaiDb({ layout });
@@ -49,7 +49,7 @@ test('T_EP16_a_good_database_with_a_wal_file_gives_the_raw_files_a_backup_with_t
   assert.equal(existsSync(path.join(layout.coaiDb, 'stage')), false);
 });
 
-test('T_EP16_a_wal_file_with_no_shm_file_is_recovered_in_the_copy_and_the_source_is_never_opened', async () => {
+test('a_wal_file_with_no_shm_file_is_recovered_in_the_copy_and_the_source_is_never_opened', async () => {
   const { layout } = killedCoaiSession('ep16-noshm', { shm: false });
   const before = readdirSync(layout.coai).sort();
   const r = await copyCoaiDb({ layout });
@@ -59,7 +59,7 @@ test('T_EP16_a_wal_file_with_no_shm_file_is_recovered_in_the_copy_and_the_source
   assert.deepEqual(readdirSync(layout.coai).sort(), before, 'no -shm and nothing else appeared beside the source');
 });
 
-test('T_EP16_a_retry_after_an_interrupted_run_replaces_the_half_copy_and_every_sha256_matches_its_source', async () => {
+test('a_retry_after_an_interrupted_run_replaces_the_half_copy_and_every_sha256_matches_its_source', async () => {
   const { layout } = killedCoaiSession('ep16-retry');
   mkdirSync(path.join(layout.coaiDbTmp, 'raw'), { recursive: true });
   writeFileSync(path.join(layout.coaiDbTmp, 'raw', 'coai.db'), 'half a file');
@@ -71,7 +71,7 @@ test('T_EP16_a_retry_after_an_interrupted_run_replaces_the_half_copy_and_every_s
   assert.equal(existsSync(layout.coaiDbTmp), false, 'no coai-db.tmp is left');
 });
 
-test('T_EP16_a_throw_in_the_backup_leaves_no_coai_db_folder_and_the_next_call_passes', async () => {
+test('a_throw_in_the_backup_leaves_no_coai_db_folder_and_the_next_call_passes', async () => {
   const { layout } = killedCoaiSession('ep16-throw');
   const bad = await copyCoaiDb({ layout, seams: { backup: async () => { throw new Error('disk full'); } } });
   assert.equal(bad.ok, false);
@@ -83,7 +83,7 @@ test('T_EP16_a_throw_in_the_backup_leaves_no_coai_db_folder_and_the_next_call_pa
   assert.equal(existsSync(layout.coaiDbTmp), false);
 });
 
-test('T_EP16_a_call_when_coai_db_exists_returns_the_stored_record_with_already_true_and_writes_nothing', async () => {
+test('a_call_when_coai_db_exists_returns_the_stored_record_with_already_true_and_writes_nothing', async () => {
   const { layout } = killedCoaiSession('ep16-again');
   const first = await copyCoaiDb({ layout });
   assert.equal(first.ok, true);
@@ -94,7 +94,7 @@ test('T_EP16_a_call_when_coai_db_exists_returns_the_stored_record_with_already_t
   assert.deepEqual(walk(layout.coaiDb), before, 'nothing was written');
 });
 
-test('T_EP16_no_coai_db_gives_copied_false_and_writes_nothing', async () => {
+test('no_coai_db_gives_copied_false_and_writes_nothing', async () => {
   const root = tmpDir('ep16-none');
   const layout = layoutPaths(root, 'r1');
   mkdirSync(layout.coai, { recursive: true });

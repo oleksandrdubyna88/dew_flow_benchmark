@@ -29,7 +29,7 @@ const need = (result, what) => {
 };
 
 /** The keys that the tests' `plan.coai.extra` may add to coai's environment (the stub and the fake CLI read them); no other key, so a seam cannot set a proxy, a secret or a loader variable. */
-export const SEAM_EXTRA_KEYS = Object.freeze(['FAKECLI_MODE', 'FAKECLI_STDOUT', 'STUB_HANDSHAKE', 'STUB_HOLD_MS', 'STUB_MCP_CALLS', 'STUB_MCP_TIMEOUT_MS', 'STUB_MODE']);
+export const SEAM_EXTRA_KEYS = Object.freeze(['FAKECLI_MODE', 'FAKECLI_STDOUT', 'STUB_HANDSHAKE', 'STUB_HOLD_MS', 'STUB_BASE_TIMEOUT_MS', 'STUB_MCP_CALLS', 'STUB_MCP_LIFETIME_MS', 'STUB_MCP_TIMEOUT_MS', 'STUB_MODE']);
 const SEAM_NAMES = Object.freeze(['programs', 'command', 'extraRo', 'copyCommand', 'extra']);
 
 const isSet = value => value !== undefined && value !== null;

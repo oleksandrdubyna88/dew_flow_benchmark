@@ -13,7 +13,7 @@ const good = { ok: true, rule: null, git: null, counts: { entries: 3 } };
 const refresh = (s, run, over = {}, seamsExtra = {}) => refreshCopy({ ...refreshArgs(s, over), seams: refreshSeams(s, run, seamsExtra) });
 const logLines = s => readFileSync(s.layout.files.coaiCopyLog, 'utf8').trim().split('\n').map(l => JSON.parse(l));
 
-test('T_EP13_refresh_a_torn_pass_starts_the_next_and_the_third_pass_that_is_good_swaps', async () => {
+test('refresh_a_torn_pass_starts_the_next_and_the_third_pass_that_is_good_swaps', async () => {
   const s = copySession('ep13-r-torn');
   const box = stubRun(s, [torn(), torn(), good]);
   const r = await refresh(s, box.run);
@@ -22,7 +22,7 @@ test('T_EP13_refresh_a_torn_pass_starts_the_next_and_the_third_pass_that_is_good
   assert.deepEqual(s.gens(), ['new', 'new']);
 });
 
-test('T_EP13_refresh_after_the_third_torn_pass_the_rule_is_copy_torn_and_after_a_git_failure_copy_verify_and_the_old_pair_stays', async () => {
+test('refresh_after_the_third_torn_pass_the_rule_is_copy_torn_and_after_a_git_failure_copy_verify_and_the_old_pair_stays', async () => {
   const s = copySession('ep13-r-torn3');
   const r = await refresh(s, stubRun(s, [torn()]).run);
   assert.deepEqual([r.ok, r.reason, r.passes], [false, 'copy-torn', COPY_PASSES]);
@@ -31,7 +31,7 @@ test('T_EP13_refresh_after_the_third_torn_pass_the_rule_is_copy_torn_and_after_a
   assert.deepEqual(s.gens(), ['old', 'old']);
 });
 
-test('T_EP13_refresh_copy_shape_and_copy_bound_from_the_script_end_it_at_once_and_nothing_is_swapped', async () => {
+test('refresh_copy_shape_and_copy_bound_from_the_script_end_it_at_once_and_nothing_is_swapped', async () => {
   for (const rule of ['copy-shape', 'copy-bound']) {
     const s = copySession(`ep13-r-${rule}`);
     const box = stubRun(s, [{ ok: false, rule, git: null, counts: {} }]);
@@ -41,7 +41,7 @@ test('T_EP13_refresh_copy_shape_and_copy_bound_from_the_script_end_it_at_once_an
   }
 });
 
-test('T_EP13_refresh_a_box_that_gives_no_line_a_wrong_line_a_non_zero_exit_or_a_timeout_is_copy_error', async () => {
+test('refresh_a_box_that_gives_no_line_a_wrong_line_a_non_zero_exit_or_a_timeout_is_copy_error', async () => {
   const cases = {
     'no line': ok({ code: 0, signal: null, timedOut: false, stdout: '', stderr: '' }),
     'a wrong shape': ok({ code: 0, signal: null, timedOut: false, stdout: '{"ok":"yes"}\n', stderr: '' }),
@@ -57,7 +57,7 @@ test('T_EP13_refresh_a_box_that_gives_no_line_a_wrong_line_a_non_zero_exit_or_a_
   }
 });
 
-test('T_EP13_refresh_a_staging_folder_with_a_problem_is_copy_verify_and_is_removed', async () => {
+test('refresh_a_staging_folder_with_a_problem_is_copy_verify_and_is_removed', async () => {
   const s = copySession('ep13-r-verify');
   const evil = async () => {
     const box = stubRun(s);
@@ -71,7 +71,7 @@ test('T_EP13_refresh_a_staging_folder_with_a_problem_is_copy_verify_and_is_remov
   assert.deepEqual(s.gens(), ['old', 'old']);
 });
 
-test('T_EP13_refresh_an_aborted_signal_before_a_pass_is_copy_abort_and_the_box_never_starts', async () => {
+test('refresh_an_aborted_signal_before_a_pass_is_copy_abort_and_the_box_never_starts', async () => {
   const s = copySession('ep13-r-abort0');
   const box = stubRun(s);
   const controller = new AbortController();
@@ -80,7 +80,7 @@ test('T_EP13_refresh_an_aborted_signal_before_a_pass_is_copy_abort_and_the_box_n
   assert.deepEqual([r.ok, r.reason, box.calls.length], [false, 'copy-abort', 0]);
 });
 
-test('T_EP13_refresh_an_abort_while_the_box_runs_kills_its_tree_and_waits_for_its_end_before_it_answers_copy_abort', async () => {
+test('refresh_an_abort_while_the_box_runs_kills_its_tree_and_waits_for_its_end_before_it_answers_copy_abort', async () => {
   const s = copySession('ep13-r-abort1');
   let pid = null;
   let ended = false;
@@ -96,7 +96,7 @@ test('T_EP13_refresh_an_abort_while_the_box_runs_kills_its_tree_and_waits_for_it
   assert.deepEqual(s.gens(), ['old', 'old']);
 });
 
-test('T_EP13_refresh_every_refresh_adds_one_line_to_the_copy_log_with_the_fields_of_the_spec_and_the_file_is_0600', async () => {
+test('refresh_every_refresh_adds_one_line_to_the_copy_log_with_the_fields_of_the_spec_and_the_file_is_0600', async () => {
   const s = copySession('ep13-r-log');
   await refresh(s, stubRun(s, [good]).run, { tool: 'open', id: 7 });
   await refresh(s, stubRun(s, [torn()]).run, { tool: 'review_code', id: 'x' });
@@ -110,7 +110,7 @@ test('T_EP13_refresh_every_refresh_adds_one_line_to_the_copy_log_with_the_fields
   assert.ok(!JSON.stringify(lines).includes(s.root), 'no path of the host in the log');
 });
 
-test('T_EP13_refresh_never_throws_a_harness_failure_is_copy_error', async () => {
+test('refresh_never_throws_a_harness_failure_is_copy_error', async () => {
   const s = copySession('ep13-r-throws');
   const r = await refresh(s, async () => { throw new Error('the launcher broke'); });
   assert.deepEqual([r.ok, r.reason], [false, 'copy-error']);

@@ -108,7 +108,8 @@ test('Case_5_git_on_a_repository_under_wt_that_is_not_the_sessions_made_inside_c
 
 const owned = ownedFor({ token: 'bench' });
 
-test('T_EP3c_a_docs_link_swapped_to_a_folder_of_the_home_another_sessions_work_folder_or_a_var_tmp_folder_is_a_regular_file_with_the_links_text_in_coais_box_and_nothing_behind_it_is_readable', async t => {
+// T-EP3c
+test('docs_link_swapped_to_a_folder_of_the_home_another_sessions_work_folder_or_a_var_tmp_folder_is_a_regular_file_with_the_links_text_in_coais_box_and_nothing_behind_it_is_readable', async t => {
   if (!sandboxGate(t)) return;
   const rig = coaiRig();
   const other = coaiRig();
@@ -132,7 +133,8 @@ test('T_EP3c_a_docs_link_swapped_to_a_folder_of_the_home_another_sessions_work_f
   }
 });
 
-test('T_EP3c_a_link_to_a_system_path_is_a_regular_file_with_the_text_too_so_the_system_file_is_not_what_coai_reads', async t => {
+// T-EP3c
+test('link_to_a_system_path_is_a_regular_file_with_the_text_too_so_the_system_file_is_not_what_coai_reads', async t => {
   if (!sandboxGate(t)) return;
   const rig = coaiRig();
   symlinkSync('/etc/hostname', path.join(rig.layout.work, 'link-system'));

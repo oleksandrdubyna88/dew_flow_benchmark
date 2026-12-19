@@ -91,7 +91,7 @@ const lastRound = file => {
   try { return db.prepare('select stage from rounds order by id desc limit 1').get()?.stage ?? null; } finally { db.close(); }
 };
 
-test('T_EP8_a_a_process_session_starts_and_ends_the_init_has_coai_connected_the_review_got_its_answer_through_the_pipe_and_the_bridge_and_meta_has_coai_stop_and_the_copied_db', async t => {
+test('a_a_process_session_starts_and_ends_the_init_has_coai_connected_the_review_got_its_answer_through_the_pipe_and_the_bridge_and_meta_has_coai_stop_and_the_copied_db', async t => {
   if (!sandboxGate(t)) return;
   const s = await processLaunch(t);
   const result = await s.run();
@@ -111,7 +111,7 @@ test('T_EP8_a_a_process_session_starts_and_ends_the_init_has_coai_connected_the_
   assert.deepEqual(s.unhandled, []);
 });
 
-test('T_EP8_b_after_a_cancel_after_the_wall_and_after_a_start_up_failure_the_bridge_coais_box_the_copy_folder_and_every_process_of_both_cells_are_gone', async t => {
+test('b_after_a_cancel_after_the_wall_and_after_a_start_up_failure_the_bridge_coais_box_the_copy_folder_and_every_process_of_both_cells_are_gone', async t => {
   if (!sandboxGate(t)) return;
   // (1) a cancel, once the stub CLI has made its calls and holds
   const ac = new AbortController();
@@ -143,7 +143,7 @@ test('T_EP8_b_after_a_cancel_after_the_wall_and_after_a_start_up_failure_the_bri
   assertGone(noCopy);
 });
 
-test('T_EP8_c_after_a_wall_cut_just_after_a_round_was_written_the_copied_db_holds_that_round_the_raw_folder_holds_the_wal_and_the_source_wal_is_unchanged', async t => {
+test('c_after_a_wall_cut_just_after_a_round_was_written_the_copied_db_holds_that_round_the_raw_folder_holds_the_wal_and_the_source_wal_is_unchanged', async t => {
   if (!sandboxGate(t)) return;
   const s = await processLaunch(t, { holdMs: 120_000, over: { wallMs: 12_000 } });
   const result = await s.run();
@@ -158,7 +158,7 @@ test('T_EP8_c_after_a_wall_cut_just_after_a_round_was_written_the_copied_db_hold
   assertGone(s);
 });
 
-test('T_EP8_d_the_agents_endCell_and_endSurvivors_signal_no_process_of_the_coai_cell_and_coais_stop_signals_only_its_own', async () => {
+test('d_the_agents_endCell_and_endSurvivors_signal_no_process_of_the_coai_cell_and_coais_stop_signals_only_its_own', async () => {
   const procs = new Map([['100', 'BENCH_CELL=cell-1'], ['200', 'BENCH_CELL=cell-1-coai'], ['300', 'BENCH_CELL=cell-1-coai']]);
   const signalled = [];
   const killed = [];
@@ -181,7 +181,7 @@ test('T_EP8_d_the_agents_endCell_and_endSurvivors_signal_no_process_of_the_coai_
   assert.equal(signalled.some(([pid]) => pid === '100'), false, 'and never the agent\'s');
 });
 
-test('T_EP8_e_a_wall_cut_during_a_refresh_ends_inside_its_bound_leaves_no_process_and_no_crepo_logs_copy_abort_and_sends_nothing_upstream_for_that_call', async t => {
+test('e_a_wall_cut_during_a_refresh_ends_inside_its_bound_leaves_no_process_and_no_crepo_logs_copy_abort_and_sends_nothing_upstream_for_that_call', async t => {
   if (!sandboxGate(t)) return;
   const s = await processLaunch(t, { holdMs: 0, hold: true, over: { wallMs: 9_000 } });
   const result = await s.run();
@@ -199,7 +199,7 @@ test('T_EP8_e_a_wall_cut_during_a_refresh_ends_inside_its_bound_leaves_no_proces
   assert.deepEqual(result.value.meta.coai.db, { copied: false, why: 'no coai.db' });
 });
 
-test('T_EP8_support_the_process_stub_reports_a_failed_server_and_the_launch_stops_on_the_read_back', async t => {
+test('support_the_process_stub_reports_a_failed_server_and_the_launch_stops_on_the_read_back', async t => {
   if (!sandboxGate(t)) return;
   const s = await processLaunch(t, { calls: false, coai: { command: ['/usr/bin/sh', '-c', 'exit 0'] } });
   const result = await s.run();
