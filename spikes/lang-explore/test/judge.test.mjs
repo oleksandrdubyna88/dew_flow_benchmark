@@ -3,6 +3,7 @@
 import '../../minigit-bench/test/fake-home.mjs';
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
+import { ownedFor } from '../../../.agents/conventions/tools/lib/owned.mjs';
 import { spawn } from 'node:child_process';
 import { chmodSync, cpSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -17,6 +18,7 @@ import { JUDGE, scoreTree } from '../lib/score.mjs';
 const SCOPE_PREFIX = `lang-explore-jt-${process.pid}-${randomBytes(3).toString('hex')}-`;
 process.env.LANG_EXPLORE_SCOPE_PREFIX = SCOPE_PREFIX;
 
+const owned = ownedFor({ token: 'bench' });
 const NODE_DIR = path.dirname(path.dirname(process.execPath));
 const EXPLORE = loadExplore().value;
 const LIMITS = { timeMs: 2000, memoryBytes: 256 * 1024 * 1024, buildTimeoutMs: 30_000 };
@@ -168,22 +170,21 @@ test('The_visible_mode_prints_one_PASS_or_FAIL_line_per_case_and_judges_time_aga
 
 test('The_judge_names_its_scopes_with_the_prefix_of_LANG_EXPLORE_SCOPE_PREFIX_and_a_foreign_live_scope_never_fails_the_leftover_check', async t => {
   if (!await scopeGate(t)) return;
-  const foreign = `lang-explore-synthetic-${randomBytes(3).toString('hex')}`;
+  const foreign = owned.ownedName('foreign-scope'); // the repository's helper names it (common.test-leftovers): testsToDelete-<owner>-bench-foreign-scope-<id>; its `sleep 30` ends it by itself if this run is killed
   const holder = spawn('systemd-run', ['--user', '--scope', '--quiet', `--unit=${foreign}`, 'sleep', '30'], { stdio: 'ignore' });
   const ended = new Promise(resolve => holder.once('close', resolve));
-  try {
-    await new Promise(resolve => setTimeout(resolve, 1500));
-    const s = await judge({ run: 'cat /proc/self/cgroup >&2\nexec cat', cases: ECHO });
-    assert.deepEqual(verdicts(s), { c1: 'pass' });
-    const c = s.explore.cases.find(x => x.set === 'heldout');
-    assert.ok(c.stderrTail.includes(`${SCOPE_PREFIX}`), `the cgroup of the case is ${c.stderrTail.trim()}, not a scope named with ${SCOPE_PREFIX}`);
-    assert.deepEqual(await liveScopes(), [], 'nothing of this run is left');
-    const all = await runBounded('systemctl', ['--user', 'list-units', '--type=scope', '--no-legend', `${foreign}.scope`], { timeoutMs: 20_000 });
-    assert.match(all.value.stdout, /active/, 'the foreign scope was alive the whole time');
-  } finally {
+  t.after(async () => { // removed by this run, by its exact full name; never throws (`runBounded` answers, it does not throw)
     await runBounded('systemctl', ['--user', 'kill', '--signal=KILL', `${foreign}.scope`], { timeoutMs: 20_000 });
     await ended;
-  }
+  });
+  await new Promise(resolve => setTimeout(resolve, 1500));
+  const s = await judge({ run: 'cat /proc/self/cgroup >&2\nexec cat', cases: ECHO });
+  assert.deepEqual(verdicts(s), { c1: 'pass' });
+  const c = s.explore.cases.find(x => x.set === 'heldout');
+  assert.ok(c.stderrTail.includes(`${SCOPE_PREFIX}`), `the cgroup of the case is ${c.stderrTail.trim()}, not a scope named with ${SCOPE_PREFIX}`);
+  assert.deepEqual(await liveScopes(), [], 'nothing of this run is left');
+  const all = await runBounded('systemctl', ['--user', 'list-units', '--type=scope', '--no-legend', `${foreign}.scope`], { timeoutMs: 20_000 });
+  assert.match(all.value.stdout, /active/, 'the foreign scope was alive the whole time');
 });
 
 test('The_scope_prefix_is_lang_explore_dash_by_default_and_a_bad_value_is_a_harness_failure_that_names_the_variable', async () => {

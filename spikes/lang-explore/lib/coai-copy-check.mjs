@@ -180,10 +180,9 @@ function sizeProblems(t, bounds) {
  */
 export function copyProblems(dir, { final, bounds = COPY_BOUNDS, fs = nodeFs }) {
   const found = [...topProblems(fs, dir), ...configProblem(fs, dir), ...linkedProblems(fs, dir, final), ...wtProblems(fs, dir, final)];
-  const totals = { count: 0, bytes: 0 };
+  let totals = { count: 0, bytes: 0 };
   for (const e of entries(fs, dir)) {
-    totals.count += 1;
-    totals.bytes += e.st.isFile() ? e.st.size : 0;
+    totals = { count: totals.count + 1, bytes: totals.bytes + (e.st.isFile() ? e.st.size : 0) };
     const problem = entryProblem(e.st, e.parts);
     if (problem !== null) found.push(problem);
     found.push(...refTextProblem(fs, dir, e));

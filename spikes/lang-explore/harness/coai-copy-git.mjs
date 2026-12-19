@@ -17,26 +17,29 @@ const sharedProc = await import('./proc.mjs').then(m => ({ spawnTracked: m.spawn
 
 /**
  * The async launcher of a git call over the shared `{ spawnTracked, killTree }`: `(exe, args, { cwd, env, input, timeoutMs, maxBytes }) => Promise<{ code, stdout, stderr, timedOut, overflow }>`. At the timeout, or when stdout and stderr together pass `maxBytes`,
- * `killTree` ends the whole tree WHILE the child still runs, and the promise settles when the child has ended and its streams are closed (the descendant that held a pipe is dead by then). `code` is null for a child that a signal ended. A failure to start rejects.
+ * `killTree` ends the whole tree WHILE the child still runs (what was buffered is dropped at once and later output is ignored: the parent holds the bound and one read at most; `peakBytes` is the most it held), and the promise settles when the child has ended and its streams are closed (the descendant that held a pipe is dead by then). `code` is null for a child that a signal ended. A failure to start rejects.
  */
 export const launcherOf = ({ spawnTracked, killTree }) => (exe, args, { cwd, env, input, timeoutMs, maxBytes }) => new Promise((resolve, reject) => {
   const child = spawnTracked(exe, args, { cwd, env });
   const out = [];
   const err = [];
-  const state = { timedOut: false, overflow: false, size: 0 };
+  const state = { timedOut: false, overflow: false, size: 0, peak: 0 };
   const stop = () => killTree(child.pid, { log: line => process.stderr.write(`coai-copy: ${line}\n`) });
-  const timer = setTimeout(() => { state.timedOut = true; stop(); }, timeoutMs);
+  const drop = () => { out.length = 0; err.length = 0; state.size = 0; };
+  const timer = setTimeout(() => { state.timedOut = true; drop(); stop(); }, timeoutMs);
   const take = list => chunk => {
+    if (state.timedOut || state.overflow) return;
     list.push(chunk);
     state.size += chunk.length;
-    if (state.size > maxBytes && !state.overflow) { state.overflow = true; stop(); }
+    state.peak = Math.max(state.peak, state.size);
+    if (state.size > maxBytes) { state.overflow = true; drop(); stop(); }
   };
   child.stdout.on('data', take(out));
   child.stderr.on('data', take(err));
   child.on('error', e => { clearTimeout(timer); reject(e); });
   child.on('close', code => {
     clearTimeout(timer);
-    resolve({ code, stdout: Buffer.concat(out), stderr: Buffer.concat(err), timedOut: state.timedOut, overflow: state.overflow });
+    resolve({ code, stdout: Buffer.concat(out), stderr: Buffer.concat(err), timedOut: state.timedOut, overflow: state.overflow, peakBytes: state.peak });
   });
   child.stdin.on('error', () => {});
   child.stdin.end(input ?? '');
@@ -82,12 +85,12 @@ export function copyPacks(ctx, srcPack, dstPack) {
 }
 
 const latin = b => b.toString('latin1');
-const endedByBound = (r, err) => r.timedOut === true || r.overflow === true || r.code === null || OUT_OF_MEMORY.test(err);
+const endedEarly = r => r.timedOut === true || r.overflow === true || r.code === null;
 const failedEnd = (r, allowFail) => !(allowFail || r.code === 0);
 
 /** What a git call's ending says: a timeout, a signal, a full output buffer or a memory limit is `copy-bound`; any other failure is `copy-torn`. A failure to start git is thrown by the launcher (a harness error). */
 function judge(r, name, allowFail) {
-  if (endedByBound(r, Buffer.from(r.stderr ?? '').toString('latin1'))) throw bound('git', 'git ended by a timeout, a signal or a memory limit', name);
+  if (endedEarly(r) || OUT_OF_MEMORY.test(r.stderr.toString('latin1'))) throw bound('git', 'git ended by a timeout, a signal or a memory limit', name);
   if (failedEnd(r, allowFail)) throw new CopyStop('copy-torn', 'git could not read the copy', name);
   return { status: r.code, stdout: r.stdout };
 }

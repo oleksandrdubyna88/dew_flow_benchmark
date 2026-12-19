@@ -2,14 +2,13 @@
 import assert from 'node:assert/strict';
 import { chmodSync, mkdirSync, writeFileSync } from 'node:fs';
 import nodeFs from 'node:fs';
-import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { test } from 'node:test';
-import { pathToFileURL } from 'node:url';
+import { Worker } from 'node:worker_threads';
 import { COPY_BOUNDS } from '../lib/coai-copy-box.mjs';
 import { makeCtx } from '../harness/coai-copy.mjs';
 import { runGit } from '../harness/coai-copy-git.mjs';
-import { addWorktree, commitFiles, copyNow, makeSource, scriptFolder, sharedRun, specOf } from './coai-copy-fixture.mjs';
+import { addWorktree, commitFiles, copyNow, makeSource, sharedRun, specOf } from './coai-copy-fixture.mjs';
 
 const rulesOf = r => [r.ok, r.rule];
 const eio = () => Object.assign(new Error('EIO: i/o error'), { code: 'EIO' });
@@ -74,19 +73,29 @@ test('an_EEXIST_while_the_worktree_metadata_is_written_is_copy_shape_and_not_a_h
   assert.deepEqual(rulesOf(await copyNow(src, { seams: { fs } })), [false, 'copy-shape']);
 });
 
-/** What `treeEntries` does with `bytes`, in a child process with a timeout: a loop that never ends is a failure of the test, not a hang. */
-function treeEntriesInChild(bytes) {
-  const code = `import { treeEntries } from ${JSON.stringify(pathToFileURL(path.join(scriptFolder(), 'coai-copy-git.mjs')).href)};
-try { treeEntries(Buffer.from(${JSON.stringify(bytes.toString('latin1'))}, 'latin1')); console.log('returned'); } catch (e) { console.log(e.rule + '|' + e.git); }`;
-  const r = spawnSync(process.execPath, ['--input-type=module', '-e', code], { encoding: 'utf8', env: {}, maxBuffer: 1024 * 1024, timeout: 5000, killSignal: 'SIGKILL' });
-  return r.error?.code === 'ETIMEDOUT' ? 'loops' : r.stdout.trim();
+const TREE_WORKER = new URL('./tree-entries-worker.mjs', import.meta.url);
+
+/**
+ * What `treeEntries` does with `bytes`, in a worker thread with its own heap and stack limits and no environment or arguments, ended by `worker.terminate()` after 5 s: a loop that never ends is `loops` (a failure of the test), not a hang.
+ */
+function treeEntriesInWorker(bytes, { file = TREE_WORKER, timeoutMs = 5000 } = {}) {
+  return new Promise(resolve => {
+    const worker = new Worker(file, { workerData: { bytes }, env: {}, argv: [], execArgv: [], resourceLimits: { maxOldGenerationSizeMb: 64, maxYoungGenerationSizeMb: 16, stackSizeMb: 2 } });
+    const timer = setTimeout(() => { worker.terminate().then(() => resolve('loops')); }, timeoutMs);
+    worker.once('message', message => { clearTimeout(timer); worker.terminate().then(() => resolve(message)); });
+    worker.once('error', e => { clearTimeout(timer); resolve(`error|${e.message}`); });
+  });
 }
 
-test('a_tree_object_with_no_NUL_or_with_a_short_tail_is_copy_torn_from_cat_file_and_never_loops', () => {
-  assert.equal(treeEntriesInChild(Buffer.from('100644 name-without-nul')), 'copy-torn|cat-file', 'no NUL');
-  assert.equal(treeEntriesInChild(Buffer.concat([Buffer.from('100644 a\0'), Buffer.alloc(10)])), 'copy-torn|cat-file', 'a tail of 10 bytes');
-  assert.equal(treeEntriesInChild(Buffer.from('no-space-at-all')), 'copy-torn|cat-file', 'no space');
-  assert.equal(treeEntriesInChild(Buffer.concat([Buffer.from('100644 a\0'), Buffer.alloc(20)])), 'returned', 'a whole entry');
+test('a_worker_that_loops_for_ever_is_ended_by_terminate_and_reported_as_loops_not_waited_for', async () => {
+  assert.equal(await treeEntriesInWorker(Buffer.alloc(0), { file: new URL('./loop-worker.mjs', import.meta.url), timeoutMs: 300 }), 'loops');
+});
+
+test('a_tree_object_with_no_NUL_or_with_a_short_tail_is_copy_torn_from_cat_file_and_never_loops', async () => {
+  assert.equal(await treeEntriesInWorker(Buffer.from('100644 name-without-nul')), 'copy-torn|cat-file', 'no NUL');
+  assert.equal(await treeEntriesInWorker(Buffer.concat([Buffer.from('100644 a\0'), Buffer.alloc(10)])), 'copy-torn|cat-file', 'a tail of 10 bytes');
+  assert.equal(await treeEntriesInWorker(Buffer.from('no-space-at-all')), 'copy-torn|cat-file', 'no space');
+  assert.equal(await treeEntriesInWorker(Buffer.concat([Buffer.from('100644 a\0'), Buffer.alloc(20)])), 'returned', 'a whole entry');
 });
 
 test('the_loose_ref_listing_is_copy_bound_over_refDepth_and_refEntries_and_passes_at_them', async () => {
@@ -170,6 +179,21 @@ for (const hang of [true, false]) {
     }
   });
 }
+
+test('an_output_past_the_bound_ends_the_call_with_empty_buffers_and_the_parent_never_holds_much_more_than_the_bound', async () => {
+  const r = await sharedRun('/usr/bin/yes', ['x'.repeat(100)], { timeoutMs: 20_000, maxBytes: 100_000 });
+  assert.deepEqual([r.overflow, r.timedOut, r.code, r.stdout.length, r.stderr.length], [true, false, null, 0, 0], 'the buffers it held are dropped');
+  assert.ok(r.peakBytes > 100_000 && r.peakBytes <= 100_000 + 256 * 1024, `the most the parent held at once: ${r.peakBytes} bytes (the bound and one read)`);
+});
+
+test('a_call_that_ended_by_a_timeout_an_overflow_or_a_signal_is_judged_before_its_stderr_is_decoded', async () => {
+  const src = simple('h7-order');
+  const undecodable = { toString() { throw new Error('the stderr was decoded'); } };
+  for (const end of [{ timedOut: true, code: 0 }, { overflow: true, code: 0 }, { code: null }]) {
+    const ctx = makeCtx(specOf(src), { run: async () => ({ stdout: Buffer.alloc(0), stderr: undecodable, timedOut: false, overflow: false, ...end }) });
+    await assert.rejects(() => runGit(ctx, 'fsck', ['x'], { cwd: src.root }), { rule: 'copy-bound', git: 'fsck' }, JSON.stringify(end));
+  }
+});
 
 test('a_pass_without_the_shared_launcher_refuses_to_run_git_instead_of_running_it_unbounded', async () => {
   const src = simple('h7-nokill');
