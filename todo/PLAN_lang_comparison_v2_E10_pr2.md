@@ -455,8 +455,8 @@ scan at exit 0; the Stage 1 replay tests stay green.
 - **Build: 14 to 19 agent hours** (E10 said 4 to 6): the baseline and T-EP6 0.5; the seams and T-EP7 1 to 1.5; the stop,
   the database copy, the session start, the stubs and T-EP8 3 to 4; the copy and T-EP13 4 to 5; the gate and T-EP14 1.5 to
   2; T-EP15 and the changed PR 1 tests 2.5 to 3.5; the documents, the gates and the whole runs 1.5 to 2. **PR 2 does not
-  stay inside its 4 to 6 hours.** E10's total becomes 37 to 51 agent hours (it was 27 to 38). The epoch limit is 50 hours;
-  the top of the range passes it by 1 hour only when every PR ends at its top. The real hours of PR 0 and PR 1 decide.
+  stay inside its 4 to 6 hours.** E10's total becomes 37 to 51 agent hours (it was 27 to 38). This plan has no hour limit per
+  epoch; the growth is recorded in entry 14.2 and read by the re-review.
 
 ## 13. Risks, and what is not verified
 
