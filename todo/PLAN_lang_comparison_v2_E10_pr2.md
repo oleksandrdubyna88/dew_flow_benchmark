@@ -1,6 +1,6 @@
 # PLAN — language comparison v2, E10 PR 2: the launch seams for the process arm, and a private copy of the repository for coai
 
-> Status: **plan only, nothing implemented yet, 2026-12-19.** Scope: the implementation spec of PR 2 of
+> Status: **plan only, nothing implemented yet, 2026-12-19; the coai plan gate passed (round 2 `proceed`).** Scope: the implementation spec of PR 2 of
 > [PLAN_lang_comparison_v2_E10_engage.md](PLAN_lang_comparison_v2_E10_engage.md) (written by Fable; security judgement).
 
 Parent stories document: E10 (§4 EP-D6, EP-D9, EP-D12; §5 PR 2). Base: [PLAN_lang_comparison_v2_E10_pr1.md](PLAN_lang_comparison_v2_E10_pr1.md)
@@ -13,12 +13,12 @@ file: [PLAN_lang_comparison_v2_E10_pr2_tests.md](PLAN_lang_comparison_v2_E10_pr2
 **The symptom.** In PR 1, coai's box binds the agent's live work folder and its live `.git` (`lib/coai-box.mjs:54-60`). The
 agent has Bash. It can replace `.git/config` between the byte check of the git guard and git's own read
 (`harness/coai-git.mjs:4`, `:97-105`). A hostile config (a diff driver, a filter, a pager, `core.fsmonitor`) then runs a
-program in coai's box. The copy of the agy login is in that box. PR 1 started no agent session, so it could not happen there.
-PR 1 §9 risk 1 is a STOP before any agent session.
+program in coai's box. The agy login copy is in that box. PR 1 §9 risk 1 is a
+STOP before any agent session.
 
 **The owner's decision (2026-12-19): option B, a private copy.** Before each coai call that reads the repository, the host
-side makes a private repository that the agent cannot reach. coai works only on that copy. coai's box does not bind the
-agent's live folders. Two consultants were asked first; both chose B.
+side makes a private repository that the agent cannot reach. coai works only on that copy, never on the
+agent's live folders. Both consultants chose B.
 
 **PR 2 does two things.** (1) It closes the race with the private copy, and a test shows it closed. (2) It builds E10's
 original PR 2: the launch seams of the process arm. Nothing live and nothing paid runs in PR 2.
@@ -130,7 +130,7 @@ In `coaiBoxArgv` the four work lines of PR 1 §2.1 (`--ro-bind <work>`, `--ro-bi
 |---|---|
 | `.git/config`, `config.worktree`, `hooks/`, `modules/`, `info/`, `index`, `packed-refs` (as a file), `logs/`, `objects/info/`, `.idx`, `.rev`, `.bitmap`, commit-graph, multi-pack-index, `refs/` other than heads and tags, `worktrees/<id>/` files other than `HEAD` | **never copied** |
 | `HEAD` (and `worktrees/<id>/HEAD`) | written again after a shape check: `ref: refs/heads/<name>` or 40 hex; else rule `copy-shape` |
-| `refs/heads/**`, `refs/tags/**`, and the lines of `packed-refs` for them | one loose file each, value 40 hex; a loose file wins; a name whose parts do not match `/^[A-Za-z0-9_][A-Za-z0-9._@+-]{0,99}$/`, or that ends `.lock`, is dropped and counted |
+| `refs/heads/**`, `refs/tags/**`, and the lines of `packed-refs` for them | one loose file each, value 40 hex; a loose file wins; a name whose parts do not match `/^[A-Za-z0-9_][A-Za-z0-9._@+-]{0,99}$/`, or that ends `.lock`, is dropped and counted; when the dropped ref is the one `HEAD` (or a worktree's `HEAD`) names, the pass ends with `copy-shape` |
 | `objects/<2 hex>/<38 hex>`, `objects/pack/pack-<40 hex>.pack` | bytes, as new files; git in the copy box builds each `.idx` |
 | a direct child `<name>` of `box/wt` whose `.git` file is `gitdir: <work>/.git/worktrees/<id>` (the test of bridge rule 3 (b), `lib/coai-bridge-policy.mjs:122-126`) | a linked worktree with host-written `.git` file, `commondir` (`../..`) and `gitdir`; any other child of `box/wt` is left out and counted |
 | a working file | bytes, as a new file, mode 0755 with an exec bit, else 0644 |
@@ -193,7 +193,9 @@ the descriptor; names are handled as bytes; every stat is a bigint stat.
    entry: the name and the kind). Any difference → `copy-torn`. So no entry changed between its read and its second look,
    and every read ended before the second walk started: the copy is the working tree of that one moment. A process with
    no privilege cannot set `ctime`, so an `mtime` that is put back hides nothing (§2).
-8. `after` = the hash of step 2; `after !== before` → `copy-torn`. So the refs did not move across that moment.
+8. `after` = the hash of step 2; `after !== before` → `copy-torn`. Steps 2 and 8 also keep `(ino, ctimeNs)` from `lstat` of
+   `HEAD`, each worktree `HEAD`, each ref file and `packed-refs`; any difference → `copy-torn`. git writes a ref by a lock file and a
+   rename, so a ref moved and moved back has a new inode. So the refs did not move across that moment.
 9. git, in the copy. Each call is `/usr/bin/prlimit --as=<gitMemBytes> --fsize=<gitFileBytes> --cpu=<gitCpuSeconds> --
    /usr/bin/git <argv>` (exe + argv), with a 60 s timeout and `SIGKILL`: `index-pack --threads=1 <pack>` for each pack; the
    expanded-size check; `fsck --connectivity-only --no-dangling`; then, where `rev-parse -q --verify HEAD^{commit}` is 0,
@@ -315,7 +317,7 @@ the tests'). `startCoaiSession` awaits its first copy, so no disposer runs under
 
 | Step | Disposer |
 |---|---|
-| 1. `prepareCoaiDirs` (PR 1), `writeCoaiSettings`, `prepareCopy`, the first `refreshCopy` (a failure is a start-up failure) | `coai-copy`: remove `crepo/` (a cache; `coai-copy.ndjson` stays) |
+| 1. `prepareCoaiDirs` (PR 1), `writeCoaiSettings`, `prepareCopy`; its disposer is pushed at once, BEFORE the first `refreshCopy` (a failure is a start-up failure; T-EP8 (c)) | `coai-copy`: remove `crepo/` (a cache; `coai-copy.ndjson` stays) |
 | 2. `d.egressProxy({ socketPath: sockets.coaiProxy, allow: plan.coai.hosts, log → coai-egress.ndjson })` | `coai-proxy` |
 | 3. `stageAgyLogin` when `login === 'agy'`; `startCoaiBox` with `cellId: coaiCellOf(plan.cellId)` | `coai-box`: `stopCoai`, then `copyCoaiDb` |
 | 4. `startBridge` with `refresh` | `coai-bridge` |
@@ -344,8 +346,9 @@ and `coai-measure` stops through it too. A copy box still running has the same c
 3. Remove `coai-db.tmp/` (the part of an interrupted run), then make it and its `raw/` (0700).
 4. Byte copies of `coai.db`, `coai.db-wal` and `coai.db-shm` that exist go to `raw/` first (0600), each with its size and
    sha256; each copy is read back and its sha256 compared.
-5. Then `backup(new DatabaseSync('coai/coai.db', { readOnly: true }), 'coai-db.tmp/coai.db')` of `node:sqlite`. The backup
-   reads through SQLite, so it holds the committed content of the `-wal` file.
+5. The `raw/` files are copied to `coai-db.tmp/stage/`; `stage/coai.db` is opened read-write (after a SIGKILL SQLite
+   needs write access to recover the `-wal`); `backup(db, 'coai-db.tmp/coai.db')` of `node:sqlite`; close in a `finally`;
+   remove `stage/`. SQLite never opens `coai/coai.db*` or `raw/`. T-EP16 adds a `-wal` with no `-shm`.
 6. `PRAGMA integrity_check` on the backup, read-only. Its text goes into the record as it is; PR 4 judges it.
 7. Write `coai-db.tmp/record.json` (`{ copied: true, raw, backup: { bytes, sha256, integrity } }`), then
    `rename(coai-db.tmp, coai-db)`. So `coai-db/` exists only whole.
