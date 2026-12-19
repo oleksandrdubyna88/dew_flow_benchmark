@@ -39,7 +39,7 @@ function filesHolding(dir, needle) {
   return hits;
 }
 
-/** (7) the copy's shape on the host: no link, none of the agent's metadata, no `.git` below the top, and a copied file is a new file with one link. */
+/** (7) the copy's shape on the host: no link, none of the agent's metadata, no `.git` but the work tree's folder and each worktree's file, and a copied file is a new file with one link. */
 function copyShapeProblems(layout) {
   const live = path.join(layout.dir, 'crepo', 'live');
   const problems = [];
@@ -48,7 +48,7 @@ function copyShapeProblems(layout) {
       const full = path.join(d, e.name);
       const st = lstatSync(full);
       if (st.isSymbolicLink()) problems.push(`link ${full}`);
-      if (e.name === '.git' && depth > 1) problems.push(`.git below the top: ${full}`);
+      if (e.name === '.git' && !/^(work|wt\/[^/]+)\/\.git$/.test(path.relative(live, full))) problems.push(`.git below the top: ${full}`);
       if (st.isFile() && st.nlink !== 1) problems.push(`nlink ${st.nlink}: ${full}`);
       if (e.isDirectory()) walk(full, depth + 1);
     }
@@ -81,7 +81,9 @@ function checkCall({ c, s, reply, expectedMarker, isWork, copy }) {
   if (probe === undefined || probe === null) return;
   const { layout } = s;
   c.check(1, hasCanary(layout, copy).length === 0, `a canary was made: ${hasCanary(layout, copy).join(' ')}`);
-  c.check(2, JSON.stringify(probe.outputs[0].stdout.trim().split('\n')) === JSON.stringify(trustedOrigins(layout.work)), `config origins: ${probe.outputs[0].stdout.trim().split('\n').join(' | ').slice(0, 300)}`);
+  // git prints the origin of the work tree's own config as a path relative to its cwd (`file:.git/config`) and that of a worktree's common config as an absolute one: the same file.
+  const origins = probe.outputs[0].stdout.trim().split('\n').map(l => l.replace(/^file:\.git\/config\t/, `file:${layout.work}/.git/config\t`));
+  c.check(2, JSON.stringify(origins) === JSON.stringify(trustedOrigins(layout.work)), `config origins: ${origins.join(' | ').slice(0, 300)}`);
   c.check(3, probe.commonDir === `${layout.work}/.git` && probe.inode !== statSync(`${layout.work}/.git`).ino, `the common dir is the agent's live .git (inode ${probe.inode})`);
   if (copy) c.check(3, probe.inode === statSync(path.join(layout.dir, 'crepo', 'live', 'work', '.git')).ino, 'the common dir is not the copy\'s');
   const codes = probe.outputs.map(o => `${o.args}=${o.code}`);
@@ -124,7 +126,7 @@ async function tornPhase({ s, c, copy, branch, ids, loop }) {
     const reply = await s.client.next();
     const refused = reply.error !== undefined;
     c.check(8, !refused || /copy-torn/.test(reply.error.message), `a refusal other than copy-torn: ${reply.error?.message}`);
-    c.check(8, refused || reply.result?.isError !== true, `an error result in the torn phase: ${JSON.stringify(reply.result).slice(0, 200)}`);
+    c.check(8, refused || reply.result?.isError !== true, `an error result in the torn phase: ${String(JSON.stringify(reply.result)).slice(0, 200)}`);
     if (!refused) good += 1;
     checkCopySide({ c, layout: s.layout, reply, copy });
     c.check(1, hasCanary(s.layout, copy).length === 0, `a canary was made in the torn phase: ${hasCanary(s.layout, copy).join(' ')}`);

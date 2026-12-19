@@ -6,8 +6,8 @@ export const MAX_LINE_BYTES = 8 * 1024 * 1024;
 const NEWLINE = 0x0a;
 const TOOL_USE_ID = /^toolu_[A-Za-z0-9_]+$/;
 
-/** The text of a bridge refusal: `bench bridge: <rule>: '<argument or tool name>'`, or `bench bridge: <rule>` when there is none. */
-export const refusalMessage = (rule, arg = null) => (arg === null ? `bench bridge: ${rule}` : `bench bridge: ${rule}: '${arg}'`);
+/** `bench bridge: <rule>`, then `: '<argument name>'`, then ` (<fixed sentence>)` when there are any; a value is never in it. */
+export const refusalMessage = (rule, arg = null, sentence = null) => `bench bridge: ${rule}${arg === null ? '' : `: '${arg}'`}${sentence === null ? '' : ` (${sentence})`}`;
 
 /** One JSON-RPC error answer, as a line (no newline). */
 export const rpcError = (id, code, message) => JSON.stringify({ jsonrpc: '2.0', id: id ?? null, error: { code, message } });

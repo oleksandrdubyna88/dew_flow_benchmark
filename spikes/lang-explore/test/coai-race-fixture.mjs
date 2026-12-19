@@ -11,7 +11,7 @@ import { homeDir } from '../../minigit-bench/test/helpers.mjs';
 import { startBridge } from '../lib/coai-bridge.mjs';
 import { startCoaiBox } from '../lib/coai-launch.mjs';
 import { COAI_GIT_CONFIG } from '../lib/coai-box.mjs';
-import { OPERATOR_HOME, SOURCES, coaiRig, hostGit, nodeDir, rigProxy, sleep, waitFor, withoutBind } from './coai-box-fixture.mjs';
+import { OPERATOR_HOME, coaiRig, hostGit, nodeDir, rigProxy, sleep, waitFor } from './coai-box-fixture.mjs';
 import { call, lineClient } from './coai-bridge-fixture.mjs';
 
 export const TEST_DIR = path.dirname(fileURLToPath(import.meta.url));
@@ -19,7 +19,7 @@ export const STUB = path.join(TEST_DIR, 'coai-stub-mcp.mjs');
 const LOOP = path.join(TEST_DIR, 'hostile-loop.mjs');
 export const CANARY_TEXT = 'SECRET-CANARY';
 
-/** The copy modules of PR 2, or `null` while they do not exist (the test is then wired to PR 1's boxes and bridge, as the red run needs). */
+/** The copy module of PR 2, or `null` while it does not exist (the test is then wired to PR 1's boxes and bridge, as the red run needed: kept so the red run stays reproducible on the commit before the copy). */
 export async function loadCopy() {
   return import('../lib/coai-copy.mjs').catch(e => (e.code === 'ERR_MODULE_NOT_FOUND' ? null : Promise.reject(e)));
 }
@@ -78,20 +78,34 @@ export function canariesUnder(dir) {
   return found;
 }
 
-/** The control rig's coai box argv: the SAME box, but its work repository is `naive` (a plain recursive copy of the live one, hostile config and hooks as they are), with no config overlay. Paths stay the live layout's, so the canaries land in the live `coai/`. */
+/** The control rig's coai box argv: the SAME box, but what it binds at the agent's own paths is `naive` (a plain recursive copy of the live `work` and `wt`, hostile config and hooks as they are) instead of the private copy. Paths stay the live layout's, so the canaries land in the live `coai/`. */
 export function controlArgv(rig, naive, command) {
   const { layout } = rig;
   const argv = rig.argv(command, { extraRo: [TEST_DIR] });
-  const swapped = argv.map((a, i) => (argv[i - 1] === '--ro-bind' && a === layout.work && argv[i + 1] === layout.work ? naive : a));
-  const rebound = swapped.map((a, i) => (argv[i - 1] === '--bind' && a === `${layout.work}/.git` && argv[i + 1] === `${layout.work}/.git` ? `${naive}/.git` : a));
-  return withoutBind(rebound, '--ro-bind', layout.files.coaiGitConfig);
+  const live = path.join(layout.crepo, 'live');
+  const at = argv.findIndex((a, i) => argv[i - 1] === '--bind' && a === live);
+  if (at < 0) throw new Error(`the coai argv has no bind of ${live}`);
+  return argv.map((a, i) => (i === at ? naive : a));
+}
+
+/** A plain recursive copy of the live `work` and `wt` into a new folder `naive-<k>` (the hostile loop renames inside them while this runs, so a copy that meets a vanished name is tried again in a fresh folder). */
+function naiveCopyOf(layout) {
+  for (let k = 0; k < 50; k += 1) {
+    const naive = path.join(layout.dir, `naive-${k}`);
+    try {
+      for (const name of ['work', 'wt']) cpSync(path.join(layout.dir, 'box', name), path.join(naive, name), { recursive: true, verbatimSymlinks: true });
+      return naive;
+    } catch (e) {
+      if (e?.code !== 'ENOENT' && !/ENOENT/.test(String(e?.message))) throw e;
+    }
+  }
+  throw new Error('a plain copy of the live folders met a vanished name 50 times');
 }
 
 /** One round through the control: the stub in the unprotected box, no guard on its PATH and no `GIT_CONFIG_*` keys. Resolves when the box has answered `open` and `review_code` and ended. */
 export async function controlRound(rig, branch) {
   const { layout } = rig;
-  const naive = path.join(layout.dir, 'naive');
-  cpSync(layout.work, naive, { recursive: true, verbatimSymlinks: true });
+  const naive = naiveCopyOf(layout);
   const { PATH, GIT_CONFIG_COUNT, GIT_CONFIG_KEY_0, GIT_CONFIG_KEY_1, GIT_CONFIG_VALUE_0, GIT_CONFIG_VALUE_1, ...rest } = rig.env();
   const env = { ...rest, PATH: '/usr/bin:/bin', STUB_MODE: 'git', STUB_HANDSHAKE: '0' };
   const box = rig.spawnBox([`${nodeDir}/bin/node`, STUB], { env, args: controlArgv(rig, naive, [`${nodeDir}/bin/node`, STUB]) });
@@ -101,17 +115,10 @@ export async function controlRound(rig, branch) {
   return box.exited;
 }
 
-/** The copy of one session: `{ prepare, refresh }` closures over the copy module, or `null` without it. */
+/** The copy of one session: `refresh({ tool, id, signal })` of the rig (the real copy box), or `null` without the copy module. */
 export function copyOf(copy, rig) {
-  if (copy === null) return null;
-  const { layout } = rig;
-  const made = copy.prepareCopy({ layout, harnessSources: { ...SOURCES, ...copyScripts() } });
-  if (made.ok === false) throw new Error(made.reason);
-  return ({ tool, id, signal }) => copy.refreshCopy({ layout, operatorHome: OPERATOR_HOME, nodeDir, cellId: `cell-${layout.rid}-coai`, tool, id, signal });
+  return copy === null ? null : ({ tool, id, signal }) => rig.refresh({ tool, id, signal });
 }
-
-const copyScripts = () => ({ coaiCopy: harnessFile('coai-copy'), coaiCopyGit: harnessFile('coai-copy-git'), coaiCopyTree: harnessFile('coai-copy-tree') });
-const harnessFile = name => path.join(TEST_DIR, '..', 'harness', `${name}.mjs`);
 
 /** The expected `git config --show-origin --list` lines of coai's box over the trusted config: its own lines, then the two keys of the environment. */
 export function trustedOrigins(work) {

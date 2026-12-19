@@ -5,10 +5,13 @@
 // number (spec F1), so around each review call the bridge sends its own `status` calls (ids `bench-bridge/<n>`, never shown to the client) and ties the call to the ONE round that appeared. Reviews of one key are forwarded one at a time.
 import { appendFileSync, chmodSync, rmSync } from 'node:fs';
 import net from 'node:net';
-import { BRIDGE_ID_PREFIX, NAME_SHAPE, REAL_FS, REVIEW_TOOLS, checkMessage, filterToolsList, isReservedId, roundKeyOf, statusArgsOf } from './coai-bridge-policy.mjs';
+import path from 'node:path';
+import { BRIDGE_ID_PREFIX, NAME_SHAPE, REAL_FS, REFRESH_TOOLS, REVIEW_TOOLS, checkMessage, filterToolsList, isReservedId, roundKeyOf, statusArgsOf } from './coai-bridge-policy.mjs';
+import { Gate, ruleOfRefresh, sentenceOf, worktreeMissing } from './coai-bridge-gate.mjs';
 import { LineReader, MAX_LINE_BYTES, argsSha256, isErrorAnswer, newRounds, refusalMessage, rpcError, sessionOf, statusKind, toolUseIdOf } from './coai-bridge-wire.mjs';
 
 export const STATUS_TIMEOUT_MS = 30_000;
+export const GATE_HOLD_MS = 30 * 60_000;
 const UPSTREAM_MAX_LINE_BYTES = 64 * 1024 * 1024;
 
 const FIELDS = ['t', 'seq', 'kind', 'id', 'method', 'tool', 'verdict', 'rule', 'arg', 'argNames', 'argsSha256', 'toolUseId', 'ms', 'isError', 'sessionId', 'round', 'rounds'];
@@ -58,6 +61,13 @@ class ChildUpstream {
 
 export const upstreamOfChild = child => new ChildUpstream(child);
 
+const realpathOrNull = (fs, p) => {
+  try {
+    return fs.realpathSync(p);
+  } catch (e) {
+    return null;
+  }
+};
 const isObj = v => v !== null && typeof v === 'object';
 const safeName = v => (typeof v === 'string' ? (NAME_SHAPE.test(v) ? v : '<odd name>') : null);
 const toolArgs = msg => (msg?.method === 'tools/call' && isObj(msg.params?.arguments) ? msg.params.arguments : null);
@@ -100,14 +110,19 @@ class Bridge {
   #seq = 0;
   #statusN = 0;
   #upstreamClosed = false;
+  #closing = false;
+  #refreshing = null;
 
-  constructor({ socketPath, upstream, logPath, work, wt, now = Date.now, fs = REAL_FS, statusTimeoutMs = STATUS_TIMEOUT_MS }) {
+  constructor({ socketPath, upstream, logPath, work, wt, now = Date.now, fs = REAL_FS, statusTimeoutMs = STATUS_TIMEOUT_MS, refresh = null, gateHoldMs = GATE_HOLD_MS }) {
     this.socketPath = socketPath;
     this.upstream = upstream;
     this.logPath = logPath;
     this.ctx = { work, wt, fs };
     this.now = now;
     this.statusTimeoutMs = statusTimeoutMs;
+    this.refresh = refresh;
+    this.abort = new AbortController();
+    this.gate = refresh === null ? null : new Gate({ holdMs: gateHoldMs, onHold: info => this.#log({ kind: 'gate', id: info.id, tool: info.tool, verdict: 'answered', rule: 'gate-timeout' }), onError: e => this.#log({ kind: 'reply', verdict: 'answered', rule: `bridge-error:${e?.code ?? 'error'}` }) });
     upstream.onLine(text => this.#onUpstreamLine(text));
     upstream.onClose(() => this.#onUpstreamClosed());
   }
@@ -119,7 +134,12 @@ class Bridge {
     chmodSync(this.socketPath, 0o600);
   }
 
+  /** Take no new line, abort the refresh (its `signal`), drop the calls that wait in the queue, AWAIT the refresh in flight (it ends as `copy-abort`: a log line, nothing upstream), then close the socket (spec 6 step 8). Returns only then. */
   async close() {
+    this.#closing = true;
+    this.gate?.close();
+    this.abort.abort();
+    await this.#refreshing;
     this.#client?.destroy();
     await new Promise(resolve => this.server.close(resolve));
     rmSync(this.socketPath, { force: true });
@@ -164,6 +184,7 @@ class Bridge {
   }
 
   #onClientLine(text) {
+    if (this.#closing) return;
     const msg = parseLine(text);
     if (msg === undefined) {
       this.#log({ kind: 'malformed', verdict: 'refused', rule: 'not-json' });
@@ -193,8 +214,9 @@ class Bridge {
   #forward(msg, text, verdict) {
     if (msg.id === undefined) return this.#forwardNow(msg, text, verdict, null);
     const kind = kindOf(msg.method, verdict.tool);
-    const entry = { id: msg.id, method: msg.method, tool: verdict.tool, t0: this.now(), kind, args: msg.params?.arguments, anchor: verdict.anchor, waiter: null };
+    const entry = { id: msg.id, method: msg.method, tool: verdict.tool, t0: this.now(), kind, args: msg.params?.arguments, anchor: verdict.anchor, waiter: null, release: null };
     this.#pending.set(keyOfId(msg.id), entry);
+    if (this.gate !== null && REFRESH_TOOLS.includes(verdict.tool)) return this.#enqueueGated(msg, text, verdict, entry);
     if (kind === 'review') return this.#enqueue(roundKeyOf(verdict.tool, entry.args, verdict.anchor), () => this.#forwardReview(msg, text, verdict, entry));
     return this.#forwardNow(msg, text, verdict, entry);
   }
@@ -202,6 +224,55 @@ class Bridge {
   #forwardNow(msg, text, verdict) {
     this.#log({ kind: 'call', ...callFacts(msg), verdict: 'forwarded' });
     this.upstream.send(text);
+  }
+
+  /** A checked call of a refreshing tool joins the ONE queue of the session (spec 6 step 2). */
+  #enqueueGated(msg, text, verdict, entry) {
+    return this.gate.run({ info: { id: idOf(msg.id), tool: verdict.tool }, step: () => this.#gatedStep(msg, text, verdict, entry), skip: () => this.#skipped(msg) });
+  }
+
+  /** At its turn: refresh the copy, then PR 1's steps (a review: `status`, the forward, the reply, `status`; any other call: the forward and the reply). */
+  async #gatedStep(msg, text, verdict, entry) {
+    const phase = this.#refreshPhase(msg, verdict);
+    this.#refreshing = phase;
+    const proceed = await phase;
+    this.#refreshing = null;
+    if (!proceed || this.#closing || this.#upstreamClosed) return;
+    if (entry.kind === 'review') return this.#forwardReview(msg, text, verdict, entry);
+    const answered = new Promise(resolve => { entry.release = resolve; });
+    this.#forwardNow(msg, text, verdict);
+    return answered;
+  }
+
+  /** The refresh and what a failure does (spec 6 step 3): the call is logged `refused` with the rule, the client gets `-32001` (but not for `copy-abort`: the session is ending), nothing goes upstream. -> whether the call goes on. */
+  async #refreshPhase(msg, verdict) {
+    const answer = await this.#callRefresh(msg, verdict);
+    const rule = ruleOfRefresh(answer) ?? (this.#worktreeGone(verdict, answer.value) ? 'copy-shape' : null);
+    if (rule === null) return true;
+    this.#pending.delete(keyOfId(msg.id));
+    this.#log({ kind: 'call', ...callFacts(msg), verdict: 'refused', rule, arg: 'repoPath' });
+    if (rule !== 'copy-abort') this.#toClient(rpcError(idOf(msg.id), -32001, refusalMessage(rule, 'repoPath', sentenceOf(rule))));
+    return false;
+  }
+
+  /** The caller's `refresh({ tool, id, signal })`; a throw or a rejection is `copy-error`, never a crash. */
+  async #callRefresh(msg, verdict) {
+    try {
+      return await this.refresh({ tool: verdict.tool, id: idOf(msg.id), signal: this.abort.signal });
+    } catch (e) {
+      return { ok: false, reason: 'copy-error' };
+    }
+  }
+
+  #worktreeGone(verdict, value) {
+    const real = realpathOrNull(this.ctx.fs, this.ctx.wt);
+    return worktreeMissing({ anchor: verdict.anchor, realWt: real, names: value?.worktrees });
+  }
+
+  /** A call that waited when the bridge closed: dropped, logged `copy-abort`, no answer. */
+  #skipped(msg) {
+    this.#pending.delete(keyOfId(msg.id));
+    this.#log({ kind: 'call', ...callFacts(msg), verdict: 'refused', rule: 'copy-abort' });
   }
 
   /** Serialise the review calls of one key: the next starts when the previous one has been answered. A failure of a step is logged and never stops the chain. */
@@ -274,7 +345,8 @@ class Bridge {
     const entry = this.#pending.get(keyOfId(msg.id));
     if (entry === undefined) return this.#log({ kind: 'reply', id: idOf(msg.id), verdict: 'dropped', rule: 'unknown-id' });
     if (entry.kind === 'review') return entry.waiter?.({ msg, text });
-    return this.#deliver(entry, msg, text);
+    this.#deliver(entry, msg, text);
+    return entry.release?.();
   }
 
   #deliver(entry, msg, text) {
@@ -296,6 +368,7 @@ class Bridge {
     this.#log({ kind: 'reply', id: idOf(entry.id), method: entry.method, tool: entry.tool, verdict: 'refused', rule: 'upstream-closed' });
     this.#toClient(rpcError(entry.id, -32001, refusalMessage('upstream-closed')));
     entry.waiter?.(null);
+    entry.release?.();
   }
 }
 

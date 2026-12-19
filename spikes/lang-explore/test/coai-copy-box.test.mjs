@@ -8,8 +8,8 @@ import { runBounded } from '../../minigit-bench/lib/run.mjs';
 import { sandboxGate } from '../../minigit-bench/test/helpers.mjs';
 import { COAI_GIT_CONFIG } from '../lib/coai-box.mjs';
 import { COPY_BOUNDS, COPY_ENV_KEYS, COPY_LIVE, COPY_SENTENCES, copyBoxArgv, copyEnv, copySpec } from '../lib/coai-copy-box.mjs';
-import { prepareCopy, refreshCopy } from '../lib/coai-copy.mjs';
-import { OPERATOR_HOME, SOURCES, coaiRig, hostGit, nodeDir } from './coai-box-fixture.mjs';
+import { refreshCopy } from '../lib/coai-copy.mjs';
+import { OPERATOR_HOME, coaiRig, hostGit, nodeDir } from './coai-box-fixture.mjs';
 import { addWorktree, listing } from './coai-copy-fixture.mjs';
 
 const LAYOUT = layoutPaths('/h/rsd/s', 'abc123');
@@ -57,14 +57,11 @@ test('The_copy_spec_names_the_live_and_final_paths_the_bounds_and_the_two_progra
   assert.equal(COPY_BOUNDS.copyBytes, 512 * 1024 * 1024);
 });
 
-/** The copy of a real session in the REAL copy box. The scripts are the harness's own. */
+/** A real session (the rig has made `crepo/` with the harness's own scripts) with a worktree. */
 function realSession() {
   const rig = coaiRig();
   const { layout } = rig;
   hostGit(layout.work, 'worktree', 'add', '-q', '--detach', path.join(layout.wt, 'wt1'), 'HEAD~1');
-  const scripts = Object.fromEntries(['coai-copy', 'coai-copy-git', 'coai-copy-tree'].map(n => [n.replace(/-(\w)/g, (_, c) => c.toUpperCase()), new URL(`../harness/${n}.mjs`, import.meta.url).pathname]));
-  const made = prepareCopy({ layout, harnessSources: { ...SOURCES, ...scripts } });
-  assert.equal(made.ok, true, made.reason);
   return { rig, layout, id: 'wt1' };
 }
 

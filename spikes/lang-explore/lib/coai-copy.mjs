@@ -90,6 +90,17 @@ async function runBox({ argv, env, signal, run = runBounded }) {
   }
 }
 
+/** A harness error of the copy box goes to the operator's stderr (the tail of the box's own stderr, the exit and the signal): it is never in the refusal the agent reads. */
+function reportBoxFailure(run) {
+  const v = run.ok === true ? run.value : { code: null, signal: null, timedOut: false, stderr: run.reason ?? '' };
+  process.stderr.write(`coai-copy: the copy box failed (exit ${v.code}, signal ${v.signal}, timed out ${v.timedOut}): ${String(v.stderr).slice(-400)}\n`);
+}
+
+const boxFailed = run => {
+  reportBoxFailure(run);
+  return { rule: 'copy-error' };
+};
+
 const boxOk = run => run.ok === true && run.value.timedOut !== true && run.value.code === 0 && run.value.signal === null;
 
 /** One pass: stage, run the box, read its line. -> `{ rule }` (a stop), or `{ result }` (the script's line). */
@@ -101,7 +112,7 @@ async function onePass(ctx) {
   const { aborted, run } = await runBox({ argv, env: copyEnv({ cellId }), signal, run: seams.run });
   if (aborted) return { rule: 'copy-abort' };
   const result = boxOk(run) ? parseResult(run.value.stdout) : null;
-  return result === null ? { rule: 'copy-error' } : { result };
+  return result === null ? boxFailed(run) : { result };
 }
 
 /** What the host's check and the swap say about a good pass: `{ rule }` or `{ done: true }`. */
@@ -158,10 +169,19 @@ function logLine({ layout, tool, id }, facts) {
   }
 }
 
+/** The worktrees of the copy now in `live/wt` (the bridge checks a `repoPath` under `wt` against them). */
+function worktreeNames({ layout, seams }) {
+  try {
+    return (seams.fs ?? nodeFs).readdirSync(path.join(layout.crepo, 'live', 'wt')).sort();
+  } catch (e) {
+    return [];
+  }
+}
+
 function finish(ctx, { r, recovered, started }) {
   const facts = { passes: r.passes ?? 0, ms: Date.now() - started, rule: r.rule ?? null, git: r.git ?? null, recovered, counts: r.counts ?? null };
   logLine(ctx, facts);
-  return r.done === true ? ok({ passes: facts.passes, ms: facts.ms, counts: facts.counts, recovered }) : fail(r.rule, { passes: facts.passes, ms: facts.ms });
+  return r.done === true ? ok({ passes: facts.passes, ms: facts.ms, counts: facts.counts, recovered, worktrees: worktreeNames(ctx) }) : fail(r.rule, { passes: facts.passes, ms: facts.ms });
 }
 
 async function guarded(ctx, started) {

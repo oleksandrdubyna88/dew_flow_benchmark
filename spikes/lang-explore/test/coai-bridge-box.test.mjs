@@ -108,11 +108,12 @@ test('A_call_with_this_repository_as_repoPath_is_refused_with_repo_outside_throu
   }
 });
 
-test('The_agent_box_sees_neither_the_cbox_folder_nor_the_coai_folder_of_its_session', async t => {
+test('The_agent_box_sees_none_of_the_cbox_the_coai_and_the_crepo_folders_of_its_session', async t => {
   if (!sandboxGate(t)) return;
   const { layout, bridge } = await rig();
   try {
-    for (const dir of [layout.cbox, layout.coai]) {
+    mkdirSync(layout.crepo, { recursive: true }); // E10 PR 2 (T-EP3): the private copy's folder is never bound in the agent box either
+    for (const dir of [layout.cbox, layout.coai, layout.crepo]) {
       assert.equal(existsSync(dir), true, 'the folder is on the host');
       const r = await probeInit(layout, `ls ${dir} >/dev/null 2>&1; echo "ls=$?"`);
       assert.equal(r.out.trim(), 'ls=2', `${path.basename(dir)} is visible in the agent box`);

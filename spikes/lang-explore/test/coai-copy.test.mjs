@@ -187,6 +187,15 @@ test('T_EP13_torn_a_file_that_changes_during_its_read_is_read_again_and_is_copy_
   assert.deepEqual([thrice.ok, thrice.rule], [false, 'copy-torn']);
 });
 
+test('T_EP13_torn_a_link_that_is_replaced_by_a_regular_file_between_its_lstat_and_its_readlink_is_copy_torn_not_a_harness_error', () => {
+  const src = makeSource('ep13-readlink');
+  commitFiles(src, { 'a.txt': 'a\n' });
+  symlinkSync('a.txt', path.join(src.live.work, 'l'));
+  const fs = { ...nodeFs, readlinkSync: (p, o) => { if (String(p).endsWith('/l')) { const e = new Error('EINVAL: invalid argument, readlink'); e.code = 'EINVAL'; throw e; } return nodeFs.readlinkSync(p, o); } };
+  const r = copyNow(src, { seams: { fs } });
+  assert.deepEqual([r.ok, r.rule], [false, 'copy-torn'], JSON.stringify(r));
+});
+
 test('T_EP13_torn_a_ref_that_moves_between_the_two_hashes_gives_copy_torn_though_no_file_changed', () => {
   const src = makeSource('ep13-ref');
   commitFiles(src, { 'a.txt': 'a\n' });

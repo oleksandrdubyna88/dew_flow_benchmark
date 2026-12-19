@@ -8,11 +8,15 @@ import { egressProxy } from '../../minigit-bench/lib/egress.mjs';
 import { newSession, nodeDir, withoutBind } from '../../minigit-bench/test/box-helpers.mjs';
 import { homeDir } from '../../minigit-bench/test/helpers.mjs';
 import { coaiBoxArgv, coaiEnv } from '../lib/coai-box.mjs';
+import { prepareCopy, refreshCopy } from '../lib/coai-copy.mjs';
 import { prepareCoaiDirs } from '../lib/coai-launch.mjs';
 import { loadCoaiSettings, writeCoaiSettings } from '../lib/coai-settings.mjs';
 
 const harness = name => fileURLToPath(new URL(`../harness/${name}`, import.meta.url));
-export const SOURCES = { boxInit: fileURLToPath(new URL('../../minigit-bench/harness/box-init.mjs', import.meta.url)), coaiGit: harness('coai-git.mjs') };
+export const SOURCES = {
+  boxInit: fileURLToPath(new URL('../../minigit-bench/harness/box-init.mjs', import.meta.url)), coaiGit: harness('coai-git.mjs'),
+  coaiCopy: harness('coai-copy.mjs'), coaiCopyGit: harness('coai-copy-git.mjs'), coaiCopyTree: harness('coai-copy-tree.mjs'),
+};
 export const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 export const OPERATOR_HOME = os.homedir();
 const GIT_ENV = { PATH: '/usr/bin:/bin', HOME: '/nonexistent', GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1', GIT_AUTHOR_NAME: 'a', GIT_AUTHOR_EMAIL: 'a@x', GIT_COMMITTER_NAME: 'a', GIT_COMMITTER_EMAIL: 'a@x' };
@@ -33,6 +37,10 @@ export function coaiRig({ view = null } = {}) {
   if (!made.ok) throw new Error(made.reason);
   const written = writeCoaiSettings({ layout, view: view ?? loadCoaiSettings().value });
   if (!written.ok) throw new Error(written.reason);
+  const copy = prepareCopy({ layout, harnessSources: SOURCES });
+  if (!copy.ok) throw new Error(copy.reason);
+  /** A new private copy of the agent's folders, made in the REAL copy box and swapped in (E10 PR 2); the box binds `crepo/live`, which is empty until this is called. */
+  const refresh = (over = {}) => refreshCopy({ layout, operatorHome: OPERATOR_HOME, nodeDir, cellId: `cell-${layout.rid}-coai`, tool: 'test', id: null, ...over });
   const fakes = homeDir('fakecoai');
   const agyBinary = path.join(fakes, 'agy');
   writeFileSync(agyBinary, '#!/bin/sh\nexit 0\n');
@@ -49,7 +57,7 @@ export function coaiRig({ view = null } = {}) {
     return { child, out, exited };
   };
   const run = (script, options) => spawnBox(['sh', '-c', script], options).exited;
-  return { layout, programs, env, argv, spawnBox, run };
+  return { layout, programs, env, argv, spawnBox, run, refresh };
 }
 
 /** The proxy of a rig, with no allowed host (what the box's forwarder reaches when it is used). */

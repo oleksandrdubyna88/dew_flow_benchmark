@@ -1038,11 +1038,10 @@ machine.
 - A hostile `.git/config` (`core.pager`, `core.hooksPath`, `include.path`, `diff.x.command`, `filter.x.smudge` and `clean`, `extensions.worktreeConfig` with a `config.worktree`) with `.gitattributes` and `info/attributes` naming the filter and diff driver makes
   NO marker in coai's box (`git worktree add`, `git diff HEAD~1`, `git status`, `git log -p -1`, and a real `review_code` round of the pinned coai-mcp). The control, with the config bind, the two `GIT_CONFIG_KEY_*` and the guard taken away, makes markers (the hook,
   the include's program, the smudge and clean filters, the diff driver): so the test can see what it hides.
-- Case 3 (T-EP3b): a host `git config` write while a coai box runs (a lock file renamed over `.git/config`) removes the read-only bind in the box: `overlay-survives-rewrite: false`. The git guard then refuses with exit 128, still no marker. A `.git` replaced by a
-  new `git init` while the box runs, and a `git -C <box/wt>/evil status`, end with exit 128 and the guard's sentence.
-- T-EP3c: a link in the work folder to a folder of the operator's home, to another session's work folder or to a folder under `/var/tmp` cannot be read in coai's box and can on the host (the control). Stated limit: a link to a system path under the read-only root
-  (`/etc/hostname`) still reads; the hide list is the boundary there.
-- T-EP3: the agent box sees neither `<session>/cbox` nor `<session>/coai` (control: bound, it sees them); a raw client on `net/coai.sock` without the pipe gets the same refusals as the pipe; the pipe ends in under 2 s with exit 1 when the bridge closes the client.
+- Case 3 (T-EP3b, E10 PR 2): a host `git config` write in the agent's work folder while a coai box waits changes no byte in coai's box (it reads the private copy). Case 4: a process in coai's box that rewrites the copy's config makes the next git end with exit 128 and no marker. A
+  `git -C <wt>/evil status` on a repository made inside coai's box ends with exit 128 and the guard's sentence.
+- T-EP3c (E10 PR 2): a link in the work folder to a folder of the operator's home, to another session's work folder, to a folder under `/var/tmp` or to a system path is, in the private copy, a regular file with the link's text; nothing behind it is read in coai's box (the host reads through the link: the control).
+- T-EP3: the agent box sees none of `<session>/cbox`, `<session>/coai` and `<session>/crepo` (control: bound, it sees them); a raw client on `net/coai.sock` without the pipe gets the same refusals as the pipe; the pipe ends in under 2 s with exit 1 when the bridge closes the client.
 - Verified live on 2026-12-18 (lang-explore's `coai-live`, `ENGAGE_LIVE=1`): T-EP4's facts with the real agy (no login shape in any retained file, the operator's two login files unchanged, the host's agy still working after the step).
 
 ## What it does not do yet

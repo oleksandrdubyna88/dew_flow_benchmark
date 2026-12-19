@@ -1,7 +1,7 @@
 // Starting coai's box (E10 PR 1, spec 2 and 3.1): the folders and files the box binds, the process itself with the agy login copy on its fourth descriptor, and the host's own agy check. I/O only; the argv and the environment
 // are `coai-box.mjs` (pure) and the check of what may pass to coai is `coai-bridge.mjs`.
 import { spawn } from 'node:child_process';
-import { chmodSync, closeSync, copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, openSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, closeSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, openSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -16,17 +16,6 @@ const LOGIN_FD = 3;
 
 const DIR_MODES = Object.freeze([['wt', 0o755], ['coai', 0o700], ['coai/local', 0o700], ['cbox', 0o700], ['cbox/bin', 0o700]]);
 
-/** Whether `<work>/.git` is a real directory (not a link) and `<work>/.git/config` a regular file: the shape the host-owned config is bound over. */
-function gitShape(work) {
-  try {
-    const dir = lstatSync(path.join(work, '.git'));
-    const config = lstatSync(path.join(work, '.git', 'config'));
-    return dir.isDirectory() && config.isFile();
-  } catch (e) {
-    return false;
-  }
-}
-
 function writeOnce(file, bytes, mode) {
   writeFileSync(file, bytes, { flag: 'wx', mode });
   chmodSync(file, mode);
@@ -39,9 +28,8 @@ function copyOnce(from, to, mode) {
 
 const REAL_GIT = '/usr/bin/git';
 
-/** Why the folders cannot be made, or null. */
+/** Why the folders cannot be made, or null. (The shape of `<work>/.git` is no longer read here: the copier's `copy-shape` check replaces it, spec 5.3.) */
 function dirsRefusal(layout) {
-  if (!gitShape(layout.work)) return `${layout.work}/.git is not a real directory with a regular config file: coai's git cannot be given the host-owned config`;
   return existsSync(layout.files.coaiGitConfig) ? `${layout.cbox} was prepared before: a session's coai folders are made once` : null;
 }
 

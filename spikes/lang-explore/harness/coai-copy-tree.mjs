@@ -123,9 +123,19 @@ function copyFile(ctx, { src, dst, relKey }) {
   ctx.onCopied?.(relKey);
 }
 
+/** The text of a link; `EINVAL` means the entry stopped being a link after its `lstat`: the agent changed it, so the pass is torn. */
+function readLinkText(ctx, src) {
+  try {
+    return ctx.fs.readlinkSync(src, { encoding: 'buffer' });
+  } catch (e) {
+    if (e?.code === 'EINVAL') throw torn('a link was replaced after it was listed');
+    throw e;
+  }
+}
+
 /** A link becomes a regular file that holds the link's target text (4096 bytes at most; a longer target leaves the link out). */
 function copyLink(ctx, { src, dst, relKey }, st) {
-  const text = ctx.fs.readlinkSync(src, { encoding: 'buffer' });
+  const text = readLinkText(ctx, src);
   if (text.length > MAX_LINK_TEXT) return leaveOut(ctx, relKey, st, 'special');
   writeNew(ctx, dst, text, 0o644);
   ctx.snaps.set(relKey, snapOf(st));
