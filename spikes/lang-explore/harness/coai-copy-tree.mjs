@@ -35,6 +35,10 @@ const bound = detail => new CopyStop('copy-bound', detail);
 
 export const lstatB = (ctx, p) => ctx.fs.lstatSync(p, { bigint: true });
 
+/** The error codes that say "nothing readable is there": a missing entry, a part of the path that is not a folder, a link met with `O_NOFOLLOW`, a folder opened as a file, a socket. Any other code (`EIO`, `EACCES`, `EMFILE` ...) is a failure and is thrown. */
+const ABSENT_CODES = new Set(['ENOENT', 'ENOTDIR', 'ELOOP', 'EISDIR', 'ENXIO']);
+export const isAbsent = e => ABSENT_CODES.has(e?.code);
+
 /** The names in a folder, as bytes, in byte order. */
 export const namesOf = (ctx, dir) => ctx.fs.readdirSync(dir, { encoding: 'buffer' }).sort(Buffer.compare);
 
@@ -80,14 +84,15 @@ function closeQuietly(ctx, fd) {
   if (fd !== null) ctx.fs.closeSync(fd);
 }
 
-/** A small file's bytes, or `null` when it is missing, a link, not a regular file, or over `max`; never waits on a FIFO. */
+/** A small file's bytes, or `null` when it is missing, a link, not a regular file, or over `max` (`isAbsent` codes only; any other error is thrown); never waits on a FIFO. */
 export function readSmall(ctx, p, max) {
   let fd = null;
   try {
     fd = ctx.fs.openSync(p, READ_FLAGS);
     return smallBytes(ctx, fd, max);
   } catch (e) {
-    return null;
+    if (isAbsent(e)) return null;
+    throw e;
   } finally {
     closeQuietly(ctx, fd);
   }
@@ -137,6 +142,7 @@ function readLinkText(ctx, src) {
 function copyLink(ctx, { src, dst, relKey }, st) {
   const text = readLinkText(ctx, src);
   if (text.length > MAX_LINK_TEXT) return leaveOut(ctx, relKey, st, 'special');
+  addBytes(ctx, text.length);
   writeNew(ctx, dst, text, 0o644);
   ctx.snaps.set(relKey, snapOf(st));
   ctx.counts.links += 1;

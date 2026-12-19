@@ -9,13 +9,13 @@ import { newSession, nodeDir, withoutBind } from '../../minigit-bench/test/box-h
 import { homeDir } from '../../minigit-bench/test/helpers.mjs';
 import { coaiBoxArgv, coaiEnv } from '../lib/coai-box.mjs';
 import { prepareCopy, refreshCopy } from '../lib/coai-copy.mjs';
-import { prepareCoaiDirs } from '../lib/coai-launch.mjs';
+import { PROC_SOURCE, prepareCoaiDirs } from '../lib/coai-launch.mjs';
 import { loadCoaiSettings, writeCoaiSettings } from '../lib/coai-settings.mjs';
 
 const harness = name => fileURLToPath(new URL(`../harness/${name}`, import.meta.url));
 export const SOURCES = {
   boxInit: fileURLToPath(new URL('../../minigit-bench/harness/box-init.mjs', import.meta.url)), coaiGit: harness('coai-git.mjs'),
-  coaiCopy: harness('coai-copy.mjs'), coaiCopyGit: harness('coai-copy-git.mjs'), coaiCopyTree: harness('coai-copy-tree.mjs'),
+  coaiCopy: harness('coai-copy.mjs'), coaiCopyGit: harness('coai-copy-git.mjs'), coaiCopyTree: harness('coai-copy-tree.mjs'), coaiCopyProc: PROC_SOURCE,
 };
 export const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 export const OPERATOR_HOME = os.homedir();

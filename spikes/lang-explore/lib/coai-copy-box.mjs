@@ -16,8 +16,8 @@ export const COPY_PRLIMIT = '/usr/bin/prlimit';
 /** The bounds (spec 5.4): one literal object, also in `spec.json`. Over a bound is `copy-bound`, and nothing is swapped. */
 export const COPY_BOUNDS = Object.freeze({
   entries: 20_000, copyBytes: 512 * MIB, fileBytes: 64 * MIB, depth: 64, refs: 2000, packs: 50, worktrees: 8, looseObjects: 200_000,
-  objects: 200_000, readBytes: 256 * MIB, treeEntries: 20_000, treeBytes: 512 * MIB, treeDepth: 64,
-  gitMemBytes: 1024 * MIB, gitFileBytes: 256 * MIB, gitCpuSeconds: 60, stagedBytes: 1024 * MIB, stagedEntries: 250_000,
+  objects: 200_000, objectBytes: 64 * MIB, readBytes: 256 * MIB, treeEntries: 20_000, treeBytes: 512 * MIB, treeDepth: 64, refDepth: 16, refEntries: 20_000,
+  gitMemBytes: 1024 * MIB, gitFileBytes: 256 * MIB, gitCpuSeconds: 60, gitTimeoutMs: 60_000, stagedBytes: 1024 * MIB, stagedEntries: 250_000,
 });
 
 /** The one literal key list of the copy box's environment, sorted (a test diffs it against `copyEnv`'s keys). */
@@ -38,7 +38,7 @@ export function copySpec({ layout, bounds = COPY_BOUNDS }) {
   return Object.freeze({ live: COPY_LIVE, final: Object.freeze({ work: layout.work, wt: layout.wt }), bounds, git: COPY_GIT, prlimit: COPY_PRLIMIT });
 }
 
-/** `crepo/bin` is the folder of the script's three byte copies. */
+/** `crepo/bin` is the folder of the script's byte copies: its three files and the shared `proc.mjs` (the kill of git's tree). */
 export const copyBinDir = layout => path.join(layout.crepo, 'bin');
 export const copyScriptPath = layout => path.join(copyBinDir(layout), 'coai-copy.mjs');
 

@@ -9,9 +9,11 @@ const HEX2 = /^[0-9a-f]{2}$/;
 const HEX38 = /^[0-9a-f]{38}$/;
 const PACK_NAME = /^pack-[0-9a-f]{40}\.pack$/;
 const OUT_OF_MEMORY = /Out of memory|Cannot allocate memory/i;
-const GIT_TIMEOUT_MS = 60_000;
 const MAX_OUTPUT = 400 * 1024 * 1024;
 const bound = (detail, git = null) => new CopyStop('copy-bound', detail, git);
+
+// The one shared kill of the three spikes (policy-ab-quick/lib/proc.mjs, node built-ins only) is a byte copy beside this script (`crepo/bin/proc.mjs`). Without it no git runs: a git that could not be killed with its children is never started.
+export const sharedKill = await import('./proc.mjs').then(m => m.killTree, () => null);
 const latin = b => b.toString('latin1');
 
 /** One loose-object folder (`objects/<2 hex>`): its `<38 hex>` files as new files (mode 0444). */
@@ -63,11 +65,18 @@ function judge(r, name, allowFail) {
   return { status: r.status, stdout: r.stdout };
 }
 
-/** One git call, as `prlimit --as --fsize --cpu -- git <args>` (exe + argv), 60 s, SIGKILL. -> `{ status, stdout }` (stdout is bytes). */
+/** A git call that ended by a timeout, a signal or a failure to run: the shared `killTree` ends its whole process group (the spawn's own kill reaches the direct child only, and git starts children). */
+function endTree(ctx, r) {
+  if (r.pid && (r.error !== undefined || r.signal !== null)) ctx.killTree(r.pid);
+}
+
+/** One git call, as `prlimit --as --fsize --cpu -- git <args>` (exe + argv), `gitTimeoutMs`, SIGKILL to the child and then `killTree` to its group. -> `{ status, stdout }` (stdout is bytes). */
 export function runGit(ctx, name, args, { cwd, input, allowFail = false } = {}) {
+  if (typeof ctx.killTree !== 'function') throw new Error('the shared kill module proc.mjs is not beside the copy script: git is not started');
   const b = ctx.bounds;
   const argv = [`--as=${b.gitMemBytes}`, `--fsize=${b.gitFileBytes}`, `--cpu=${b.gitCpuSeconds}`, '--', ctx.spec.git, ...args];
-  const r = ctx.spawn(ctx.spec.prlimit, argv, { cwd, env: ctx.env, input, timeout: GIT_TIMEOUT_MS, killSignal: 'SIGKILL', maxBuffer: MAX_OUTPUT });
+  const r = ctx.spawn(ctx.spec.prlimit, argv, { cwd, env: ctx.env, input, timeout: b.gitTimeoutMs, killSignal: 'SIGKILL', maxBuffer: MAX_OUTPUT });
+  endTree(ctx, r);
   return judge(r, name, allowFail);
 }
 
@@ -76,9 +85,7 @@ export function indexPacks(ctx, packNames) {
   for (const name of packNames) runGit(ctx, 'index-pack', ['index-pack', '--threads=1', `${ctx.spec.final.work}/.git/objects/pack/${name}`], { cwd: ctx.spec.final.work });
 }
 
-const MAX_OBJECT_BYTES = 64 * 1024 * 1024;
-
-/** `cat-file --batch-all-objects --batch-check`: every object's type and size. 200,000 objects at most, none over 64 MiB, 256 MiB of trees and commits in all. -> `{ sizes, trees, commits }`. */
+/** `cat-file --batch-all-objects --batch-check`: every object's type and size. 200,000 objects at most, none over `objectBytes`, 256 MiB of trees and commits in all. -> `{ sizes, trees, commits }`. */
 function listObjects(ctx) {
   const out = runGit(ctx, 'cat-file', ['cat-file', '--batch-all-objects', '--batch-check'], { cwd: ctx.spec.final.work }).stdout.toString('latin1');
   const lines = out.split('\n').filter(l => l !== '');
@@ -89,11 +96,11 @@ function listObjects(ctx) {
 }
 
 const COUNTED = Object.freeze({ tree: 'trees', commit: 'commits' });
-const badSize = n => !(n >= 0) || n > MAX_OBJECT_BYTES;
+const badSize = (ctx, n) => !(n >= 0) || n > ctx.bounds.objectBytes;
 
 function addListed(ctx, listing, [oid, type, size]) {
   const n = Number(size);
-  if (badSize(n)) throw bound('an object is over the size bound');
+  if (badSize(ctx, n)) throw bound('an object is over the size bound');
   listing.sizes.set(oid, n);
   const key = COUNTED[type];
   if (key === undefined) return;
@@ -120,12 +127,19 @@ function fetchObjects(ctx, oids) {
   return new Map([...parseBatch(out)].map(o => [o.oid, o.content]));
 }
 
-/** The entries of a tree object: `{ mode, oid }` each (the names are not needed). */
+/** Where the mode, the name and the 20-byte id of the entry at `at` end: `{ space, nul }`; an entry that is cut short is `copy-torn`. */
+function entryEnds(raw, at) {
+  const space = raw.indexOf(32, at);
+  const nul = space < 0 ? -1 : raw.indexOf(0, space);
+  if (nul < 0 || nul + 21 > raw.length) throw new CopyStop('copy-torn', 'a tree object is malformed', 'cat-file');
+  return { space, nul };
+}
+
+/** The entries of a tree object: `{ mode, oid }` each (the names are not needed); a malformed tree is `copy-torn`. */
 export function treeEntries(raw) {
   const entries = [];
   for (let at = 0; at < raw.length;) {
-    const space = raw.indexOf(32, at);
-    const nul = raw.indexOf(0, space);
+    const { space, nul } = entryEnds(raw, at);
     entries.push({ mode: raw.subarray(at, space).toString('latin1'), oid: raw.subarray(nul + 1, nul + 21).toString('hex') });
     at = nul + 21;
   }
@@ -195,5 +209,5 @@ export function readTreeIn(ctx, cwd) {
   if (head.status === 0) runGit(ctx, 'read-tree', ['read-tree', 'HEAD'], { cwd });
 }
 
-/** The default launcher of the git calls; a test passes its own through `seams.spawn`. */
-export const realSpawn = (exe, argv, options) => spawnSync(exe, argv, options);
+/** The default launcher of the git calls; a test passes its own through `seams.spawn`. `detached`: git leads a process group of its own, so `killTree` can end it with its children. */
+export const realSpawn = (exe, argv, options) => spawnSync(exe, argv, { ...options, detached: true });

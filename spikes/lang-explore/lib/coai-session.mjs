@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { startBridge } from './coai-bridge.mjs';
 import { copyCoaiDb } from './coai-db-copy.mjs';
 import { prepareCopy, refreshCopy } from './coai-copy.mjs';
-import { prepareCoaiDirs, startCoaiBox } from './coai-launch.mjs';
+import { PROC_SOURCE, prepareCoaiDirs, startCoaiBox } from './coai-launch.mjs';
 import { stageAgyLogin } from './coai-login.mjs';
 import { writeCoaiSettings } from './coai-settings.mjs';
 import { coaiCellOf, stopCoai } from './coai-stop.mjs';
@@ -17,10 +17,10 @@ import { coaiCellOf, stopCoai } from './coai-stop.mjs';
 export { coaiCellOf, stopCoai };
 
 const here = rel => fileURLToPath(new URL(rel, import.meta.url));
-/** The harness files coai's side copies into the session folder: the shared box init, the git guard and the three scripts of the copy box. */
+/** The harness files coai's side copies into the session folder: the shared box init, the git guard, and the three scripts and the shared `proc.mjs` of the copy box. */
 export const COAI_HARNESS = Object.freeze({
   boxInit: here('../../minigit-bench/harness/box-init.mjs'), coaiGit: here('../harness/coai-git.mjs'),
-  coaiCopy: here('../harness/coai-copy.mjs'), coaiCopyGit: here('../harness/coai-copy-git.mjs'), coaiCopyTree: here('../harness/coai-copy-tree.mjs'),
+  coaiCopy: here('../harness/coai-copy.mjs'), coaiCopyGit: here('../harness/coai-copy-git.mjs'), coaiCopyTree: here('../harness/coai-copy-tree.mjs'), coaiCopyProc: PROC_SOURCE,
 });
 
 const need = (result, what) => {

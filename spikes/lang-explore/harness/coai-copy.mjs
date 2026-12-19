@@ -2,18 +2,19 @@
 // `spec.live`) and builds, at `spec.final` (the staging folder, bound at the final paths), a repository the agent cannot reach: HEAD, the branch and tag refs, the objects, the session worktrees and the working files, with the host's own config and git's own index.
 // One pass, in the order of spec 5.3: shape, the refs hash, HEAD and refs, objects, worktrees, the first walk, the second walk, the refs hash again, git. One JSON line on stdout: `{ ok, rule, git, counts }`; never a file name and never a content.
 //
-// `runCopy(spec, seams)` is the whole pass for the unit tests; `seams` = `{ fs, spawn, env, onCopied }`. A change of the agent's tree while the pass runs is `copy-torn`, a tree that is too large or expands too far is `copy-bound`, a source that is not a repository is `copy-shape`.
+// `runCopy(spec, seams)` is the whole pass for the unit tests; `seams` = `{ fs, spawn, killTree, env, onCopied }`. A change of the agent's tree while the pass runs is `copy-torn`, a tree that is too large or expands too far is `copy-bound`, a source that is not a repository is `copy-shape`.
 import nodeFs from 'node:fs';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { CopyStop, copyRoot, dirNamesOf, joinB, lstatB, readSmall, verifyAllSeen, verifyRoot, writeNew } from './coai-copy-tree.mjs';
-import { copyLoose, copyPacks, expandedCheck, fsckCopy, indexPacks, readTreeIn, realSpawn } from './coai-copy-git.mjs';
+import { CopyStop, copyRoot, dirNamesOf, isAbsent, joinB, lstatB, readSmall, verifyAllSeen, verifyRoot, writeNew } from './coai-copy-tree.mjs';
+import { copyLoose, copyPacks, expandedCheck, fsckCopy, indexPacks, readTreeIn, realSpawn, sharedKill } from './coai-copy-git.mjs';
 
 const COUNT_KEYS = Object.freeze(['entries', 'bytes', 'objects', 'packs', 'refs', 'refsDropped', 'worktrees', 'foreignWt', 'links', 'nestedGit', 'special', 'treeEntries', 'treeBytes']);
 const REF_PART = /^[A-Za-z0-9_][A-Za-z0-9._@+-]{0,99}$/;
 const PACKED_LINE = /^([0-9a-f]{40}) (refs\/(?:heads|tags)\/\S+)$/;
-const WORKTREE_NAME = /^[A-Za-z0-9._-]{1,100}$/;
+/** A worktree folder name or metadata id: the first character is a letter, a digit or `_`, so `.` and `..` (and a name that git reads as an option) are never accepted. */
+const WORKTREE_NAME = /^[A-Za-z0-9_][A-Za-z0-9._-]{0,99}$/;
 const GITDIR_LINE = /^gitdir: (.+?)\r?\n?$/;
 const RACE_CODES = new Set(['ENOENT', 'ENOTDIR', 'EISDIR', 'ELOOP', 'EACCES', 'EPERM', 'ESTALE']);
 const SMALL = 1024;
@@ -25,7 +26,7 @@ const freshCounts = () => Object.fromEntries(COUNT_KEYS.map(k => [k, 0]));
 
 /** The context of one pass: the spec, the seams, the counters and the first walk's record. */
 export function makeCtx(spec, seams = {}) {
-  return { spec, bounds: spec.bounds, fs: seams.fs ?? nodeFs, spawn: seams.spawn ?? realSpawn, env: seams.env ?? process.env, onCopied: seams.onCopied, counts: freshCounts(), snaps: new Map(), packNames: [] };
+  return { spec, bounds: spec.bounds, fs: seams.fs ?? nodeFs, spawn: seams.spawn ?? realSpawn, killTree: seams.killTree ?? sharedKill, env: seams.env ?? process.env, onCopied: seams.onCopied, counts: freshCounts(), snaps: new Map(), packNames: [] };
 }
 
 export const refNameOk = name => name.length <= 255 && !name.endsWith('.lock') && name.split('/').every(p => REF_PART.test(p));
@@ -55,29 +56,42 @@ const isRealDir = (ctx, p) => {
   try {
     return lstatB(ctx, Buffer.from(p)).isDirectory();
   } catch (e) {
-    return false;
+    if (isAbsent(e)) return false;
+    throw e;
   }
 };
 
 const refKind = (name, st) => (REF_PART.test(latin(name)) ? (st.isDirectory() ? 'dir' : st.isFile() ? 'file' : 'bad') : 'bad');
 
-/** The loose ref files under `dir` (a folder of refs): `out` gets `{ name, path }`, `drop` counts what is left out (a bad part, a link, a special file). */
-function listLoose(ctx, { dir, prefix, out, drop }) {
-  for (const name of dirNamesOf(ctx, dir)) {
-    const p = joinB(dir, name);
-    const full = `${prefix}/${latin(name)}`;
-    const kind = refKind(name, lstatB(ctx, p));
-    if (kind === 'dir') listLoose(ctx, { dir: p, prefix: full, out, drop });
-    else if (kind === 'file') out.push({ name: full, path: p });
-    else drop.n += 1;
-  }
+function countName(ctx, walk) {
+  walk.entries.n += 1;
+  if (walk.entries.n > ctx.bounds.refEntries) throw new CopyStop('copy-bound', 'the refs folders hold more names than the bound');
 }
 
-const looseFiles = (ctx, gitDir, drop) => ['heads', 'tags'].flatMap(kind => {
-  const out = [];
-  listLoose(ctx, { dir: Buffer.from(`${gitDir}/refs/${kind}`), prefix: `refs/${kind}`, out, drop });
-  return out;
-});
+/** The loose ref files under `dir` (a folder of refs): `out` gets `{ name, path }`, `drop` counts what is left out (a bad part, a link, a special file). `walk` = `{ depth, entries }`: the listing is `copy-bound` below `bounds.refDepth` folders or past `bounds.refEntries` names. */
+function listLoose(ctx, d) {
+  if (d.walk.depth > ctx.bounds.refDepth) throw new CopyStop('copy-bound', 'the refs folders are deeper than the bound');
+  for (const name of dirNamesOf(ctx, d.dir)) listName(ctx, d, name);
+}
+
+function listName(ctx, { dir, prefix, out, drop, walk }, name) {
+  countName(ctx, walk);
+  const p = joinB(dir, name);
+  const full = `${prefix}/${latin(name)}`;
+  const kind = refKind(name, lstatB(ctx, p));
+  if (kind === 'dir') listLoose(ctx, { dir: p, prefix: full, out, drop, walk: { depth: walk.depth + 1, entries: walk.entries } });
+  else if (kind === 'file') out.push({ name: full, path: p });
+  else drop.n += 1;
+}
+
+const looseFiles = (ctx, gitDir, drop) => {
+  const entries = { n: 0 };
+  return ['heads', 'tags'].flatMap(kind => {
+    const out = [];
+    listLoose(ctx, { dir: Buffer.from(`${gitDir}/refs/${kind}`), prefix: `refs/${kind}`, out, drop, walk: { depth: 0, entries } });
+    return out;
+  });
+};
 
 function refValue(ctx, p) {
   const bytes = readSmall(ctx, p, SMALL);
@@ -176,6 +190,15 @@ function worktreeOf(ctx, name, ids) {
 
 /** The worktree's metadata in the copy, written by the host's text only: `HEAD` (after the shape check), `commondir`, `gitdir`, and the `.git` file of the worktree folder. */
 function copyWorktreeMeta(ctx, wt, state, copied) {
+  try {
+    writeWorktreeMeta(ctx, wt, state, copied);
+  } catch (e) {
+    if (e?.code === 'EEXIST') throw shape('a worktree names a path of the copy that already exists');
+    throw e;
+  }
+}
+
+function writeWorktreeMeta(ctx, wt, state, copied) {
   const { final, live } = ctx.spec;
   const head = parseHead(readSmall(ctx, Buffer.from(`${live.work}/.git/worktrees/${wt.id}/HEAD`), SMALL));
   checkHeadRef(head, state, copied);
@@ -194,20 +217,21 @@ function identityOf(ctx, p) {
     const st = lstatB(ctx, p);
     return `${st.ino}:${st.ctimeNs}`;
   } catch (e) {
-    return 'absent';
+    if (isAbsent(e)) return 'absent';
+    throw e;
   }
 }
 
 /** The refs hash and the identities (spec 5.3 steps 2 and 8): over `HEAD`, each worktree `HEAD`, every ref file of heads and tags, and `packed-refs`. */
 export function refsState(ctx, worktrees) {
   const git = `${ctx.spec.live.work}/.git`;
-  const files = [['HEAD', Buffer.from(`${git}/HEAD`)], ['packed-refs', Buffer.from(`${git}/packed-refs`)],
-    ...worktrees.map(w => [`worktree:${w.id}`, Buffer.from(`${git}/worktrees/${w.id}/HEAD`)]),
-    ...looseFiles(ctx, git, { n: 0 }).map(f => [f.name, f.path])];
+  const files = [['HEAD', Buffer.from(`${git}/HEAD`), SMALL], ['packed-refs', Buffer.from(`${git}/packed-refs`), PACKED_MAX],
+    ...worktrees.map(w => [`worktree:${w.id}`, Buffer.from(`${git}/worktrees/${w.id}/HEAD`), SMALL]),
+    ...looseFiles(ctx, git, { n: 0 }).map(f => [f.name, f.path, SMALL])];
   const hash = createHash('sha256');
   const ids = new Map();
-  for (const [name, p] of files) {
-    hash.update(`${name}\0`).update(readSmall(ctx, p, PACKED_MAX) ?? 'absent').update('\0');
+  for (const [name, p, max] of files) {
+    hash.update(`${name}\0`).update(readSmall(ctx, p, max) ?? 'absent').update('\0');
     ids.set(name, identityOf(ctx, p));
   }
   return { digest: hash.digest('hex'), ids: JSON.stringify([...ids]) };

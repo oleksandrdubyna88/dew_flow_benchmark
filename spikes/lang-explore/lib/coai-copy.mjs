@@ -19,7 +19,7 @@ export { recoverSwap, swapCopy } from './coai-copy-swap.mjs';
 
 export const COPY_TIMEOUT_MS = 120_000;
 export const COPY_PASSES = 3;
-const SCRIPT_KEYS = Object.freeze({ coaiCopy: 'coai-copy.mjs', coaiCopyGit: 'coai-copy-git.mjs', coaiCopyTree: 'coai-copy-tree.mjs' });
+const SCRIPT_KEYS = Object.freeze({ coaiCopy: 'coai-copy.mjs', coaiCopyGit: 'coai-copy-git.mjs', coaiCopyTree: 'coai-copy-tree.mjs', coaiCopyProc: 'proc.mjs' });
 const RESULT_RULES = new Set(['copy-shape', 'copy-bound', 'copy-torn', 'copy-verify']);
 const STAGE_DIRS = Object.freeze(['work/.git/objects/pack', 'work/.git/refs/heads', 'work/.git/refs/tags', 'wt']);
 const seqByLog = new Map();
@@ -36,7 +36,7 @@ function makeCopyFolders(layout, harnessSources, fs) {
   }
 }
 
-/** The folders of one copy, made once (spec 5.1): `crepo/` (0700), `bin/` with the three script files as byte copies (0444), `live/work`, `live/wt`, `old/`. A second call is a refusal. -> `ok({ crepo })` or `fail(reason)`. */
+/** The folders of one copy, made once (spec 5.1): `crepo/` (0700), `bin/` with the three script files and the shared `proc.mjs` as byte copies (0444), `live/work`, `live/wt`, `old/`. A second call is a refusal. -> `ok({ crepo })` or `fail(reason)`. */
 export function prepareCopy({ layout, harnessSources, fs = nodeFs }) {
   const missing = Object.keys(SCRIPT_KEYS).filter(k => typeof harnessSources?.[k] !== 'string');
   if (missing.length > 0) return fail(`prepareCopy: harnessSources lacks ${missing.join(', ')}`);

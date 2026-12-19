@@ -1,6 +1,6 @@
 // The rig of T-EP13 (E10 PR 2): a source repository and its work folders in a temp folder, the staging folder of the host, and the script's functions run in this process (no bwrap) or as a child process. Real git, real files; no login, no network.
 import { spawnSync } from 'node:child_process';
-import { lstatSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, lstatSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tmpDir } from '../../minigit-bench/test/helpers.mjs';
@@ -10,8 +10,21 @@ import { ok } from '../../minigit-bench/lib/result.mjs';
 import { COPY_BOUNDS } from '../lib/coai-copy-box.mjs';
 import { prepareCopy } from '../lib/coai-copy.mjs';
 import { runCopy } from '../harness/coai-copy.mjs';
+import { killTree } from '../../policy-ab-quick/lib/proc.mjs';
 
-export const SCRIPT = fileURLToPath(new URL('../harness/coai-copy.mjs', import.meta.url));
+const HARNESS = fileURLToPath(new URL('../harness/', import.meta.url));
+const PROC = fileURLToPath(new URL('../../policy-ab-quick/lib/proc.mjs', import.meta.url));
+
+/** The script folder as the host makes it for the box (`crepo/bin`): the three script files and the byte copy of the shared `proc.mjs`; made once per process. */
+let scriptDir = null;
+export function scriptFolder() {
+  if (scriptDir === null) {
+    scriptDir = tmpDir('ep13-bin');
+    for (const n of ['coai-copy.mjs', 'coai-copy-git.mjs', 'coai-copy-tree.mjs']) copyFileSync(path.join(HARNESS, n), path.join(scriptDir, n));
+    copyFileSync(PROC, path.join(scriptDir, 'proc.mjs'));
+  }
+  return scriptDir;
+}
 const GIT = '/usr/bin/git';
 const PRLIMIT = '/usr/bin/prlimit';
 
@@ -75,7 +88,7 @@ export const specOf = (src, bounds = {}) => ({ live: src.live, final: src.final,
 /** The script's whole pass, in this process: stage, then `runCopy`. `bounds` overrides some of `COPY_BOUNDS`; `seams` are the script's seams. */
 export function copyNow(src, { bounds = {}, seams = {} } = {}) {
   stage(src);
-  return runCopy(specOf(src, bounds), { env: gitEnv(src.root), ...seams });
+  return runCopy(specOf(src, bounds), { env: gitEnv(src.root), killTree, ...seams });
 }
 
 /** The script as a CHILD process (`node coai-copy.mjs spec.json`), with a timeout: a walk that waits on a FIFO fails the test and does not hang it. -> `{ line, status, signal }`. */
@@ -83,7 +96,7 @@ export function copyInChild(src, { bounds = {}, timeoutMs = 60_000 } = {}) {
   stage(src);
   const specFile = src.at('spec.json');
   writeFileSync(specFile, JSON.stringify(specOf(src, bounds)));
-  const r = spawnSync(process.execPath, [SCRIPT, specFile], { env: gitEnv(src.root), encoding: 'utf8', timeout: timeoutMs, killSignal: 'SIGKILL' });
+  const r = spawnSync(process.execPath, [path.join(scriptFolder(), 'coai-copy.mjs'), specFile], { env: gitEnv(src.root), encoding: 'utf8', timeout: timeoutMs, killSignal: 'SIGKILL' });
   return { line: r.stdout.trim() === '' ? null : JSON.parse(r.stdout.trim().split('\n').pop()), status: r.status, signal: r.signal, stderr: r.stderr };
 }
 
@@ -104,8 +117,7 @@ export const textAt = file => readFileSync(file, 'utf8');
 export const staged = (src, ...p) => path.join(src.final.work, ...p);
 export const stagedWt = (src, ...p) => path.join(src.final.wt, ...p);
 
-const HARNESS = fileURLToPath(new URL('../harness/', import.meta.url));
-const SCRIPTS = Object.freeze({ coaiCopy: `${HARNESS}coai-copy.mjs`, coaiCopyGit: `${HARNESS}coai-copy-git.mjs`, coaiCopyTree: `${HARNESS}coai-copy-tree.mjs` });
+const SCRIPTS = Object.freeze({ coaiCopy: `${HARNESS}coai-copy.mjs`, coaiCopyGit: `${HARNESS}coai-copy-git.mjs`, coaiCopyTree: `${HARNESS}coai-copy-tree.mjs`, coaiCopyProc: PROC });
 
 /** A session's copy folders as `prepareCopy` makes them, with generation `old` in `live/` (a `GEN.txt` in `work` and in `wt`). `layout` is a real layout, so the host functions run on their real paths. */
 export function copySession(prefix) {
