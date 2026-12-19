@@ -309,6 +309,8 @@ shapes above are the other widening of this module. `lib/coai-usage.mjs` (the co
 
 **The private copy's layout keys (E10 PR 2, W3).** `layoutPaths` gains `crepo` (`<session>/crepo`: the private copy of the agent's repository that coai's box reads; the agent box binds none of it), `coaiDb` (`coai-db`) and `coaiDbTmp` (`coai-db.tmp`), and the files `crepoSpec` (`crepo/spec.json`), `crepoSwap` (`crepo/swapping`, the marker of a swap in progress), `coaiCopyLog` (`coai-copy.ndjson`) and `coaiDbCopy` (`coai-db/coai.db`). Every old key keeps its value and `sessionLayout` makes the same folders as before (`test/sandbox-layout-coai.test.mjs`, W3 cases); the folders are made by lang-explore's `prepareCopy` and the database copy, never by `sessionLayout`.
 
+**The process arm's launch seams (E10 PR 2, W4 to W6).** `agentBoxPrefix({ hideGh })`: the `gh` block follows `hideGh`, which defaults to `arm === 'bare'`, so no bare argv changes (`test/bare-baseline.test.mjs`, T-EP6). `mcpConfigFor('process', { layout, nodeDir })` is `{ mcpServers: { coai: { command: '<nodeDir>/bin/node', args: [layout.files.coaiPipe, layout.sockets.coai] } } }`; without the two options it fails with a sentence, and the bare config is the same with or without them. `PROCESS_TOOLS` = `BARE_TOOLS` and `ToolSearch`. `readBackInit`: `expected.mcpServers` is a number (the count, as before) or a list of `{ name, status }`: each expected server must be reported with that status (mismatch field `mcp_servers.<name>`, observed the status or `absent`) and any other reported server is a mismatch (expected `absent`); `expected.toolPrefixes` names the prefixes whose tools are not extra tools (`mcp__coai__`). Tests: T-EP6 and T-EP7 (`readback.test.mjs`), W4 in `agent-box.test.mjs`, W5 in `launch.test.mjs`.
+
 - **`lib/canary-plan.mjs`** — `sessionCanaryTargets`: one canary in each existing operator project folder and its `memory/`,
   and one in the partner's `CLAUDE_CONFIG_DIR/projects/`. Planting stays `policy-ab-quick/lib/canaries.mjs` (`plantTargets`,
   manifest first; `unplant` takes extra roots).
@@ -336,7 +338,7 @@ whole path on 2026-10-30 (see "The bare-session smoke" below).
   shared hide list `hiddenPaths()` (home, `/mnt`, `/run`, `/tmp`, `/var/tmp`) as empty tmpfs, then ONLY an explicit bind list (`box/work`,
   `box/home`, `box/config`, `box/tmp` as `/tmp`, `box/nuget`, `box/npm`, `box/out` read-write; `harness/`, `net/`, the node dir, the
   toolchains and the `claude` file read-only). The session directory itself is never bound: it also holds the instruments. Its own
-  network, pid and ipc namespaces; the bare arm puts `/dev/null` over `gh`. There is no `--setenv` and no `--clearenv`: the environment
+  network, pid and ipc namespaces; `hideGh` (default: the bare arm; a process plan can ask for it, E10 PR 2 W4) puts `/dev/null` over `gh`. There is no `--setenv` and no `--clearenv`: the environment
   travels in the spawn's `env`, so no value is ever on an argv (`--setenv` is in `/proc/<pid>/cmdline`, readable by every user; a test
   shows it). `agentEnv` is a fixed allow-list (`AGENT_ENV_KEYS`; the process arm's `extra` may only ADD keys, and a key is a clash when it equals a base key in ANY case, because `https_proxy` is read by curl beside `HTTPS_PROXY`), `PATH` is constructed (no `/mnt`), and the credential in it is a
   **dummy**; the real token is not a parameter of anything in the box's path. `sessionLayout` claims `<runs root>/<rid>/` with a

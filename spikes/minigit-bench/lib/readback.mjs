@@ -8,11 +8,21 @@ const toolNames = tools => (tools ?? []).map(t => canonicalTool(typeof t === 'st
 const mismatch = (field, expected, observed) => ({ field, expected, observed });
 const same = (field, expected, observed) => (expected === observed ? [] : [mismatch(field, expected, observed)]);
 
-function toolMismatches(init, expectedTools) {
+/** The servers the init reports: a number is the expected COUNT (the bare arm, 0); a list of `{ name, status }` is the expected servers, each with its status, and any other reported server is a mismatch. */
+function serverMismatches(init, expected) {
+  const reported = init.mcp_servers ?? [];
+  if (!Array.isArray(expected)) return same('mcp_servers', expected, reported.length);
+  const status = name => reported.find(s => s?.name === name)?.status ?? 'absent';
+  const missing = expected.filter(s => status(s.name) !== s.status).map(s => mismatch(`mcp_servers.${s.name}`, s.status, status(s.name)));
+  const extra = reported.filter(s => !expected.some(e => e.name === s?.name)).map(s => mismatch(`mcp_servers.${s?.name}`, 'absent', s?.status ?? 'present'));
+  return [...missing, ...extra];
+}
+
+function toolMismatches(init, expectedTools, prefixes = []) {
   const wanted = new Set(expectedTools.map(canonicalTool));
   const reported = new Set(toolNames(init.tools));
   const missing = [...wanted].filter(t => !reported.has(t) && !INIT_UNREPORTED.includes(t));
-  const extra = [...reported].filter(t => !wanted.has(t));
+  const extra = [...reported].filter(t => !wanted.has(t) && !prefixes.some(p => t.startsWith(p)));
   return [...missing.map(t => mismatch('tools', t, 'absent')), ...extra.map(t => mismatch('tools', 'absent', t))];
 }
 
@@ -22,8 +32,8 @@ const underDir = (p, dir) => typeof p === 'string' && (p === dir || p.startsWith
 export function readBackInit(init, expected) {
   const mismatches = [
     ...same('cwd', expected.cwd, init.cwd),
-    ...toolMismatches(init, expected.tools),
-    ...same('mcp_servers', expected.mcpServers, (init.mcp_servers ?? []).length),
+    ...toolMismatches(init, expected.tools, expected.toolPrefixes),
+    ...serverMismatches(init, expected.mcpServers),
     ...same('permissionMode', 'default', init.permissionMode),
     ...same('claude_code_version', expected.cliVersion, init.claude_code_version),
     ...same('apiKeySource', 'none', init.apiKeySource),
