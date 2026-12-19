@@ -1,20 +1,18 @@
 // ONE live pass of the host measurement (E10 PR 1, spec 5 step 2): a session folder with a stub repository, the egress proxy with the given allow list, coai's box with the agy login copy, the bridge, and one plan round through the bridge. THIS CALLS THE VENDOR
 // (through the proxy and agy): only `explore.mjs coai-measure --live --quiet-confirmed` runs it, and no unit test does. The result is `{ lines, answered, verdict, model }`: the proxy's log lines, whether a reviewer answered, the verdict string and the model name.
-import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { disposerStack } from '../../minigit-bench/lib/disposers.mjs';
 import { egressProxy } from '../../minigit-bench/lib/egress.mjs';
+import { endCell, realProcApi } from '../../minigit-bench/lib/janitor.mjs';
 import { runBounded } from '../../minigit-bench/lib/run.mjs';
 import { fail, ok } from '../../minigit-bench/lib/result.mjs';
 import { sessionLayout } from '../../minigit-bench/lib/sandbox.mjs';
-import { startBridge } from './coai-bridge.mjs';
+import { killTree } from '../../policy-ab-quick/lib/proc.mjs';
 import { LineReader, MAX_LINE_BYTES, payloadOf } from './coai-bridge-wire.mjs';
-import { stageAgyLogin } from './coai-login.mjs';
-import { prepareCoaiDirs, startCoaiBox } from './coai-launch.mjs';
-import { writeCoaiSettings } from './coai-settings.mjs';
+import { startCoaiSession } from './coai-session.mjs';
 
-const HARNESS = { boxInit: fileURLToPath(new URL('../../minigit-bench/harness/box-init.mjs', import.meta.url)), coaiGit: fileURLToPath(new URL('../harness/coai-git.mjs', import.meta.url)) };
 const GIT_ENV = Object.freeze({ PATH: '/usr/bin:/bin', HOME: '/nonexistent', GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1', GIT_AUTHOR_NAME: 'bench', GIT_AUTHOR_EMAIL: 'bench@example.invalid', GIT_COMMITTER_NAME: 'bench', GIT_COMMITTER_EMAIL: 'bench@example.invalid' });
 const PLAN_TEXT = '# Plan\n\nAdd a function that returns the sum of two numbers.\nIt has one test.\n';
 const REVIEW_TIMEOUT_MS = 15 * 60 * 1000;
@@ -74,18 +72,8 @@ async function conversation(client, work) {
   return verdictOf(payloadOf(reply?.result));
 }
 
-async function startAll({ layout, home, nodeDir, pin, allow, lines }) {
-  const login = stageAgyLogin({ operatorHome: home });
-  if (!login.ok) return login;
-  const proxy = await egressProxy({ socketPath: layout.sockets.coaiProxy, allow, log: line => { lines.push(line); appendFileSync(layout.files.coaiEgressLog, `${JSON.stringify(line)}\n`, { mode: 0o600 }); } });
-  const box = startCoaiBox({ layout, operatorHome: home, nodeDir, pin, login: login.value, cellId: `measure-${layout.rid}` });
-  if (!box.ok) { await proxy.close(); return box; }
-  const bridge = await startBridge({ socketPath: layout.sockets.coai, upstream: box.value.upstream, logPath: layout.files.coaiBridgeLog, work: layout.work, wt: layout.wt });
-  return ok({ proxy, box: box.value, bridge });
-}
-
-/** The session folder of one pass: layout and stub repository (coai's folders need the repository's `.git/config`). */
-async function prepareSession({ runDir, k }) {
+/** The session folder of one pass: layout and stub repository (a repository with a real `.git`, which the first copy needs). */
+export async function prepareSession({ runDir, k }) {
   const made = sessionLayout(runDir, `p${k}`);
   if (!made.ok) return made;
   const layout = made.value;
@@ -107,31 +95,27 @@ async function runConversation({ layout, allow, lines }) {
   }
 }
 
-/** The session of one pass, ready, in this order: folder and repository, coai's folders, then the settings snapshot inside `coai/`. */
-export async function readySession({ runDir, k, view, nodeDir }) {
-  const session = await prepareSession({ runDir, k });
-  if (!session.ok) return session;
-  const dirs = prepareCoaiDirs({ layout: session.value, nodeDir, harnessSources: HARNESS });
-  if (!dirs.ok) return dirs;
-  const written = writeCoaiSettings({ layout: session.value, view });
-  return written.ok ? ok(session.value) : written;
-}
+/** The small plan of one pass for `startCoaiSession` (spec 4): the folders, the cell, the home, and coai's part: the settings view, the allow list, the pin and the agy login. */
+export const passPlan = ({ layout, home, nodeDir, pin, view, allow }) => ({ layout, cellId: `measure-${layout.rid}`, nodeDir, operatorHome: home, coai: { view, hosts: allow, pin, login: 'agy' } });
+
+/** The launch's dependencies for coai's side; the proxy also hands its lines to `lines`, which the measurement reads. */
+const passDeps = lines => ({ egressProxy: options => egressProxy({ ...options, log: line => { lines.push(line); options.log(line); } }), endCell, killTree, procApi: realProcApi });
 
 /**
- * Make the `runPass` seam of `measureHosts` for one measurement run: `{ home, nodeDir, pin, view, runDir }` (`view` = `loadCoaiSettings()`). Each pass is its own session folder `<runDir>/p<k>`; everything it started is stopped
- * before it returns, an error included. -> `ok({ lines, answered, verdict, model })` or `fail(sentence)`.
+ * Make the `runPass` seam of `measureHosts` for one measurement run: `{ home, nodeDir, pin, view, runDir }` (`view` = `loadCoaiSettings()`). Each pass is its own session folder `<runDir>/p<k>`; coai's side is started by `startCoaiSession`
+ * (the road the launch uses: the copy, the proxy, the box, the bridge) and everything it started is stopped before this returns, an error included. -> `ok({ lines, answered, verdict, model })` or `fail(sentence)`.
  */
 export const livePass = ({ home, nodeDir, pin, view, runDir }) => async ({ allow, k }) => {
-  const ready = await readySession({ runDir, k, view, nodeDir });
-  if (!ready.ok) return ready;
+  const session = await prepareSession({ runDir, k });
+  if (!session.ok) return session;
   const lines = [];
-  const started = await startAll({ layout: ready.value, home, nodeDir, pin, allow, lines });
-  if (!started.ok) return started;
+  const stack = disposerStack();
   try {
-    return await runConversation({ layout: ready.value, allow, lines });
+    await startCoaiSession({ plan: passPlan({ layout: session.value, home, nodeDir, pin, view, allow }), stack, d: passDeps(lines) });
+    return await runConversation({ layout: session.value, allow, lines });
+  } catch (e) {
+    return fail(e.message);
   } finally {
-    await started.value.bridge.close();
-    await started.value.box.stop();
-    await started.value.proxy.close();
+    for (const f of await stack.run()) process.stderr.write(`coai-measure: stopping ${f.name} failed: ${f.error}\n`);
   }
 };
