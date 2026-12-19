@@ -528,19 +528,38 @@ test('T_EP14_two_refreshing_calls_with_different_keys_go_one_at_a_time_and_a_sta
   assert.deepEqual(r.events.filter(e => e.startsWith('refresh:')), ['refresh:review_plan', 'refresh:review_code']);
 });
 
-test('T_EP14_gate_timeout_lets_the_next_call_run_and_the_late_reply_is_still_delivered', async () => {
+test('a_review_that_runs_past_the_hold_keeps_the_gate_and_the_next_call_waits_for_its_reply_and_the_timeout_is_only_a_log_line', async () => {
   const r = await gated(refreshed, {}, { gateHoldMs: 150 });
   const a = argsFor(r.f.layout.work);
   r.stub.hold.add('review_plan');
   r.client.send(call(1, 'review_plan', a.review_plan));
   assert.equal(await waitUntil(() => r.stub.held.length === 1), true);
   r.client.send(call(2, 'consask', a.consask));
-  assert.equal((await r.client.next()).id, 2, 'the next call ran after the hold');
+  assert.equal(await waitUntil(() => r.log().some(l => l.rule === 'gate-timeout')), true, 'the hold ran out and was logged');
   const hold = r.log().find(l => l.rule === 'gate-timeout');
   assert.deepEqual([hold.id, hold.tool], [1, 'review_plan']);
+  await sleepMs(100);
+  assert.deepEqual(r.events.filter(e => e.startsWith('refresh:')), ['refresh:review_plan'], 'the second call has not refreshed: the review still runs upstream');
+  assert.equal(r.events.includes('send:consask'), false, 'the second call was not forwarded');
   r.stub.hold.clear();
   r.stub.release();
-  assert.equal((await r.client.next()).id, 1, 'the late reply is delivered');
+  assert.equal((await r.client.next()).id, 1, 'the reply of the review is delivered first');
+  assert.equal((await r.client.next()).id, 2, 'then the second call runs');
+  assert.ok(r.events.indexOf('refresh:consask') > r.events.indexOf('send:review_plan'), 'its refresh came after the review was forwarded');
+});
+
+test('the_gate_is_released_when_coai_ends_while_a_review_holds_it_and_no_call_hangs', async () => {
+  const r = await gated(refreshed, {}, { gateHoldMs: 100 });
+  const a = argsFor(r.f.layout.work);
+  r.stub.hold.add('review_plan');
+  r.client.send(call(1, 'review_plan', a.review_plan));
+  assert.equal(await waitUntil(() => r.stub.held.length === 1), true);
+  r.client.send(call(2, 'consask', a.consask));
+  await sleepMs(150);
+  r.stub.close();
+  const replies = [(await r.client.next()), (await r.client.next())];
+  assert.deepEqual(replies.map(m => m.id).sort(), [1, 2]);
+  for (const m of replies) assert.equal(m.error.message, 'bench bridge: upstream-closed');
 });
 
 test('T_EP14_close_during_a_refresh_aborts_it_resolves_only_after_it_settled_sends_nothing_upstream_and_leaves_no_rejection', async () => {

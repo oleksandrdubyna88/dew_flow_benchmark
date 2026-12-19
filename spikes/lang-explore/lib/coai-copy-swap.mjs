@@ -1,6 +1,6 @@
 // The swap of the private copy and its recovery (E10 PR 2, spec 5.4 steps 1 and 4). I/O only, all synchronous, so no abort and no other step of the harness runs inside a swap.
 //
-// `<crepo>/live/{work,wt}` is what coai's box binds; `<crepo>/next/{work,wt}` is the staging folder; `<crepo>/old` is where the old pair waits for the swap's end. A marker file (`swapping`) exists from before the first rename to after the last; a
+// `<crepo>/live/{work,wt}` is what coai's box binds; `<crepo>/next/{work,wt}` is the staging folder; `<crepo>/old` is where the old pair waits for the next refresh's staging, which empties it. A marker file (`swapping`) exists from before the first rename to after the last; a
 // refresh that finds it knows the last swap was cut and puts the old pair back BEFORE it removes anything (`recoverSwap`). Every rename of the fixed order below can be cut and run again.
 //
 // An fs error (it has a `code`) is an expected failure and becomes a value with a rule; anything else (a stop thrown by a test seam, a bug) is not caught: it leaves the folders as they are, and the next refresh recovers.
@@ -71,7 +71,7 @@ function finishRecovery(fs, dirs, cut) {
   return ok({ recovered: cut });
 }
 
-/** The content of a folder, removed entry by entry; the folder stays. A failure is reported, never swallowed. */
+/** The content of a folder, removed entry by entry; the folder stays. A failure is reported, never swallowed. The refresh calls it for `old/` when it stages. */
 export function clearFolder(fs, dir) {
   const left = [];
   for (const name of fs.readdirSync(dir)) {
@@ -104,8 +104,9 @@ const failedSwap = (crepo, fs, e) => {
 };
 
 /**
- * The swap (spec 5.4 step 4): the marker, then for `work` and then `wt` `rename(live/<x>, old/<x>)` and `rename(next/<x>, live/<x>)`, then the marker is removed, then the content of `old/` is removed. A rename that fails -> `recoverSwap` at once, so the
- * old pair is back, and `copy-error`; when the recovery fails too -> `copy-recover`. -> `ok({ oldLeft })` (names of removal errors: the next pass clears `old/` again) or `fail(rule)`.
+ * The swap (spec 5.4 step 4): the marker, then for `work` and then `wt` `rename(live/<x>, old/<x>)` and `rename(next/<x>, live/<x>)`, then the marker is removed. `old/` is NOT emptied here: a process of coai's box that started before the swap (`resolve`, `status` and
+ * `cons_close` do not wait in the gate) may still use the old pair. The next refresh empties `old/` when it stages (`clearFolder`), before its box runs. A rename that fails -> `recoverSwap` at once, so the old pair is back, and `copy-error`; when the recovery
+ * fails too -> `copy-recover`. -> `ok({})` or `fail(rule)`.
  */
 export function swapCopy({ crepo, fs = nodeFs }) {
   const dirs = swapDirs(crepo);
@@ -117,5 +118,5 @@ export function swapCopy({ crepo, fs = nodeFs }) {
     if (!isFsError(e)) throw e;
     return failedSwap(crepo, fs, e);
   }
-  return ok({ oldLeft: clearFolder(fs, dirs.old) });
+  return ok({});
 }

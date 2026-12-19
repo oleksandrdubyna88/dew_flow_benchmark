@@ -83,13 +83,27 @@ test('T_EP13_swap_a_recovery_whose_rename_throws_is_copy_recover_and_no_file_was
   assert.deepEqual(listing(s.crepo), before, 'nothing was removed');
 });
 
-test('T_EP13_swap_the_first_refresh_of_a_session_passes_with_old_present_and_empty', async () => {
+test('T_EP13_swap_the_first_refresh_of_a_session_passes_with_old_present_and_empty_and_leaves_the_old_pair_in_it', async () => {
   const s = copySession('ep13-swap-v');
   assert.deepEqual(listing(path.join(s.crepo, 'old')), []);
   const r = await refreshCopy({ ...refreshArgs(s), seams: refreshSeams(s, stubRun(s).run) });
   assert.equal(r.ok, true, JSON.stringify(r));
   assert.deepEqual(s.gens(), ['new', 'new']);
-  assert.deepEqual(listing(path.join(s.crepo, 'old')), [], 'old/ is empty again, and still there');
+  const oldGen = ['work/GEN.txt', 'wt/w1/GEN.txt'].map(rel => nodeFs.readFileSync(path.join(s.crepo, 'old', rel), 'utf8'));
+  assert.deepEqual(oldGen, ['old', 'old'], 'the swap does not remove the old pair: a process of coai may still use it');
+});
+
+test('the_old_pair_is_removed_when_the_next_refresh_stages_and_not_at_the_end_of_the_swap_before_it', async () => {
+  const s = copySession('ep13-swap-late-clear');
+  const first = await refreshCopy({ ...refreshArgs(s), seams: refreshSeams(s, stubRun(s).run) });
+  assert.equal(first.ok, true, JSON.stringify(first));
+  assert.notDeepEqual(listing(path.join(s.crepo, 'old')), [], 'after the swap the old pair is still there');
+  const seen = [];
+  const box = stubRun(s);
+  const run = async (...args) => { seen.push(listing(path.join(s.crepo, 'old'))); return box.run(...args); };
+  const second = await refreshCopy({ ...refreshArgs(s), seams: refreshSeams(s, run) });
+  assert.equal(second.ok, true, JSON.stringify(second));
+  assert.deepEqual(seen, [[]], 'the staging of the next refresh emptied old/ before the box ran');
 });
 
 test('T_EP13_swap_a_state_the_fixed_order_cannot_give_is_copy_recover', () => {

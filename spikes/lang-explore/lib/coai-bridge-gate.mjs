@@ -1,9 +1,9 @@
 // The one queue of the coai bridge when a private copy is in use (E10 PR 2, spec 6): a checked call of a refreshing tool waits for its turn, and at its turn the bridge refreshes the copy, forwards the call and waits for the reply. One call at a time for the
-// whole session, because a refresh under a round that still runs could only break that round. The queue moves on when the step ends, or after `holdMs` (the call is then logged `gate-timeout`; a late reply is still delivered by the bridge). Pure scheduling:
-// the bridge gives the steps.
+// whole session, because a refresh under a round that still runs could only break that round. The queue moves on when the step ends (the upstream reply, or the end of the upstream: the bridge answers every open call then). After `holdMs` the call is only logged
+// `gate-timeout`: the gate is NOT released, for a refresh under a review that still runs upstream would swap the copy under it. A hung coai is bounded by the session's wall, not by this gate. Pure scheduling: the bridge gives the steps.
 import { COPY_SENTENCES, boundSentence } from './coai-copy-box.mjs';
 
-/** `holdMs` after which the queue moves on; `onHold(info)` and `onError(error)` are the bridge's log calls. `run` never rejects. */
+/** `holdMs` after which `onHold(info)` logs a step that still runs (the queue does NOT move on); `onError(error)` is the bridge's log call. `run` never rejects. */
 export class Gate {
   #tail = Promise.resolve();
   #closed = false;
@@ -27,13 +27,9 @@ export class Gate {
   }
 
   async #held(info, work) {
-    let timer = null;
-    const guarded = Promise.resolve(work).catch(e => this.onError(e));
-    const hold = new Promise(resolve => {
-      timer = setTimeout(() => { this.onHold(info); resolve(); }, this.holdMs);
-    });
+    const timer = setTimeout(() => this.onHold(info), this.holdMs);
     try {
-      await Promise.race([guarded, hold]);
+      await Promise.resolve(work).catch(e => this.onError(e));
     } finally {
       clearTimeout(timer);
     }

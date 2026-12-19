@@ -3,6 +3,8 @@
 > Status: **plan only, nothing implemented yet, 2026-12-19; the coai plan gate passed (round 2 `proceed`).** Scope: the implementation spec of PR 2 of
 > [PLAN_lang_comparison_v2_E10_engage.md](PLAN_lang_comparison_v2_E10_engage.md) (written by Fable; security judgement).
 
+> **Change, 2026-12-19, after the coai code gate (fix round; the text below is changed only here):** §6 point 6: after `gateHoldMs` the gate is NOT released (a `gate-timeout` log line only; it is released by the upstream reply or the upstream's end, and the session wall bounds a hung coai); §5.4 step 4: the swap does not empty `old/`, the next refresh's staging does (so a `resolve`, `status` or `cons_close` that started before the swap keeps its tree); §5.4 step 3: the host check is an allow-list (under `objects` only loose objects and pack files, under `refs` only `heads` and `tags` with 41-byte refs, a worktree id must start with a letter, a digit or `_`, every `wt` folder belongs to a listed worktree); §2.2 and §5.3: `safe.bareRepository=explicit` is a third git config key (22 keys in coai's environment, 16 in the copy box's); §5.4: a `copy-bound` result names its bound (`bound`) and the refusal states that limit and a remedy that fits it; `COPY_BOUNDS` gains `objectBytes`, `refDepth`, `refEntries` and `gitTimeoutMs`.
+
 Parent stories document: E10 (§4 EP-D6, EP-D9, EP-D12; §5 PR 2). Base: [PLAN_lang_comparison_v2_E10_pr1.md](PLAN_lang_comparison_v2_E10_pr1.md)
 (merged, #305), its §3, §4 and §9 risk 1. All `file:line` references are at `origin/main` `598fae26`. Paths with no folder
 are in `spikes/lang-explore/`; `mgb/` means `spikes/minigit-bench/`. The test list is one part of this spec, in its own
