@@ -28,6 +28,20 @@ const need = (result, what) => {
   return result.value;
 };
 
+/** The keys that the tests' `plan.coai.extra` may add to coai's environment (the stub and the fake CLI read them); no other key, so a seam cannot set a proxy, a secret or a loader variable. */
+export const SEAM_EXTRA_KEYS = Object.freeze(['FAKECLI_MODE', 'FAKECLI_STDOUT', 'STUB_HANDSHAKE', 'STUB_HOLD_MS', 'STUB_MCP_CALLS', 'STUB_MCP_TIMEOUT_MS', 'STUB_MODE']);
+const SEAM_NAMES = Object.freeze(['programs', 'command', 'extraRo', 'copyCommand', 'extra']);
+
+const isSet = value => value !== undefined && value !== null;
+
+/** Why `plan.coai` cannot be used, or `null`: a session with the agy login (a real pass) takes none of the tests' seams, and `extra` takes only `SEAM_EXTRA_KEYS`. */
+export function seamsRefusal(coai) {
+  const used = SEAM_NAMES.filter(name => isSet(coai[name]));
+  if (isSet(coai.login) && used.length > 0) return `coai: the test seams (${used.join(', ')}) are not allowed in a session with a login`;
+  const stray = Object.keys(coai.extra ?? {}).filter(key => !SEAM_EXTRA_KEYS.includes(key));
+  return stray.length > 0 ? `coai: extra holds a key that is not a listed key (${stray.join(', ')})` : null;
+}
+
 /** Remove the copy folder, a fixed child of the session folder. */
 function removeCrepo(layout) {
   if (path.dirname(layout.crepo) !== layout.dir) throw new Error(`refusing to remove ${layout.crepo}: it is not a child of the session folder`);
@@ -70,6 +84,8 @@ function startBox({ plan, stack, d, outcome }) {
  */
 export async function startCoaiSession({ plan, stack, d }) {
   const { layout, coai } = plan;
+  const refused = seamsRefusal(coai);
+  if (refused !== null) throw new Error(refused);
   const outcome = { stop: null, db: null };
   const refresh = await startCopy({ plan, stack });
   const proxy = await d.egressProxy({ socketPath: layout.sockets.coaiProxy, allow: coai.hosts, log: line => appendFileSync(layout.files.coaiEgressLog, `${JSON.stringify(line)}\n`, { mode: 0o600 }) });

@@ -915,7 +915,7 @@ and only then sends the call upstream; `lib/coai-bridge-gate.mjs` (`Gate`) holds
 ### The process session's coai side (E10 PR 2, spec 7)
 
 The launch (`minigit-bench/lib/session-launch.mjs`) imports nothing from here: for `plan.arm === 'process'` it calls the dependency `d.startCoai` (default `null`; a launch with none stops at start-up and names it). `lib/coai-session.mjs` `startCoaiSession({ plan, stack, d })`
-is that dependency, and the host measurement (`coai-measure-pass.mjs`) uses it too, so both start the copy, the box and the bridge by one road. `plan.coai` = `{ view, hosts, pin, login: 'agy' | null, programs, command, extraRo, copyCommand, extra }`; the last five are the tests'.
+is that dependency, and the host measurement (`coai-measure-pass.mjs`) uses it too, so both start the copy, the box and the bridge by one road. `plan.coai` = `{ view, hosts, pin, login: 'agy' | null, programs, command, extraRo, copyCommand, extra }`; the last five are the tests', and `startCoaiSession` refuses them all (a thrown error, before anything is made) when `login` is set; `extra` takes only the keys of `SEAM_EXTRA_KEYS` (the stub's and the fake CLI's), so a seam cannot set a proxy, a secret or a loader variable.
 
 ```mermaid
 flowchart TB
