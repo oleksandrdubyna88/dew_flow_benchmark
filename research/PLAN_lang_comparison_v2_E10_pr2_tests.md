@@ -1,6 +1,6 @@
 # PLAN — language comparison v2, E10 PR 2: the tests of the launch seams and of the private copy
 
-> Status: **plan only, nothing implemented yet, 2026-12-19.** Scope: the test list (§8) of
+> Status: **IMPLEMENTED, 2026-12-20.** Implemented by #306 (101fb0d1): the tests T-EP6 to T-EP8 and T-EP13 to T-EP16 of the PR 2 spec. Deviation: none recorded. Checked: the test list against the module docs' test table; not re-run for this promotion. Before: **plan only, nothing implemented yet, 2026-12-19.** Scope: the test list (§8) of
 > [PLAN_lang_comparison_v2_E10_pr2.md](PLAN_lang_comparison_v2_E10_pr2.md), in its own file to keep that spec under the size limit.
 
 This file is one part of the PR 2 spec. It has no decision of its own: the goal, the design, the build order, the risks and
