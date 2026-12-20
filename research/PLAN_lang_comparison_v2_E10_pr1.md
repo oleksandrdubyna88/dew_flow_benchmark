@@ -1,6 +1,6 @@
 # PLAN — language comparison v2, E10 PR 1: coai's box, the bridge and the settings snapshot
 
-> Status: **plan only, nothing implemented yet, 2026-12-18.** Scope: the implementation spec of PR 1 of
+> Status: **IMPLEMENTED, 2026-12-20.** Implemented by #305 (598fae26): coai's own sandbox, the bridge, the settings snapshot and the measured vendor host list. Deviation: entry 14.2 replaced this PR's binds of the live work tree with a private copy, built in PR 2 (#306). Checked: the merge commit's message and the module docs; the unticked test list was not re-run for this promotion. Before: **plan only, nothing implemented yet, 2026-12-18.** Scope: the implementation spec of PR 1 of
 > [PLAN_lang_comparison_v2_E10_engage.md](PLAN_lang_comparison_v2_E10_engage.md) (written by Fable; security judgement).
 
 Parent stories document: E10 (§3, §4 EP-D3 to EP-D7, EP-D11, EP-D12, §5 PR 1). The owner's decision of 2026-12-18
