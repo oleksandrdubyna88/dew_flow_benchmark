@@ -9,6 +9,7 @@
 import { scanCandidate } from './leak-candidate.mjs';
 import { benchLine, exitOfGroups, refusedLine, scannedLine, taskRead } from './leak-repos-lines.mjs';
 import { DEFAULT_BASE_REF, given, isAlone, optionsProblem, setupOf } from './leak-repos-setup.mjs';
+import { publishedState, valueFor } from './leak-published-state.mjs';
 import { scanTaskRepository } from './leak-task-repo.mjs';
 import { benchHalf, openedMaterial, progressOf, withSealedOpened } from './leak.mjs';
 import { REPO } from './paths.mjs';
@@ -58,14 +59,14 @@ async function benchPart({ values, material, io, say }) {
   return benchHalf({ values, io, material: material.value, say: line => say(benchLine(line)) });
 }
 
-/** The parts that run, in order, each `{ exit, refusal? }`: the bench and the task repository unless a candidate is alone, then the candidate when there is one. */
-async function runParts({ setup, values, io, material, say }) {
+/** The parts that run, in order, each `{ exit, refusal? }`: the bench and the task repository unless a candidate is alone, then the candidate when there is one. Each part scans its own view of the material (`valueFor`: the published files in force for it are no needles). */
+async function runParts({ setup, values, io, material, say, state }) {
   const parts = [];
   if (!isAlone(values)) {
-    parts.push(await benchPart({ values, material, io, say }));
-    parts.push(await taskPart({ task: setup.task, values, material: material.value, io, say }));
+    parts.push(await benchPart({ values, material: { ...material, value: valueFor(material.value, state, 'general') }, io, say }));
+    parts.push(await taskPart({ task: setup.task, values, material: valueFor(material.value, state, 'general'), io, say }));
   }
-  if (setup.candidate !== null) parts.push(await candidatePart({ candidate: setup.candidate, material: material.value, io, say }));
+  if (setup.candidate !== null) parts.push(await candidatePart({ candidate: setup.candidate, material: valueFor(material.value, state, 'candidate'), io, say }));
   return parts;
 }
 
@@ -87,6 +88,9 @@ export async function leakcheckRepos({ values, io, explore, say }) {
 async function scanAll({ setup, values, io, explore, say }) {
   const material = await openedMaterial({ values, io, explore });
   if (!material.ok) return { exit: 4, message: material.reason };
-  const parts = await runParts({ setup, values, io, material, say });
+  const state = await publishedState({ value: material.value, setup, io });
+  if (!state.ok) return { exit: 4, message: state.reason };
+  if (!state.value.none) say(state.value.line);
+  const parts = await runParts({ setup, values, io, material, say, state: state.value });
   return { exit: Math.max(0, ...parts.map(p => p.exit)), message: parts.map(p => p.refusal).filter(Boolean).join('\n') };
 }
