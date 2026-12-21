@@ -147,9 +147,9 @@ export async function scanRepository({ repoRoot, material, range, progress = () 
 }
 
 /** The history texts, and the hash of every blob of the range (the `file` tier; there is no range to walk without one), or the refusal that makes the scan not clean. */
-async function withBlobs({ history, asked, repoRoot, progress }) {
+async function withBlobs({ history, asked, repoRoot }) {
   if (!history.ok || asked === null) return history;
-  const blobs = await historyBlobHashes({ repo: repoRoot, walk: [asked], progress });
+  const blobs = await historyBlobHashes({ repo: repoRoot, walk: [asked] });
   return blobs.ok ? ok([...history.value, ...blobs.value]) : fail(`${blobs.reason}: the history is not checked, so the check is not clean`);
 }
 
@@ -158,7 +158,7 @@ async function readHistory({ repoRoot, range, progress }) {
   const asked = range === undefined ? await defaultRange(repoRoot) : range;
   const history = await historyTexts(repoRoot, asked);
   if (history.ok) progress(`scanning the git history of ${asked ?? 'HEAD'} (${history.value.length} texts)`);
-  return withBlobs({ history, asked, repoRoot, progress });
+  return withBlobs({ history, asked, repoRoot });
 }
 
 /** The result of a scan: clean, or a failure naming where (the files and the history texts), never what. */

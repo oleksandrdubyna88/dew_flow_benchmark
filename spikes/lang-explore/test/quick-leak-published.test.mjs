@@ -7,7 +7,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { PUBLISHED_PATH } from '../lib/leak-published.mjs';
 import { commit, git } from './quick-leak-repos-fixture.mjs';
-import { CASE_LINE, DEFECT, GEN, ORACLE, SLUGS, benchWith, head, publicOf, publishedFiles, refLine, registryText, run, taskRepo, taskRepoLocal, withGitFailing, world } from './quick-leak-published-fixture.mjs';
+import { CASE_LINE, DEFECT, GEN, ORACLE, benchWith, head, publicOf, publishedFiles, refLine, registryText, run, taskRepo, taskRepoLocal, withGitFailing, world } from './quick-leak-published-fixture.mjs';
 
 const candidateOf = files => { const repo = taskRepo(files); return { repo, sha: head(repo) }; };
 const fine = (r, what = '') => assert.equal(r.exit, 0, `${what} ${r.said}`);
@@ -143,7 +143,7 @@ test('The_ref_is_a_constant_a_task_base_branch_puts_nothing_in_force_an_unresolv
   const unborn = await run(w, { bench, task: taskRepo(publishedFiles(w), { onMain: false }) });
   assert.equal(unborn.exit, 5, 'findings, not a refusal');
   assert.match(unborn.said, /in force: 0 of 2 at the task repository's origin\/main not resolved/);
-  const broken = await withGitFailing(`tasks/${SLUGS['04']}`, () => run(w, { bench, task: taskRepo(publishedFiles(w)) }));
+  const broken = await withGitFailing('tasks', () => run(w, { bench, task: taskRepo(publishedFiles(w)) }));
   assert.equal(broken.exit, 4, broken.said);
   assert.match(broken.said, /could not be read/);
 });
