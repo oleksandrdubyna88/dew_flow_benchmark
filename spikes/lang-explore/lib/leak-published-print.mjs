@@ -22,8 +22,13 @@ function tasksOf(values, explore) {
   return task.value.quick === true ? ok([task.value]) : fail(`task ${values.task} is not a quick task`);
 }
 
-/** The regular files under a folder, as paths relative to it, outside the build-output folders. */
-const filesUnder = dir => (lstatSync(dir, { throwIfNoEntry: false }) === undefined ? [] : readdirSync(dir, { recursive: true, withFileTypes: true }).filter(e => e.isFile()).map(e => path.relative(dir, path.join(e.parentPath, e.name))).filter(rel => !BUILD_OUTPUT.test(rel)).sort());
+/** A relative path with the separators of the platform written as `/`, the form the registry holds (and `BUILD_OUTPUT` and `isSafePath` read). `sep` is a seam for a test. */
+export const toPosix = (rel, sep = path.sep) => rel.split(sep).join('/');
+
+const isFolder = dir => lstatSync(dir, { throwIfNoEntry: false })?.isDirectory() === true;
+
+/** The regular files under a folder, as `/` paths relative to it, outside the build-output folders, sorted (after the paths are written the registry's way). */
+const filesUnder = dir => readdirSync(dir, { recursive: true, withFileTypes: true }).filter(e => e.isFile()).map(e => toPosix(path.relative(dir, path.join(e.parentPath, e.name)))).filter(rel => !BUILD_OUTPUT.test(rel)).sort();
 
 /** The sentence refusing a private folder that holds a link (never read through, never skipped), or null. */
 const linkProblem = (task, ctx) => { const found = privateLinks({ root: ctx.dir, refsDir: ctx.refsDir }); return found.length === 0 ? null : `task ${task.id}: the private side holds a link (${found.join(', ')}), which is not read through and not skipped`; };
@@ -31,12 +36,22 @@ const linkProblem = (task, ctx) => { const found = privateLinks({ root: ctx.dir,
 /** The entry of one file, in the registry's order of keys. */
 const entryOf = ({ task, kind, source, place, bytes }) => ({ task: task.id, kind, source, public: place, sha256: sha256Of(bytes) });
 
-/** `ok([entry])` of a task's reference files, or a refusal for a name outside the character set. */
+const placeOf = (task, rel) => `tasks/${slugOf(task)}/reference/${rel}`;
+
+/** The sentence refusing a file name outside the character set or a public path that is too long, or null. */
+function referencesProblem(task, ctx, names) {
+  const bad = names.find(rel => !isSafePath(rel));
+  if (bad !== undefined) return `task ${task.id}: a file name outside the character set A-Z a-z 0-9 . _ @ + -: ${bad}`;
+  const long = names.find(rel => !isSafePath(placeOf(task, rel)));
+  return long === undefined ? null : `task ${task.id}: the public path of ${long} is longer than the registry allows (240 characters) or has an unsafe segment: shorten the name or leave the file out`;
+}
+
+/** `ok([entry])` of a task's reference files, or a refusal. */
 function referencesOf(task, ctx) {
   const names = filesUnder(ctx.refsDir);
-  const bad = names.find(rel => !isSafePath(rel));
-  if (bad !== undefined) return fail(`task ${task.id}: a file name outside the character set A-Z a-z 0-9 . _ @ + -: ${bad}`);
-  return ok(names.map(rel => entryOf({ task, kind: 'reference', source: rel, place: `tasks/${slugOf(task)}/reference/${rel}`, bytes: readFileSync(path.join(ctx.refsDir, rel)) })));
+  const problem = referencesProblem(task, ctx, names);
+  if (problem !== null) return fail(problem);
+  return ok(names.map(rel => entryOf({ task, kind: 'reference', source: rel, place: placeOf(task, rel), bytes: readFileSync(path.join(ctx.refsDir, rel)) })));
 }
 
 /** `ok(entry)` of a task's trap table, which must be the frozen manifest byte for byte. */
@@ -49,12 +64,18 @@ function trapTableOf(task, ctx, record) {
   return ok(entryOf({ task, kind: 'trap-table', source: 'manifest.json', place: `tasks/${slugOf(task)}/trap-table.json`, bytes }));
 }
 
+/** The sentence refusing a task's private folders: the references folder is not there (or is not a folder), or a folder holds a link; or null. */
+function folderProblem(task, ctx) {
+  if (!isFolder(ctx.refsDir)) return `task ${task.id}: the references folder ${path.basename(ctx.refsDir)} is missing or is not a folder, so the registry would be incomplete`;
+  return linkProblem(task, ctx);
+}
+
 /** `ok([entry])` of one task: its references, then its trap table. */
 function entriesOf(task, { home, record }) {
   const dir = taskPaths(task, home).heldoutDir;
   const ctx = { dir, refsDir: refsDirOf(dir) };
-  const links = linkProblem(task, ctx);
-  if (links !== null) return fail(links);
+  const folders = folderProblem(task, ctx);
+  if (folders !== null) return fail(folders);
   const refs = referencesOf(task, ctx);
   const table = refs.ok ? trapTableOf(task, ctx, record) : refs;
   return table.ok ? ok([...refs.value, table.value]) : table;

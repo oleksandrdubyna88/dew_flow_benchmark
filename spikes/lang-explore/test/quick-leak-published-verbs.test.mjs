@@ -2,13 +2,14 @@
 // private copies and, with a candidate, with the candidate's own blobs in both directions. INVENTED content, temp repositories, a temp private side.
 import '../../minigit-bench/test/fake-home.mjs';
 import assert from 'node:assert/strict';
-import { mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { ok } from '../../minigit-bench/lib/result.mjs';
 import { main } from '../explore.mjs';
 import { cmdPublishedCheck } from '../lib/leak-published-commands.mjs';
-import { cmdPublishedPrint } from '../lib/leak-published-print.mjs';
+import { cmdPublishedPrint, toPosix } from '../lib/leak-published-print.mjs';
+import { BUILD_OUTPUT } from '../lib/leak-material.mjs';
 import { parsePublished } from '../lib/leak-published.mjs';
 import { commit, git } from './quick-leak-repos-fixture.mjs';
 import { noRecord } from './quick-leak-fixture.mjs';
@@ -49,6 +50,39 @@ test('Published_print_refuses_a_link_a_name_outside_the_character_set_and_a_mani
   assert.equal(c.exit, 4);
   assert.match(c.said, /manifest\.json is not the frozen manifest/);
   for (const r of [a, b, c]) assert.doesNotMatch(r.said, /"schema"/, 'a refused run prints no registry');
+});
+
+test('Published_print_refuses_a_references_folder_that_is_missing_or_is_not_a_folder_and_prints_no_registry', () => {
+  const frozenOf = w => frozenWith(w, ['04']);
+  const missing = world();
+  rmSync(path.dirname(path.dirname(refsPath(missing, '04', 'csharp/Rule.cs'))), { recursive: true });
+  const a = printed(missing, { task: '04' }, { frozenFile: frozenOf(missing) });
+  assert.equal(a.exit, 4);
+  assert.match(a.said, /task 04: the references folder refs-04 is missing or is not a folder, so the registry would be incomplete/);
+  const notFolder = world();
+  const folder = path.dirname(path.dirname(refsPath(notFolder, '04', 'csharp/Rule.cs')));
+  rmSync(folder, { recursive: true });
+  writeFileSync(folder, 'a file where the folder should be\n');
+  const b = printed(notFolder, { task: '04' }, { frozenFile: frozenOf(notFolder) });
+  assert.equal(b.exit, 4);
+  assert.match(b.said, /the references folder refs-04 is missing or is not a folder/);
+  for (const r of [a, b]) assert.doesNotMatch(r.said, /"schema"/, 'a refused run prints no registry');
+});
+
+test('A_path_is_written_with_slashes_before_the_build_folders_the_safe_path_rule_and_the_sort_read_it', () => {
+  assert.equal(toPosix('csharp\\bin\\Debug\\out.dll', '\\'), 'csharp/bin/Debug/out.dll', 'the separator of another platform');
+  assert.equal(BUILD_OUTPUT.test(toPosix('csharp\\bin\\Debug\\out.dll', '\\')), true, 'and the build-folder rule then sees it');
+  assert.equal(BUILD_OUTPUT.test('csharp\\bin\\Debug\\out.dll'), false, 'the control: unconverted, it does not');
+  assert.equal(toPosix(['a', 'b', 'c.cs'].join(path.sep)), 'a/b/c.cs', 'a path joined with this platform\'s separator');
+});
+
+test('Published_print_refuses_a_public_path_that_is_longer_than_the_registry_allows_and_says_which_file', () => {
+  const long = `csharp/${'n'.repeat(215)}.cs`;
+  const w = world({ refs: { '04': { [long]: 'x\n' } } });
+  const r = printed(w, { task: '04' }, { frozenFile: frozenWith(w, ['04']) });
+  assert.equal(r.exit, 4, r.said);
+  assert.match(r.said, /task 04: the public path of csharp\/n{215}\.cs is longer than the registry allows \(240 characters\)/);
+  assert.doesNotMatch(r.said, /"schema"/);
 });
 
 test('Published_print_without_a_task_prints_the_six_tasks_of_the_freeze', () => {
