@@ -102,3 +102,36 @@ test('Nothing_a_run_prints_names_a_private_text', async () => {
   for (const [what, r] of runs) { noText(r, what); assert.notEqual(r.said.length + r.progress.length, 0, `${what}: the run printed something`); }
   assert.equal(runs[2][1].exit, 5);
 });
+
+test('A_witness_copy_that_one_commit_of_the_range_adds_and_a_later_one_removes_is_a_finding_in_both_repositories', async () => {
+  const witnessLines = [refLine('04', 1), refLine('04', 2)];
+  const w = world({ witnessLines });
+  const bench = benchWith(registryText(w));
+  const witnessCopy = `${witnessLines.join('\n')}\n`;
+  const published = publishedFiles(w);
+  const task = taskRepo(published);
+  commit(task, { 'notes/witness-copy.cs': witnessCopy }, 'add a copy of a witness');
+  commit(task, { 'notes/witness-copy.cs': null }, 'remove it again');
+  const inTask = await run(w, { bench, task });
+  found(inTask, /task repository[\s\S]*blob [0-9a-f]{12} of the history \(notes\/witness-copy\.cs\) \(file, task 04, mutants\/W-04-01\/csharp\/Rule\.cs\)/, 'a copy that is in no tree but is in the history a push publishes');
+  assert.doesNotMatch(inTask.said, /pub-ref|only-the-witness/, 'no text');
+  const clean = taskRepo(published);
+  commit(clean, { 'notes/other.md': 'a note of no interest\n' }, 'add a note');
+  commit(clean, { 'notes/other.md': null }, 'remove it');
+  fine(await run(w, { bench, task: clean }), 'control: a history without the copy is clean');
+  const base = head(bench);
+  commit(bench, { 'notes/witness-copy.cs': witnessCopy }, 'add a copy of a witness');
+  commit(bench, { 'notes/witness-copy.cs': null }, 'remove it again');
+  found(await run(w, { bench, task: clean, values: { range: `${base}..HEAD` } }), /blob [0-9a-f]{12} of the history \(notes\/witness-copy\.cs\) \(file, task 04/, 'the bench half: the same copy in the range');
+});
+
+test('A_blob_of_the_history_that_cannot_be_hashed_makes_the_scan_a_refusal_and_not_a_clean_one', async () => {
+  const w = world();
+  const bench = benchWith(registryText(w));
+  const task = taskRepo(publishedFiles(w));
+  commit(task, { 'notes/big.bin': `\0${'x'.repeat(4096)}` }, 'add a binary file (its patch is a one-line notice)');
+  const r = await run(w, { bench, task, io: { gitLimits: { blobs: 2000, blobBytes: 1024, commits: 200, readBytes: 1024 } } });
+  assert.equal(r.exit, 4, r.said);
+  assert.match(r.said, /over the read limit, so it cannot be hashed/);
+  assert.doesNotMatch(r.said, /\[task repository [^\]]*\] clean/, 'the task repository half is not called clean');
+});

@@ -10,7 +10,7 @@ import { failed, finished, git, gitText } from './leak-git.mjs';
 export const DEFAULT_LIMITS = Object.freeze({ blobs: 2000, blobBytes: 64 * 1024 * 1024, commits: 200, readBytes: 256 * 1024 * 1024 });
 
 /** What one object costs in a batch beyond its bytes: its header line. */
-const HEADER_COST = 128;
+export const HEADER_COST = 128;
 
 const stop = (kind, text) => fail(`git's answer ${text}`, { kind });
 
@@ -91,7 +91,7 @@ function parsedOrCut(r, ids) {
 }
 
 /** `ok(Map(oid -> Buffer))` of one batch of blobs: one `git cat-file --batch`, every id accounted for. */
-async function readBlobBatch({ repo, ids, limits }) {
+export async function readBlobBatch({ repo, ids, limits }) {
   const r = await git(repo, ['cat-file', '--batch'], { input: ids.map(id => `${id}\n`).join(''), bytes: true, maxBytes: limits.readBytes });
   if (!r.ok || r.value.code !== 0) return failed('the files of the tree', r);
   return parsedOrCut(r, ids);

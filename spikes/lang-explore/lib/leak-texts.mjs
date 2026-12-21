@@ -3,15 +3,15 @@
 // text was never in the bench's baseline commit, so every line that matches is a finding.
 import { fail, ok } from '../../minigit-bench/lib/result.mjs';
 import { workingFiles } from './leak-git-read.mjs';
-import { publicFinding, scanFiles, scanText, uniqueFindings } from './leak-scan.mjs';
+import { publicFinding, scanFiles, scanHash, scanText, uniqueFindings } from './leak-scan.mjs';
 import { verifyCandidates } from './leak-verify.mjs';
 
 /** A finding as it is reported: without its haystack lines, with the repository it was found in. */
 const reported = (repo, rename = file => file) => f => ({ ...publicFinding(f), repo, file: rename(f.file) });
 
-/** Texts `[{ name, raw, diff }]` through the tiers and the verify step: `{ found, binary }`, the findings still carrying the haystack lines they were seen in (a baseline check needs them; `reported` drops them). */
+/** Texts `[{ name, raw, diff }]` (or hash-only items `{ name, fileHash }`, the blobs of a history) through the tiers and the verify step: `{ found, binary }`, the findings still carrying the haystack lines they were seen in (a baseline check needs them; `reported` drops them). */
 export function foundInTexts({ texts, material }) {
-  const done = texts.map(t => scanText({ name: t.name, raw: t.raw, diff: t.diff, whole: t.whole === true, material }));
+  const done = texts.map(t => (t.fileHash === undefined ? scanText({ name: t.name, raw: t.raw, diff: t.diff, whole: t.whole === true, material }) : scanHash({ name: t.name, fileHash: t.fileHash, material })));
   const pending = done.flatMap(d => d.pending);
   const found = uniqueFindings([...done.flatMap(d => d.findings), ...verifyCandidates(pending, material)]);
   return { found, binary: texts.filter((_, i) => done[i].binary).map(t => t.name) };
