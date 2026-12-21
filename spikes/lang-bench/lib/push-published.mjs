@@ -1,9 +1,8 @@
 // The registry of published material, as the push check uses it (plan todo/PLAN_lang_comparison_v2_publication.md §7.2, P16). The registry file is the one `spikes/lang-explore/inputs/published.json`; the ONE parser is
 // `leak-published.mjs` of the explore spike (the same one `leakcheck` calls). Here: read the text at the published ref of the bench repository, one batch read like the public plans (`push-public.mjs`), a file absent at the ref means
 // "no registry", anything else fails closed; and apply what the parsed registry says to the findings of one blob. An exemption acts only on the registered bytes at the registered path, and `secrets` is never dropped.
-import { createHash } from 'node:crypto';
 import { fail, ok } from '../../minigit-bench/lib/result.mjs';
-import { PUBLISHED_PATH } from './published-registry.mjs';
+import { PUBLISHED_PATH, sha256Of } from './published-registry.mjs';
 import { runBatchCatFile } from './push-git.mjs';
 import { PUBLIC_REF } from './push-public.mjs';
 
@@ -23,8 +22,6 @@ export async function readRegistryText({ repo, ref = PUBLIC_REF }) {
 
 /** Map(public path -> { sha256, pushExempt }) of a parsed registry's entries (the entries that list no word are kept: they are still registered). */
 export const exemptionsOf = files => new Map(files.map(f => [f.public, Object.freeze({ sha256: f.sha256, pushExempt: f.pushExempt })]));
-
-const sha256Of = bytes => createHash('sha256').update(bytes).digest('hex');
 
 const matches = (entry, bytes) => entry !== undefined && bytes !== undefined && sha256Of(bytes) === entry.sha256;
 

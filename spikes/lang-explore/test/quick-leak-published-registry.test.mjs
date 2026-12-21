@@ -2,10 +2,12 @@
 // fill is in) parses and is consistent with the held-out record, with no private file read. INVENTED content, temp repositories, a temp private side.
 import '../../minigit-bench/test/fake-home.mjs';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { INPUTS } from '../lib/paths.mjs';
+import { fileHashesOf, hashOfLatin1 } from '../lib/leak-file-hashes.mjs';
+import { tmpDir } from '../../minigit-bench/test/helpers.mjs';
 import { PUBLISHED_PATH, PUSH_EXEMPT_WORDS, parsePublished } from '../lib/leak-published.mjs';
 import { noRecord } from './quick-leak-fixture.mjs';
 import { benchWith, frozenWith, head, publishedFiles, registryText, run, taskRepo, world } from './quick-leak-published-fixture.mjs';
@@ -71,4 +73,18 @@ test('The_committed_registry_when_it_is_there_parses_is_unique_and_holds_the_fro
   for (const entry of parsed.value.files.filter(f => f.kind === 'trap-table')) assert.equal(entry.sha256, frozen[entry.task]?.manifestSha256, `entry ${entry.n}: a trap table is the frozen manifest`);
   assert.equal(new Set(parsed.value.files.map(f => f.public)).size, parsed.value.files.length, 'the public paths are unique');
   assert.equal(PUBLISHED_PATH, 'spikes/lang-explore/inputs/published.json');
+});
+
+test('The_whole_file_hashes_group_equal_files_by_hash_skip_an_empty_file_and_leave_the_given_lists_alone', () => {
+  const dir = tmpDir('p-hashes');
+  writeFileSync(path.join(dir, 'a.cs'), 'same bytes\n');
+  writeFileSync(path.join(dir, 'b.cs'), 'same bytes\n');
+  writeFileSync(path.join(dir, 'c.cs'), 'other bytes\n');
+  writeFileSync(path.join(dir, 'empty.cs'), '');
+  const tasks = [{ id: '04', heldout: { dir, refsDir: dir } }, { id: '05', heldout: { dir, refsDir: dir } }];
+  const files = Object.freeze(['a.cs', 'b.cs', 'c.cs', 'empty.cs'].map(rel => Object.freeze({ base: dir, rel, source: `refs/${rel}` })));
+  const map = fileHashesOf(tasks, () => files);
+  assert.deepEqual(map.get(hashOfLatin1('same bytes\n')), [{ task: '04', source: 'refs/a.cs' }, { task: '04', source: 'refs/b.cs' }, { task: '05', source: 'refs/a.cs' }, { task: '05', source: 'refs/b.cs' }]);
+  assert.deepEqual(map.get(hashOfLatin1('other bytes\n')), [{ task: '04', source: 'refs/c.cs' }, { task: '05', source: 'refs/c.cs' }]);
+  assert.equal(map.size, 2, 'the empty file has no entry');
 });
