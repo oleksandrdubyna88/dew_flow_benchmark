@@ -9,7 +9,9 @@ import { fail, ok } from '../../minigit-bench/lib/result.mjs';
 import { parseCredits } from './push-credits.mjs';
 import { aidNeedles, parseKnownNeedles } from './push-needles.mjs';
 import { parseOwnSecrets } from './push-secrets.mjs';
+import { parsePublished } from './published-registry.mjs';
 import { readPublicPlans } from './push-public.mjs';
+import { exemptionsOf, readRegistryText } from './push-published.mjs';
 import { stackMatchers } from './runner-text.mjs';
 
 const spikePath = relative => fileURLToPath(new URL(`../${relative}`, import.meta.url));
@@ -106,7 +108,30 @@ export async function loadInputs(options) {
   if (!ownSecrets.ok) return ownSecrets;
   const stackWords = loadStackWords(options.stackWords);
   if (!stackWords.ok) return stackWords;
-  return ok({ aids: aids.value, known: known.value, stackWords: stackWords.value, credits, templateFiles: templateFiles.value, ownSecrets: ownSecrets.value });
+  const published = await loadPublished(options);
+  if (!published.ok) return published;
+  return ok({ published: published.value, aids: aids.value, known: known.value, stackWords: stackWords.value, credits, templateFiles: templateFiles.value, ownSecrets: ownSecrets.value });
+}
+
+/** True when the public texts are named and no bench repository is: the offline seam, which reads no plans and no registry. */
+const isOfflineSeam = ({ publicTexts, benchRepo }) => publicTexts.length > 0 && benchRepo === undefined;
+
+/**
+ * ok(null) when no registry is in play, else ok(Map(path -> { sha256, pushExempt })): the registry of published material at the bench's `origin/main`, through the one parser. A file absent at the ref means none; an unreadable or
+ * invalid one fails closed (`env`). With the public texts NAMED and no bench repository named (the offline seam that also skips the plans' read) no registry is read.
+ */
+async function loadPublished(options) {
+  const { benchRepo } = options;
+  if (isOfflineSeam(options)) return ok(null);
+  const text = await readRegistryText({ repo: benchRepo ?? BENCH_REPO });
+  if (!text.ok) return text;
+  return text.value === null ? ok(null) : registryOf(text.value);
+}
+
+/** ok(Map(path -> { sha256, pushExempt })) of the registry text through the one parser, or an `env` fail. */
+function registryOf(text) {
+  const parsed = parsePublished(text);
+  return parsed.ok ? ok(exemptionsOf(parsed.value.files)) : fail(`${parsed.reason}; the check does not run without it`, { kind: 'env' });
 }
 
 /** ok([{ label, value }]): the values of the named secret files, or of the default two that exist; a NAMED file that cannot be read is an `env` fail. */

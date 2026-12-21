@@ -6,6 +6,7 @@ import { checkCreditTerms, carriesKnownText } from './push-credits.mjs';
 import { EXIT } from './push-exit.mjs';
 import { branchTip, changesOf, newCommits, basePairs, newObjects, readBlobs, readFileAt, tipTree, verifyNotMoved } from './push-range.mjs';
 import { TASK_REPO_URL, verifyFresh, verifyOrigin } from './push-remote.mjs';
+import { countExempt } from './push-published.mjs';
 import { sequence } from './push-sequence.mjs';
 import { attributionFindings, COMMIT_MESSAGE, entryFindings, flatten, keptFindings, messageFindings, placementEntries, scanEntries, scanText, SUBMODULE } from './push-scan.mjs';
 import { findSubmoduleProblems, findSymlinks } from './push-shape.mjs';
@@ -68,8 +69,10 @@ async function scanBranch({ repo, branch, rev, dest, inputs, refuseNul, progress
   if (!blobs.ok) return blobs;
   progress(`scanning ${entries.length + placement.length} files and ${messages.length} messages`);
   const bytesOf = e => (e.fresh || e.placementOnly ? blobs.value.get(e.oid) : undefined);
-  const found = keptFindings([...messageFindings(messages, inputs), ...[...entries, ...placement].flatMap(e => entryFindings(e, bytesOf(e), inputs, { refuseNul }))]);
-  return ok({ commits: head.value.commits.length, tip: head.value.tip, found, files, tree: tree.value });
+  const kept = keptFindings([...messageFindings(messages, inputs), ...[...entries, ...placement].flatMap(e => entryFindings(e, bytesOf(e), inputs, { refuseNul }))]);
+  const found = kept.filter(f => f.byDecision !== true);
+  const published = inputs.published === null || inputs.published === undefined ? undefined : { entries: inputs.published.size, ...countExempt(kept.filter(f => f.byDecision === true)) };
+  return ok({ commits: head.value.commits.length, tip: head.value.tip, found, published, files, tree: tree.value });
 }
 
 /** Branch-level findings by check name: the README's structure, the credit terms, the stack folders and the tree's shape. */
@@ -120,7 +123,7 @@ export async function checkBranch({ repo, branch, inputs, tip, dest, expectedOri
   const tree = scan.ok ? await tipFindings({ repo, branch, inputs, scan: scan.value }) : scan;
   if (!tree.ok) return errorResult(label, tree);
   const all = [...scan.value.found, ...flatten(tree.value, undefined)];
-  return verdict(groupChecks(NAMES, all), label, { commits: scan.value.commits, tip: scan.value.tip, branch, tokens: tokenLine(inputs) });
+  return verdict(groupChecks(NAMES, all), label, { commits: scan.value.commits, tip: scan.value.tip, branch, tokens: tokenLine(inputs), published: scan.value.published });
 }
 
 /** The bench's own branch (consult C6b, D2): only the leak and the secret scans, over the new commits. */
@@ -128,7 +131,7 @@ export async function checkSelf({ repo, branch, inputs, progress = NO_PROGRESS }
   const label = `${repo} ${branch} (bench branch)`;
   const scan = await scanBranch({ repo, branch, inputs, refuseNul: false, progress, placementScan: false });
   if (!scan.ok) return errorResult(label, scan);
-  return verdict(groupChecks(SELF_NAMES, scan.value.found), label, { commits: scan.value.commits, tip: scan.value.tip, branch, tokens: tokenLine(inputs) });
+  return verdict(groupChecks(SELF_NAMES, scan.value.found), label, { commits: scan.value.commits, tip: scan.value.tip, branch, tokens: tokenLine(inputs), published: scan.value.published });
 }
 
 /**
@@ -152,6 +155,7 @@ const headerLines = result => [
   `push-check: ${result.label}${result.commits === undefined ? '' : ` (${plural(result.commits)})`}`,
   ...(result.error ? [`error: ${result.error}`] : []),
   ...(result.tokens ? [row('leak tokens', result.tokens)] : []),
+  ...(result.published === undefined || result.published.entries === 0 ? [] : [`${'published by decision'.padEnd(24)}${result.published.findings} finding(s) in ${result.published.files} file(s) not reported`]),
   ...(result.tip ? [row('tip', result.tip), row('push', `git push <url> ${result.tip}:refs/heads/${result.branch}`)] : []),
 ];
 
