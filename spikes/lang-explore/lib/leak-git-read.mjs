@@ -2,6 +2,7 @@
 // size alone. Files are read by `git cat-file --batch` over ids whose sizes `ls-tree -l` gave (a batch holds at most `blobs` files and `blobBytes` bytes, and never more than the read limit); a history is read per range of commits
 // (`log --no-walk --stdin`), and a range whose output the read limit cut is split in halves and read again, down to one commit (one commit's output beyond the limit is a refusal naming that commit). Every object asked for must come
 // back exactly once: a missing object, a cut answer and an answer that ended early are each a refusal with a reason of its own. Progress is one line per phase and per batch, in counts only.
+import { createHash } from 'node:crypto';
 import { fail, ok } from '../../minigit-bench/lib/result.mjs';
 import { failed, finished, git, gitText } from './leak-git.mjs';
 
@@ -125,7 +126,7 @@ export async function treeTexts({ repo, commit, label, limits = DEFAULT_LIMITS, 
   const bodies = await readAllBlobs({ repo, batches, limits, say });
   if (!bodies.ok) return bodies;
   const named = listed.value.blobs.map(b => ({ name: `${label}:${b.file}`, body: bodies.value.get(b.oid) }));
-  return ok({ texts: named.filter(n => n.body !== undefined).map(n => ({ name: n.name, raw: n.body.toString('latin1'), diff: false })), unreadable: named.filter(n => n.body === undefined).map(n => n.name), modules: listed.value.modules });
+  return ok({ texts: named.filter(n => n.body !== undefined).map(n => ({ name: n.name, raw: n.body.toString('latin1'), diff: false, whole: true })), unreadable: named.filter(n => n.body === undefined).map(n => n.name), modules: listed.value.modules });
 }
 
 /** `ok([commit id])` of the history `walk` names, in git's order. */
@@ -190,4 +191,42 @@ export async function stagedText(repo, limits = DEFAULT_LIMITS) {
 export async function workingFiles(repo) {
   const r = await gitText(repo, ['ls-files', '--cached', '--others', '--exclude-standard', '-z', '--'], 'the file list of the working tree');
   return r.ok ? ok([...new Set(r.value.split('\0').filter(Boolean))].sort()) : r;
+}
+
+const REGULAR_MODES = new Set(['100644', '100755']);
+
+/** One `ls-tree -l` entry as `{ mode, type, oid, size, file }` (`size` is `-` for a tree: NaN). */
+function modeEntry(entry) {
+  const tab = entry.indexOf('\t');
+  const [mode, type, oid, size] = entry.slice(0, tab).split(/ +/);
+  return { mode, type, oid, size: Number(size), file: entry.slice(tab + 1) };
+}
+
+const isRegularBlob = e => e.type === 'blob' && REGULAR_MODES.has(e.mode);
+
+/** The bounded batches that read the distinct regular blobs of `regular` that are not over the read limit. */
+function batchesOf(regular, limits) {
+  const unique = [...new Map(regular.map(b => [b.oid, { id: b.oid, cost: b.size + HEADER_COST }])).values()].filter(item => item.cost <= limits.readBytes);
+  return planBatches(unique, { count: limits.blobs, bytes: Math.min(limits.blobBytes, limits.readBytes) });
+}
+
+const sha256Hex = body => (body === undefined ? null : createHash('sha256').update(body).digest('hex'));
+
+/** What one listed path is: `{ regular, sha256 }` (`sha256` is null for a file that is not regular or was not read). */
+const blobAnswer = (entry, regular, bodies) => ({ regular, sha256: regular ? sha256Hex(bodies.get(entry.oid)) : null });
+
+/**
+ * The files of `paths` as `commit` of `repo` holds them, read in bounded batches: `ok(Map(path -> { regular, sha256 }))`. A path the commit does not hold is not in the map; `regular` is false for a link, a submodule or a tree; `sha256` is the
+ * hash of a regular file's bytes, or null for one over the read limit (it cannot equal a registered file). A git failure is a refusal.
+ */
+export async function pathBlobs({ repo, commit, paths, limits = DEFAULT_LIMITS }) {
+  if (paths.length === 0) return ok(new Map());
+  const listed = await gitText(repo, ['ls-tree', '-z', '-l', '--full-tree', commit, '--', ...paths], 'the registered public files');
+  if (!listed.ok) return listed;
+  const wanted = new Set(paths);
+  const entries = listed.value.split('\0').filter(Boolean).map(modeEntry).filter(e => wanted.has(e.file));
+  const regular = entries.filter(isRegularBlob);
+  const bodies = await readAllBlobs({ repo, batches: batchesOf(regular, limits), limits, say: () => {} });
+  if (!bodies.ok) return bodies;
+  return ok(new Map(entries.map(e => [e.file, blobAnswer(e, regular.includes(e), bodies.value)])));
 }
