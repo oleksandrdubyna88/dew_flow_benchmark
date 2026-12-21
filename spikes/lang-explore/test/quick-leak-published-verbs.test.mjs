@@ -7,10 +7,11 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { ok } from '../../minigit-bench/lib/result.mjs';
 import { main } from '../explore.mjs';
+import { pathBlobs } from '../lib/leak-git-read.mjs';
 import { cmdPublishedCheck } from '../lib/leak-published-commands.mjs';
 import { cmdPublishedPrint, toPosix } from '../lib/leak-published-print.mjs';
 import { BUILD_OUTPUT } from '../lib/leak-material.mjs';
-import { parsePublished } from '../lib/leak-published.mjs';
+import { parsePublished, sha256Of } from '../lib/leak-published.mjs';
 import { commit, git } from './quick-leak-repos-fixture.mjs';
 import { noRecord } from './quick-leak-fixture.mjs';
 import { SLUGS, benchWith, entryFor, frozenWith, head, publicOf, publishedFiles, refLine, refsPath, registryText, taskRepo, world } from './quick-leak-published-fixture.mjs';
@@ -183,4 +184,15 @@ test('Both_verbs_are_commands_of_the_command_line', async () => {
   assert.equal(parsePublished(said.join('\n')).ok, true);
   const bench = benchWith('', { none: true });
   assert.equal(await main(['published-check'], { ...seams, repoRoot: bench }), 4, 'no registry is a refusal for the check');
+});
+
+test('Path_blobs_lists_the_tree_once_so_a_registry_of_tens_of_thousands_of_paths_is_not_one_argv', async () => {
+  const repo = taskRepo({ 'tasks/04-rule-api/reference/a.cs': 'one\n', 'tasks/04-rule-api/reference/b.cs': 'two\n' });
+  const many = Array.from({ length: 40_000 }, (_, i) => `tasks/04-rule-api/reference/generated/${'n'.repeat(40)}-${i}.cs`);
+  const paths = ['tasks/04-rule-api/reference/a.cs', ...many, 'tasks/04-rule-api/reference/b.cs'];
+  const got = await pathBlobs({ repo, commit: head(repo), paths });
+  assert.equal(got.ok, true, got.reason);
+  assert.deepEqual([...got.value.keys()].sort(), ['tasks/04-rule-api/reference/a.cs', 'tasks/04-rule-api/reference/b.cs']);
+  assert.equal(got.value.get('tasks/04-rule-api/reference/a.cs').sha256, sha256Of(Buffer.from('one\n')));
+  assert.equal(got.value.get('tasks/04-rule-api/reference/b.cs').regular, true);
 });

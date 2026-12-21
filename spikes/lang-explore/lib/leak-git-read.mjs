@@ -215,13 +215,16 @@ const sha256Hex = body => (body === undefined ? null : createHash('sha256').upda
 /** What one listed path is: `{ regular, sha256 }` (`sha256` is null for a file that is not regular or was not read). */
 const blobAnswer = (entry, regular, bodies) => ({ regular, sha256: regular ? sha256Hex(bodies.get(entry.oid)) : null });
 
+/** The first path segment of each path, once: the tree is listed under these (a few names), never under every path (a registry of thousands of files would be one argv too long for the system). */
+const topFolders = paths => [...new Set(paths.map(p => p.split('/')[0]))];
+
 /**
  * The files of `paths` as `commit` of `repo` holds them, read in bounded batches: `ok(Map(path -> { regular, sha256 }))`. A path the commit does not hold is not in the map; `regular` is false for a link, a submodule or a tree; `sha256` is the
  * hash of a regular file's bytes, or null for one over the read limit (it cannot equal a registered file). A git failure is a refusal.
  */
 export async function pathBlobs({ repo, commit, paths, limits = DEFAULT_LIMITS }) {
   if (paths.length === 0) return ok(new Map());
-  const listed = await gitText(repo, ['ls-tree', '-z', '-l', '--full-tree', commit, '--', ...paths], 'the registered public files');
+  const listed = await gitText(repo, ['ls-tree', '-r', '-z', '-l', '--full-tree', commit, '--', ...topFolders(paths)], 'the registered public files');
   if (!listed.ok) return listed;
   const wanted = new Set(paths);
   const entries = listed.value.split('\0').filter(Boolean).map(modeEntry).filter(e => wanted.has(e.file));
