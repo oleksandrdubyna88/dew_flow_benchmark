@@ -11,7 +11,7 @@ const reported = (repo, rename = file => file) => f => ({ ...publicFinding(f), r
 
 /** Texts `[{ name, raw, diff }]` through the tiers and the verify step: `{ found, binary }`, the findings still carrying the haystack lines they were seen in (a baseline check needs them; `reported` drops them). */
 export function foundInTexts({ texts, material }) {
-  const done = texts.map(t => scanText({ name: t.name, raw: t.raw, diff: t.diff, material }));
+  const done = texts.map(t => scanText({ name: t.name, raw: t.raw, diff: t.diff, whole: t.whole === true, material }));
   const pending = done.flatMap(d => d.pending);
   const found = uniqueFindings([...done.flatMap(d => d.findings), ...verifyCandidates(pending, material)]);
   return { found, binary: texts.filter((_, i) => done[i].binary).map(t => t.name) };
