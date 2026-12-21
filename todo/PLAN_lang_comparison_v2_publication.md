@@ -182,6 +182,12 @@ The coai code gate runs on the pull request's diff with this plan as its scope (
 **Step 0** runs `push-check.mjs --repo "$TASK" --branch <candidate>` on the local candidate with Parts 1 and 2. It pushes nothing.
 The result is one dated line in this plan: the count of findings per named check.
 
+*2026-12-21, step 0, lead:* candidate `ef9df6d` (Parts 1 and 2 over `origin/main` `f3d256e`), exit 1. `leakcheck`, `secrets`,
+`attribution`, `family-names`, `known-task-credits`, `stack-folders`, `tree-shape`: PASS. `run-base-text`: FAIL (1), a
+*decision id* (`\bD[0-9]{1,2}\b`) at `tasks/08-ledger-api/reference/csharp/Money.cs:31`; the matched token is `D2`, read as a
+.NET number format, not a plan id. So bench pull request 2 is needed for one `pushExempt` entry (`run-base-text`), after the
+owner's word (O5).
+
 | Check that refuses | What happens |
 |---|---|
 | none | Nothing is built. The line says so. |
