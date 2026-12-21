@@ -49,7 +49,7 @@ All paths are from the bench repository's root. `LE` is `spikes/lang-explore/lib
 | F6 | The gate records have a second rule with no list: any `h` and three digits is a finding. | `LE/leak-gates.mjs:9` |
 | F7 | The note shingles are six-word windows minus those of the plans and the pins file. A person's reading (`leak-reviewed.json`, hashes only, outside git) is the only way to exempt a private line, phrase or chunk. | `LE/leak.mjs:88`, `:96`, `LE/leak-reviewed.mjs:1-15` |
 | F8 | The task repository's half and the candidate scan use the same material, with no baseline exemption. The task half scans the tree at HEAD, so published lines fail on every later run. | `LE/leak-task-repo.mjs:56`, `LE/leak-candidate.mjs:73`, `LE/leak-texts.mjs:1-3` |
-| F9 | `manifest.json` holds `caseCount`, `cases` (ids and two sha256 per case), `traps`, `witnesses`, `load`, and **`references`: free text per stack, "the author's notes; never read by the tool"**. | `LE/package-manifest.mjs:3-7`, `:15` |
+| F9 | The code allows a free-text `references` key (`LE/package-manifest.mjs:7`, `:15`); the six real manifests have none (lead, 2026-12-21). Their free text is per case: `note` (one line on what the hidden case tests) and `comparison` (the comparison word). | lead's read, O2 |
 | F10 | The road into the task repository: a pull request, pushed through the `pre-push` hook, which runs the push check on the exact sha. It has no CI (no `.github/` at `f3d256e`), so its pull requests follow merge condition 5: the bench-side checks run on a checkout of the head and are recorded in the pull request. | `spikes/lang-bench/push-check.mjs:1-34`, `research/PLAN_lang_comparison_v2_E8_F2.md:106-116` |
 | F11 | The push check has rules that `leakcheck` does not have: six-word runs and literal tokens of the private test-design aids, secrets, for every path a link rule, the known-task needles and the family names, and under `tasks/` the plan-id patterns (for example a `D` and one or two digits). | `LB/push-check.mjs:16`, `LB/push-visible.mjs:6-19`, `LB/push-needles.mjs:45-81` |
 | F12 | Parent D52 (3): an exemption of the push check names an approved value at an approved place (a path, or a passage pinned by its hash), never a class of text. | `todo/PLAN_lang_comparison_v2.md:1323` |
@@ -324,7 +324,7 @@ The real material is used only by the lead: step a3, step b and step d. Their ob
 - **Exemption by text is wide by nature.** Once an entry is in force, a private code line that equals one of its lines is
   invisible wherever it stands. A witness whose defect is a removed, short or boilerplate line has no needle; only a byte-equal
   copy is found (P13), not a partial paste. No tool copies `mutants/`, and the registry cannot name them (P11).
-- **The trap table's `references` field is free text (F9)**, published byte for byte. A person reads the six texts before the push (O2).
+- **The trap table's per-case `note` texts are free text (F9)**, published byte for byte; read on 2026-12-21 (O2).
 - **The trap table holds the sha256 of each case pair.** Anyone can confirm a guessed case file with it; nobody can derive a case from it.
 - **After the publication the six tasks cannot serve a new blind series**: a run base cut from the tip of `main` would hold
   the answers. This is the parent's decided end state; the frozen tag and commit are unchanged (F14).
@@ -353,11 +353,13 @@ No table, cache or process is added. Per run the check reads 166 private files a
 | # | Question | Recommendation |
 |---|---|---|
 | O1 | Parent D49 says the blind-adjudication packets are "published with the final record". They may hold case text. Do they stay private? | Yes, private. This plan does not publish them. |
-| O2 | The trap tables are published byte for byte, with the `references` free text of each manifest (F9). The go of 2026-12-21 named trap rows, case ids with hashes and the witness list. | A person reads the six texts at step a2. If one holds case text, stop and decide: a table without that field is a new file that no longer equals `manifestSha256`. |
+| O2 | The free text of the trap tables (F9). | Done 2026-12-21: the lead read the 140 `note` and the `comparison` values; no input, output or expected value. |
 | O3 | The private line scan is changed outside git (§8). | Approve with this plan, as on 2026-11-10. |
 | O4 | If step a3 shows many shingle findings, reading each one may be too slow. | Decide then, with the count: the person-reviewed list (P8), or the alternative of P8 as a plan change. |
 | O5 | One `pushExempt` entry: `run-base-text` for `tasks/08-ledger-api/reference/csharp/Money.cs` (step 0: the token `D2`, a .NET number format, matches the decision-id pattern at line 31). | Approve; the exemption holds for these exact bytes at this exact path only. |
 | O6 | The two README rows (§7.3). | Approve the text, or give another. |
+
+*Owner, 2026-12-21: "принимаю все рекомендед" — O1, O3, O5, O6 as recommended; O2 read by the lead.*
 
 ## 14. Boundary with the closeout plan
 
@@ -373,7 +375,7 @@ Order: this plan can run before or after item 1. Item 3 (the credential check) s
 
 - [ ] Bench pull request 1 is merged: the registry is read at `origin/main`, verified against the private copies, in force only where its bytes are public, and wrong registries are refused (T8 to T10, T24 to T27).
 - [ ] The tests T1 to T27 pass, each with its red, green, red record; the whole suites of `spikes/lang-explore` and `spikes/lang-bench` pass plain and with `BENCH_REQUIRE_SANDBOX=1`.
-- [ ] `published.json` is on `main` with 166 entries, and a person compared its paths with the owner's list and read the six `references` texts.
+- [ ] `published.json` is on `main` with 166 entries, and a person compared its paths with the owner's list and the per-case notes were read (O2).
 - [ ] `published.json` holds the one `pushExempt` entry, after the owner's word (O5).
 - [ ] The line scan's change and its acceptance L1 to L6 are recorded as a dated line in `spikes/lang-bench/inputs/checkpoints.md`.
 - [ ] The owner received the residual counts by tier (step a3); every residual finding ended by one of the ends of §9.1.
