@@ -260,6 +260,8 @@ The script is outside git, so no pull request changes it. The team lead changes 
 | c | lead | The publication pull request in the task repository (P15), with the record of §7.1. Merge. | Merged; the merge sha is recorded. |
 | d | lead | Fetch both repositories. `M` is the commit of the task repository's fetched `origin/main`; `$TASK` is a new clone checked out at `M`. Run `published-check --candidate-repo "$TASK" --candidate M` (it reads the published blobs: a missing, changed or extra file fails), `leakcheck --task-repo "$TASK"` over both repositories (its registry line must say 166 of 166 in force), and the line scan on both. Record `M` and each exit. Then one bench pull request: item 2 of the closeout plan closed, a dated line at the parent's *Publication* item with `M`, this plan promoted with its deviations. | All exit 0 on both repositories; `M` and the results are recorded. |
 
+*2026-12-21, lead: a2 and a3 done; 163 entries (the owner left out three `ref.py.bak-20261112`); dry run clean on all four checks after 55 reviewed entries. Record: `spikes/lang-bench/inputs/checkpoints.md`, same date.*
+
 ### 9.1 Residual findings: reported, never exempted by a tool
 
 With the registry read, a finding in the candidate is one of these. Each goes to the owner as a count; a person reads each place.
