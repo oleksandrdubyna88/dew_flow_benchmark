@@ -147,3 +147,15 @@ test('A_git_that_fails_while_the_registrys_commit_is_asked_for_is_a_refusal_and_
   const plain = await run(w, { bench: benchWith('', { none: true }), task });
   assert.match(plain.progress, /published registry: none at origin\/main/, 'a file that is absent at a resolved commit is "none" (plan P5)');
 });
+
+test('A_reference_samples_folder_is_a_copy_of_the_public_samples_so_it_has_no_file_hash_and_another_reference_file_still_has_one', async () => {
+  const sample = 'sample-only\n';
+  const extra = 'extra-only\n';
+  const w = world({ refs: { '04': { 'samples/s01.in': sample, 'csharp/Extra.cs': extra } } });
+  const registered = { '04': ['csharp/Rule.cs', 'node/rule.js'] };
+  const bench = benchWith(registryText(w, { files: registered }));
+  const published = publishedFiles(w, registered);
+  fine(await run(w, { bench, candidate: candidateOf({ ...published, 'tasks/04-rule-api/samples/s01.in': sample, 'csharp/04-rule-api/samples/s01.in': sample }) }), 'a public sample byte-equal to refs/samples/<file> is no finding');
+  const copy = await run(w, { bench, candidate: candidateOf({ ...published, 'notes/extra-copy.cs': extra }) });
+  found(copy, /notes\/extra-copy\.cs \(file, task 04, refs\/csharp\/Extra\.cs\)/, 'a byte-equal copy of another reference file is still a file finding');
+});

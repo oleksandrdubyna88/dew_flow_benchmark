@@ -80,6 +80,14 @@ const codeNeedle = (raw, { source, line, task, runnerLines, collided }) => {
 /** The private code files a task's needles come from, `[{ base, rel, source }]`: the folder's references, mutants, oracle files and generator, and a quick task's `refsDir` files. The one list the needles and the `file` tier's hashes share. */
 export const codeFileList = ({ root, refsDir = null }) => [...codeFiles(root).map(rel => ({ base: root, rel, source: rel })), ...quickRefFiles(refsDir)];
 
+const SAMPLES_PART = 'samples/';
+
+/**
+ * The files whose whole-file hash the `file` tier takes: `codeFileList` less a quick task's `refs-NN/samples/`. A reference's samples are a byte-equal copy of the task's public samples (owner's decision of 2026-11-10, the private line scan's
+ * `SKIP_REF_PART`), so they are no private file to find. Only that folder of the references: every other reference file, the held-out files, mutants, the generator and the oracle files keep their hashes. The line tiers are not changed.
+ */
+export const hashedFileList = args => codeFileList(args).filter(f => !(args.refsDir && f.base === args.refsDir && f.rel.startsWith(SAMPLES_PART)));
+
 /** The code needles of a task's folder (`{ text, task, source, line }`, the first of each text); a quick task's `refsDir` adds its reference files. `collided` (a `Set`), when given, collects the texts dropped because a public file (the runner, a template) holds the same line: the collisions, counted and never needles. */
 export function codeNeedles({ root, task, runnerLines = new Set(), refsDir = null, collided }) {
   const files = codeFileList({ root, refsDir });
@@ -181,7 +189,7 @@ function buildTiers({ tasks, runnerLines = new Set(), grammarLines = new Set(), 
   const sources = tasks.map(t => ({ id: t.id, casesDir: t.heldout.casesDir, reviewed, ...(t.quick === true ? { grammar: grammarLines } : {}) }));
   return ok({
     substrings: sub.value.needles, substringIndex: buildSubstringIndex(sub.value.needles), skipped: sub.value.skipped, collisions: sub.value.collisions, shingleTexts: shingles.value.texts, shingleOwners: shingles.value.owners, tasks: tasks.map(t => t.id), baselines: Object.fromEntries(tasks.map(t => [t.id, { commit: t.baselineCommit ?? null, born: t.heldoutBorn ?? null }])),
-    fileHashes: fileHashesOf(tasks.map(t => ({ id: t.id, heldout: t.heldout })), codeFileList), caseSources: sources, hash, lineKeys: buildLineKeys(sources, hash), windowKeys: buildWindowKeys(sources, hash), chunkKeys: buildChunkKeys(sources), codeByKey: codeByKey(sub.value.needles.filter(n => n.kind === 'code'), hash),
+    fileHashes: fileHashesOf(tasks.map(t => ({ id: t.id, heldout: t.heldout })), hashedFileList), caseSources: sources, hash, lineKeys: buildLineKeys(sources, hash), windowKeys: buildWindowKeys(sources, hash), chunkKeys: buildChunkKeys(sources), codeByKey: codeByKey(sub.value.needles.filter(n => n.kind === 'code'), hash),
   });
 }
 
