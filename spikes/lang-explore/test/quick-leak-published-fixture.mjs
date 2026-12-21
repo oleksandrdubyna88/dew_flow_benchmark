@@ -1,8 +1,7 @@
 // Fixtures of the published-registry tests (plan todo/PLAN_lang_comparison_v2_publication.md §10): a private side of INVENTED content for one or two quick tasks (references, a witness that is a copy of a reference with one defect line,
 // a generator, an oracle file, a case, a manifest), the registry that publishes the references and the trap table, a bench repository whose `origin/main` holds it (or only its branch does), a task repository that holds the published
 // files (or not), and one way to run `leakcheck` over them. Temp folders only: never the real private side, never a real repository. Not a test file.
-import { execFileSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { casesTreeHash } from '../lib/heldout-quick.mjs';
 import { PUBLISHED_PATH, sha256Of } from '../lib/leak-published.mjs';
@@ -120,11 +119,17 @@ export function run(w, { bench, task = null, candidate = null, values = {}, io =
 /** The head commit of a repository. */
 export const head = repo => git(repo, 'rev-parse', 'HEAD').trim();
 
-/** `fn` run with the `git` on PATH wrapped by a script that fails (exit 128, no output) for every `ls-tree` call whose arguments hold `pattern`, and runs the real git for the rest: a git that fails while the public blobs are read. */
-export async function withGitFailing(pattern, fn) {
+/** The first `git` executable on PATH, found by looking in each folder (no shell, no process). */
+export const gitOnPath = () => (process.env.PATH ?? '').split(path.delimiter).map(dir => path.join(dir, 'git')).find(file => existsSync(file));
+
+/**
+ * `fn` run with the `git` on PATH wrapped by a script that fails (exit 128, no output) for every `command` call (default `ls-tree`) whose arguments hold `pattern`, and runs the real git for the rest: a git that fails while the public blobs
+ * (or the registry's commit) are read.
+ */
+export async function withGitFailing(pattern, fn, command = 'ls-tree') {
   const dir = tmpDir('p-gitfail');
-  const real = execFileSync('sh', ['-c', 'command -v git'], { encoding: 'utf8' }).trim();
-  writeFileSync(path.join(dir, 'git'), `#!/bin/sh\ncase "$*" in *ls-tree*'${pattern}'*) exit 128;; esac\nexec '${real}' "$@"\n`, { mode: 0o755 });
+  const real = gitOnPath();
+  writeFileSync(path.join(dir, 'git'), `#!/bin/sh\ncase "$*" in *${command}*'${pattern}'*) exit 128;; esac\nexec '${real}' "$@"\n`, { mode: 0o755 });
   const before = process.env.PATH;
   process.env.PATH = `${dir}${path.delimiter}${before}`;
   try { return await fn(); } finally { process.env.PATH = before; }

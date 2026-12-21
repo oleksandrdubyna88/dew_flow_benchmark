@@ -14,17 +14,22 @@ const REGULAR = new Set(['100644', '100755']);
 const short = sha => sha.slice(0, 12);
 const readFailure = what => fail(`the published registry (${PUBLISHED_PATH}) could not be read: ${what}`);
 
-const resolved = run => run.code === 0 && !run.timedOut && !run.truncated;
+const askedAndAnswered = run => !run.timedOut && !run.truncated && [0, 1].includes(run.code);
+const failureOf = run => (run.timedOut ? 'timed out' : run.truncated ? 'output cut' : `exit ${run.code}`);
 const why = r => (r.ok ? `exit ${r.value.code}` : r.reason);
 const isRegularBlob = (mode, type) => type === 'blob' && REGULAR.has(mode);
 const blobOf = ([mode, type, oid]) => (isRegularBlob(mode, type) ? ok({ oid }) : readFailure('the entry is not a regular file'));
 const fieldsOf = entry => entry.slice(0, entry.indexOf('\t')).split(' ');
 
-/** `ok(sha)` of the commit `ref` names, `ok(null)` when it does not resolve, a refusal when git cannot run at all. */
+/**
+ * `ok(sha)` of the commit `ref` names, `ok(null)` when git says plainly that it does not resolve (`rev-parse --verify --quiet` exits 1: the state of a fixture and of a checkout with no `origin/main`, plan P5), a refusal for anything else: git
+ * that did not run, a run that timed out or was cut, an exit that is neither 0 nor 1. Only a ref git answered for is "no registry"; a failure to ask is never read as one.
+ */
 async function commitOf(repo, ref) {
   const r = await git(repo, ['rev-parse', '--verify', '--quiet', '--end-of-options', `${ref}^{commit}`]);
   if (!r.ok) return readFailure(`git did not run (${r.reason})`);
-  return resolved(r.value) ? ok(r.value.stdout.trim()) : ok(null);
+  if (!askedAndAnswered(r.value)) return readFailure(`git rev-parse failed (${failureOf(r.value)})`);
+  return r.value.code === 0 ? ok(r.value.stdout.trim()) : ok(null);
 }
 
 /** `ok({ oid })` of the registry's blob at `commit`, `ok(null)` when the file is not there, a refusal when git fails or the entry is not a regular file. */

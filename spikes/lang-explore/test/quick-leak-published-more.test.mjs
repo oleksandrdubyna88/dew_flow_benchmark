@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { commit, git } from './quick-leak-repos-fixture.mjs';
-import { CASE_LINE, DEFECT, GEN, ORACLE, benchWith, frozenWith, head, publishedFiles, refLine, refsPath, registryText, run, taskRepo, witnessPath, world } from './quick-leak-published-fixture.mjs';
+import { CASE_LINE, DEFECT, GEN, ORACLE, benchWith, frozenWith, head, publishedFiles, refLine, refsPath, registryText, run, taskRepo, withGitFailing, witnessPath, world } from './quick-leak-published-fixture.mjs';
 
 const candidateOf = files => { const repo = taskRepo(files); return { repo, sha: head(repo) }; };
 const fine = (r, what = '') => assert.equal(r.exit, 0, `${what} ${r.said}`);
@@ -134,4 +134,16 @@ test('A_blob_of_the_history_that_cannot_be_hashed_makes_the_scan_a_refusal_and_n
   assert.equal(r.exit, 4, r.said);
   assert.match(r.said, /over the read limit, so it cannot be hashed/);
   assert.doesNotMatch(r.said, /\[task repository [^\]]*\] clean/, 'the task repository half is not called clean');
+});
+
+test('A_git_that_fails_while_the_registrys_commit_is_asked_for_is_a_refusal_and_not_no_registry', async () => {
+  const w = world();
+  const bench = benchWith(registryText(w));
+  const task = taskRepo(publishedFiles(w));
+  const broken = await withGitFailing('origin/main', () => run(w, { bench, task }), 'rev-parse');
+  assert.equal(broken.exit, 4, broken.said);
+  assert.match(broken.said, /the published registry \(spikes\/lang-explore\/inputs\/published\.json\) could not be read: git rev-parse failed \(exit 128\)/);
+  assert.doesNotMatch(broken.said, /clean/, 'nothing was scanned');
+  const plain = await run(w, { bench: benchWith('', { none: true }), task });
+  assert.match(plain.progress, /published registry: none at origin\/main/, 'a file that is absent at a resolved commit is "none" (plan P5)');
 });
