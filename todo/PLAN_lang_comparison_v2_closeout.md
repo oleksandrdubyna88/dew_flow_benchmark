@@ -70,7 +70,21 @@ four.
 ## 5. Definition of Done
 
 - [ ] Item 1: the parent and E1 are in `research/` with their status lines; the tests of §2 pass; `plan-lifecycle.mjs` is clean.
-- [ ] Item 2: the owner saw the exact list and the destination and gave the go; the publication is done and `leakcheck` is clean.
+- [x] Item 2: the owner saw the exact list and the destination and gave the go; the publication is done and `leakcheck` is clean.
+  *(2026-12-22: the owner's go of 2026-12-21; task repository pull request #13, merge commit `a154db9b`, 163 files; `leakcheck` over the bench repository and the task repository's `main` clean, `published-check` exit 0, the line scan 0 hits. The README rows were left out; see the final report §7.)*
 - [ ] Item 3: the teardown is checked against the live state and the result is one dated line in the parent.
 - [ ] Items 4 to 9: each done, or dropped with a reason in this file.
 - [ ] This plan is promoted when the boxes above are closed.
+
+## 6. Boundary: item 2 is built by the publication plan (2026-12-21)
+
+The owner gave the go for item 2 on 2026-12-21. The published files would make `leakcheck` fail on every later scan, so item 2
+has its own plan: [PLAN_lang_comparison_v2_publication.md](../research/PLAN_lang_comparison_v2_publication.md). This is not a new item.
+
+| Item | Which plan builds it | The other plan's part |
+|---|---|---|
+| The registry of published material, the `leakcheck` change, the conditional push-check change | the publication plan | none |
+| The publication pull request in the task repository and its checks | the publication plan | this plan's item 2 names it and is closed by it |
+| Items 1 and 3 to 9 | this plan | none; disjoint. Item 1 changes `PUBLIC_PLAN_PATHS`; if it merges first, the publication plan's parent link changes |
+
+Order: item 3 stays first. The publication plan can run before or after item 1.

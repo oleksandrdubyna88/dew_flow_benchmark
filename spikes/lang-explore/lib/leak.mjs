@@ -1,4 +1,5 @@
-// The leak check of the pilot (D41: no case value, no mutant, no trap name, no reference line and no private-note sentence ever enters git). It reads EVERY task's private material: for each task whose held-out folder is
+// The leak check of the pilot (D41: no case value, no mutant, no trap name, no reference line and no private-note sentence ever enters git, except the files that `inputs/published.json` at `origin/main` registers, each verified by its
+// sha256 against the private copy and in force only where its bytes are public: lib/leak-published*.mjs). It reads EVERY task's private material: for each task whose held-out folder is
 // there, the expected-output lines, the reference, mutant and oracle lines (`brute.py`, `handcheck.md`) and the task's private notes' six-word shingles are the needles of v1's leak check over the repository and the branch
 // range. The needles of task NN come from its own `heldout-NN/` only (`leakNeedles` takes one folder). A code needle that is also a line of the committed agent-visible runner is dropped
 // (a collision, `committedRunnerLines`); case lines and note shingles never are. Plans in `todo/` and `research/` and the pins file are public by decision.
@@ -13,6 +14,7 @@ import { withOpenedHeldout } from './heldout-lifecycle.mjs';
 import { isQuick } from './quick.mjs';
 import { leakGates } from './leak-gates.mjs';
 import { quickManifestIds } from './package-manifest.mjs';
+import { openPublished } from './leak-published-state.mjs';
 import { listOf } from './idlist.mjs';
 import { buildMaterial, materialCounts } from './leak-material.mjs';
 import { loadReviewed } from './leak-reviewed.mjs';
@@ -67,10 +69,12 @@ const idsOfHeldout = held => {
   return quick.ok ? ok([...new Set([...(held.traps ?? []), ...quick.value])]) : quick;
 };
 
-/** The ids of every task present, or the first refusal. */
+/** The ids of every task present, or the first refusal: `ok({ ids, byTask })` (`byTask` is `{ task: [ids] }`: a published trap table takes its own task's ids out of the public notes' list, see `idsFor`). */
 function idsOfAll(present) {
-  const lists = present.map(l => idsOfHeldout(l.held.value));
-  return lists.find(r => !r.ok) ?? ok([...new Set(lists.flatMap(r => r.value))]);
+  const lists = present.map(l => ({ task: l.task.id, ids: idsOfHeldout(l.held.value) }));
+  const refused = lists.find(l => !l.ids.ok);
+  if (refused) return refused.ids;
+  return ok({ ids: [...new Set(lists.flatMap(l => l.ids.value))], byTask: Object.fromEntries(lists.map(l => [l.task, l.ids.value])) });
 }
 
 /** The public files (`research/lang-v2/*.md` under `repo`) in which any of `ids` occurs as a whole word: `[file name]`, never the id. */
@@ -145,10 +149,10 @@ export function leakMaterial({ home, explore, only = null, publicText = decidedP
   return built.ok ? withIds({ built: built.value, present, tasks, loaded, reviewed: reviewed.value }) : built;
 }
 
-/** The leak material with the ids of every task present (a manifest that cannot be read is a refusal): `ok({ material, ids, scanned, absent, reviewed })` | `fail`. */
+/** The leak material with the ids of every task present (a manifest that cannot be read is a refusal): `ok({ material, ids, gateIds, idsByTask, scanned, absent, reviewed })` | `fail`. `ids` is the list the public notes are scanned for and `gateIds` the one the gate records are; they are one list here (a registry makes `ids` shorter, see leak-published-state.mjs). */
 function withIds({ built, present, tasks, loaded, reviewed }) {
   const ids = idsOfAll(present);
-  return ids.ok ? ok({ material: built, ids: ids.value, scanned: tasks.map(x => x.id), absent: loaded.filter(l => !l.held.ok).map(l => l.task.id), reviewed: reviewed.counts }) : ids;
+  return ids.ok ? ok({ material: built, ids: ids.value.ids, gateIds: ids.value.ids, idsByTask: ids.value.byTask, scanned: tasks.map(x => x.id), absent: loaded.filter(l => !l.held.ok).map(l => l.task.id), reviewed: reviewed.counts }) : ids;
 }
 
 const orNone = ids => (ids.length === 0 ? 'none' : listOf(ids));
@@ -172,14 +176,14 @@ function materialOf({ values, io, explore, runnerLines, grammarLines }) {
 }
 
 /** The failure of the id scan (the files that name a mutant or trap id as a word), or null. */
-const idProblem = (r, material) => {
-  const named = r.ok ? leakIds({ ids: material.ids }) : [];
+const idProblem = (r, material, repoRoot) => {
+  const named = r.ok ? leakIds({ repo: repoRoot, ids: material.ids }) : [];
   return named.length > 0 ? withReviewed(`leakcheck FAILED: a mutant or trap id of the held-out material is a word in ${listOf(named)}`, material) : null;
 };
 
 /** The failure of the gate-record scan (`leak-gates.mjs`): lines of `spikes/lang-bench/inputs/gates/` that hold a case id, a witness or trap id, a case line or a window of the notes, by file, line and kind; or null. */
 const gateProblem = ({ repoRoot, material }) => {
-  const found = leakGates({ repoRoot, ids: material.ids, material: material.material });
+  const found = leakGates({ repoRoot, ids: material.gateIds ?? material.ids, material: material.material });
   return found.length === 0 ? null : withReviewed(`leakcheck FAILED: ${found.length} line(s) of the gate records hold what a gate record must not: ${found.map(f => `${f.file}:${f.line} (${f.kind})`).join(', ')}`, material);
 };
 
@@ -200,16 +204,20 @@ export function withSealedOpened({ values, io, explore }, fn) {
 }
 
 /**
- * The material of the command, built once for every repository it scans, while the caller holds the sealed quick tasks open (`withSealedOpened`): `ok({ material, ids, scanned, absent, reviewed })` | `fail(sentence)`. The
- * runner's committed lines and the quick tasks' grammar set are read from the bench repository (`io.repoRoot`), as always.
+ * The material of the command, built once for every repository it scans, while the caller holds the sealed quick tasks open (`withSealedOpened`): `ok({ material, ids, gateIds, idsByTask, scanned, absent, reviewed, published })` | `fail(sentence)`. The
+ * runner's committed lines and the quick tasks' grammar set are read from the bench repository (`io.repoRoot`), as always; so is the registry of published material (`published`: what `openPublished` gives, read at `origin/main` and verified
+ * against the private copies BEFORE anything is built: a registry that is there and wrong is a refusal).
  */
 export async function openedMaterial({ values, io, explore }) {
   const repoRoot = io.repoRoot ?? REPO;
   const progress = progressOf(io);
+  const published = await openPublished({ repoRoot, io, explore, progress });
+  if (!published.ok) return published;
   progress(`building the material of tasks ${values.task ?? taskIds(explore).join(', ')}`);
   const material = await materialOf({ values, io, explore, runnerLines: await committedRunnerLines({ repoRoot }), grammarLines: await publicLines({ repoRoot, io }) });
-  if (material.ok) progress(`material: ${materialCounts(material.value.material)}`);
-  return material;
+  if (!material.ok) return material;
+  progress(`material: ${materialCounts(material.value.material)}`);
+  return ok({ ...material.value, published: published.value });
 }
 
 /**
@@ -222,7 +230,7 @@ export const commandMaterial = ctx => withSealedOpened(ctx, () => openedMaterial
 export async function benchHalf({ values, io, material, say }) {
   const repoRoot = io.repoRoot ?? REPO;
   const r = await scanRepository({ repoRoot, material: material.material, range: rangeOf(values).range, progress: progressOf(io) });
-  const named = idProblem(r, material) ?? gateProblem({ repoRoot, material });
+  const named = idProblem(r, material, repoRoot) ?? gateProblem({ repoRoot, material });
   say(named ?? leakLine(r, material));
   for (const [task, why] of Object.entries(r.baselineProblems ?? {})) say(`baseline of task ${task} gives no exemption: ${why}`);
   return { exit: exitOf(r, named) };

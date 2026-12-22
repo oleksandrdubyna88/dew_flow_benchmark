@@ -277,8 +277,9 @@ test('The_leakcheck_command_reports_the_material_it_built_in_counts_per_tier_bef
   git('commit', '-q', '-m', 'x');
   const progress = [];
   await scanBenchHalf({ values: { task: '02' }, io: { home, repoRoot: repo, progress: l => progress.push(l) }, explore: EXPLORE, say: () => {} });
-  assert.match(progress[0], /^building the material of tasks 02$/);
-  assert.match(progress[1], /^material: substring needles \d+, exact-line keys \d+, window keys \d+, chunk keys \d+, shingles \d+$/);
-  assert.match(progress[2], /^scanning \d+ files$/);
-  assert.ok(progress.length >= 5, progress.join(' | '));
+  assert.match(progress[0], /^published registry: none at origin\/main \(not resolved\): nothing is exempt as published$/, 'the registry line comes first, and says so when there is none');
+  assert.match(progress[1], /^building the material of tasks 02$/);
+  assert.match(progress[2], /^material: substring needles \d+, exact-line keys \d+, window keys \d+, chunk keys \d+, shingles \d+, whole-file hashes \d+$/);
+  assert.match(progress[3], /^scanning \d+ files$/);
+  assert.ok(progress.length >= 6, progress.join(' | '));
 });

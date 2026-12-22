@@ -10,8 +10,10 @@ import { findSubstrings } from './leak-substring.mjs';
 import { chunkTier } from './leak-chunks.mjs';
 import { lineTier } from './leak-lines.mjs';
 import { windowTier } from './leak-windows.mjs';
+import { hashOfLatin1 } from './leak-file-hashes.mjs';
 import { isBinary, normLine } from './leak-text.mjs';
 import { applyBaseline } from './leak-baseline.mjs';
+import { historyBlobHashes } from './leak-history-blobs.mjs';
 import { verifyCandidates, verifyChunks } from './leak-verify.mjs';
 
 /** The 0-based line of position `pos` in a text whose lines are joined by `\n`. */
@@ -40,18 +42,39 @@ function shingleFindings({ name, raw, material }) {
   return found.shingles.map(n => ({ tier: 'shingle', file: name, line: null, task: material.shingleOwners[n - 1], caseFile: 'private notes', fromLine: null, toLine: null, raws: [] }));
 }
 
+const namesSame = (found, task, source) => found.some(f => f.task === task && f.caseFile === source);
+
 /**
- * One haystack text through the tiers. `diff` marks `git log -p` text (its lines carry a `+`, `-` or space prefix). A binary file (a NUL in its first 8 KB) skips the text tiers (substring and shingles) and is reported as
- * "line tiers only". -> `{ findings, binary }`.
+ * The `file` tier (P13): a haystack that is a whole file or blob whose bytes are the bytes of a private code file with no entry in force for this part is a finding naming the private file, never a text. An empty text is skipped. A copy that
+ * another tier already found, by a line of the same private file (`others`), is that finding once, not twice: the tier is for the copy whose lines no needle holds (a witness that only removes a line).
  */
-export function scanText({ name, raw, diff = false, material }) {
+function fileFindings({ name, raw, whole, material, others }) {
+  if (!whole || raw.length === 0 || (material.fileHashes?.size ?? 0) === 0) return [];
+  return fileHashFindings({ name, hash: hashOfLatin1(raw), material, others });
+}
+
+/** The `file` findings of a hash that is already known (the hash of a blob of the history, whose text is not kept); `others` as above. */
+export function fileHashFindings({ name, hash, material, others = [] }) {
+  const same = (material.fileHashes?.get(hash) ?? []).filter(({ task, source }) => !namesSame(others, task, source));
+  return same.map(({ task, source }) => ({ tier: 'file', file: name, line: null, task, caseFile: source, fromLine: null, toLine: null, raws: [] }));
+}
+
+/** What a hash-only item of the history (`{ name, fileHash }`) gives: the shape of `scanText`'s answer, with the `file` findings only. */
+export const scanHash = ({ name, fileHash, material }) => ({ findings: fileHashFindings({ name, hash: fileHash, material }), pending: [], binary: false, diff: false });
+
+/**
+ * One haystack text through the tiers. `diff` marks `git log -p` text (its lines carry a `+`, `-` or space prefix). `whole` marks a text that is a whole file or blob (not a diff, not a commit message): only such a text is hashed for the
+ * `file` tier. A binary file (a NUL in its first 8 KB) skips the text tiers (substring and shingles) and is reported as "line tiers only". -> `{ findings, binary }`.
+ */
+export function scanText({ name, raw, diff = false, whole = false, material }) {
   const binary = isBinary(raw);
   const lines = raw.split('\n');
   const text = binary ? [] : [...substringFindings({ name, lines, material }), ...shingleFindings({ name, raw, material })];
   const norms = lines.map(normLine);
   const tier2 = lineTier({ name, lines, norms, diff, material });
   const chunks = verifyChunks(chunkTier({ name, lines, norms, diff, material }), material.caseSources);
-  return { findings: [...text, ...tier2.findings, ...chunks], pending: [...tier2.pending, ...windowTier({ name, lines, norms, diff, material })], binary, diff };
+  const others = [...text, ...tier2.findings, ...chunks];
+  return { findings: [...others, ...fileFindings({ name, raw, whole, material, others })], pending: [...tier2.pending, ...windowTier({ name, lines, norms, diff, material })], binary, diff };
 }
 
 /** What a listed path is, WITHOUT letting a failure escape: `dir`, `file`, or `error` when it cannot be examined (gone, a parent not searchable, ...). */
@@ -81,7 +104,7 @@ function scanOne({ root, file, material, out }) {
   const read = readListed(path.join(root, file));
   if (read.skip === 'dir') { out.skippedDirs.push(file); return; }
   if (read.skip === 'unreadable') { out.unreadable.push(file); return; }
-  const r = scanText({ name: file, raw: read.bytes.toString('latin1'), material });
+  const r = scanText({ name: file, raw: read.bytes.toString('latin1'), whole: true, material });
   out.findings.push(...r.findings);
   out.pending.push(...r.pending);
   if (r.binary) out.binary.push(file);
@@ -123,17 +146,24 @@ export async function scanRepository({ repoRoot, material, range, progress = () 
   return history.ok ? verdictOf({ repoRoot, scanned, history: history.value, material, total: files.value.length, progress }) : history;
 }
 
+/** The history texts, and the hash of every blob of the range (the `file` tier; there is no range to walk without one), or the refusal that makes the scan not clean. */
+async function withBlobs({ history, asked, repoRoot }) {
+  if (!history.ok || asked === null) return history;
+  const blobs = await historyBlobHashes({ repo: repoRoot, walk: [asked] });
+  return blobs.ok ? ok([...history.value, ...blobs.value]) : fail(`${blobs.reason}: the history is not checked, so the check is not clean`);
+}
+
 /** The history texts of the range (default: what the branch adds to main), announced before they are scanned. */
 async function readHistory({ repoRoot, range, progress }) {
   const asked = range === undefined ? await defaultRange(repoRoot) : range;
   const history = await historyTexts(repoRoot, asked);
   if (history.ok) progress(`scanning the git history of ${asked ?? 'HEAD'} (${history.value.length} texts)`);
-  return history;
+  return withBlobs({ history, asked, repoRoot });
 }
 
 /** The result of a scan: clean, or a failure naming where (the files and the history texts), never what. */
 async function verdictOf({ repoRoot, scanned, history, material, total, progress }) {
-  const texts = history.map(h => scanText({ name: h.name, raw: h.text, diff: h.name.startsWith('git log -p'), material }));
+  const texts = history.map(h => (h.fileHash === undefined ? scanText({ name: h.name, raw: h.text, diff: h.name.startsWith('git log -p'), material }) : scanHash({ name: h.name, fileHash: h.fileHash, material })));
   const pending = [...scanned.pending, ...texts.flatMap(t => t.pending)];
   progress(`verifying ${pending.length} candidate(s)`);
   const verified = verifyCandidates(pending, material);
@@ -143,5 +173,5 @@ async function verdictOf({ repoRoot, scanned, history, material, total, progress
   const count = total - scanned.unreadable.length - scanned.skippedDirs.length;
   const incomplete = scanned.unreadable.length > 0;
   if (findings.length > 0 || incomplete) return { ...fail(failureSentence(findings, scanned.unreadable)), findings, scanned: count, exempt, incomplete, unreadable: scanned.unreadable, baselineProblems: problems };
-  return { ...ok(null), scanned: count, history: history.map(h => h.name), binary: scanned.binary, skipped: material.skipped, exempt, incomplete: false, unreadable: [], baselineProblems: problems };
+  return { ...ok(null), scanned: count, history: history.filter(h => h.fileHash === undefined).map(h => h.name), binary: scanned.binary, skipped: material.skipped, exempt, incomplete: false, unreadable: [], baselineProblems: problems };
 }

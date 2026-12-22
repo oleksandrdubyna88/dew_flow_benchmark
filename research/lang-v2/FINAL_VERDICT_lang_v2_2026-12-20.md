@@ -4,11 +4,16 @@
 > and Stage 1 is the final result. Every figure comes from the Stage 1 report
 > [RESULTS_lang_v2_stage1_2026-12-16.md](RESULTS_lang_v2_stage1_2026-12-16.md) (#302). The decision is ledger entry 15.1
 > of [the parent plan](../../todo/PLAN_lang_comparison_v2.md), with its dated Stage 2 line.
+>
+> **Closed for good, 2026-12-22; this file is the final report.** The owner decided not to run more sessions. An offer of
+> 10 more pairs per task (about $155 to $175) would have moved the design's limit only from about 1.5 times to about 1.3
+> times. §6 says what was finished after the verdict, and §7 what stays open.
 
 ## 1. The answer in one paragraph
 
-**C# was a little cheaper and faster, and the design cannot show that the difference is real; it also shows no
-quality difference (30 of 30 C# sessions accepted, 29 of 30 TypeScript).** On the six tasks, the same model (Opus 5.5), with no review process, C# had the lower cost per correct solution
+**C# was a little cheaper and faster, and the design cannot show that the difference is real; it also did not show a
+quality difference (30 of 30 C# sessions accepted, 29 of 30 TypeScript); one reject in 30 does not establish that
+the quality is equal either.** On the six tasks, the same model (Opus 5.5), with no review process, C# had the lower cost per correct solution
 on all six tasks when all pairs are read (median ratio 0.96, geometric mean 0.88). But five pairs per task separate
 per-task medians only at about **1.5 times**, and a 20 % difference is not distinguished. Only one task (07) shows a gap
 near that limit. Without the four flagged pairs (pairs that hold a session that ran unpaired or under foreign load on the machine), C#
@@ -96,13 +101,37 @@ repository that coai reviews, with the process arm's launch seams (E10 PR 2, #30
 the prompt and the `engage-*` commands) has a spec on the parked branch `feat/lang-v2-e10-pr3-workspace-engage` and no
 code.
 
-## 6. What is still open
+## 6. After the verdict (2026-12-21 and 2026-12-22)
+
+- **The references and the trap coverage tables are public.** The owner gave the go on 2026-12-21. The task repository
+  `oleksandrdubyna88/dew_flow_ai_language_comparison` now holds, for tasks 04 to 08 and 10, the reference solutions under
+  `tasks/<NN-slug>/reference/` and the trap coverage table `tasks/<NN-slug>/trap-table.json` (163 files; its pull request
+  #13, merge commit `a154db9b`). Each file is byte-equal to the bench's registry of published material
+  (`spikes/lang-explore/inputs/published.json`, #308), and the leak checks now exempt exactly that material. The hidden
+  cases, the defect witnesses, the generators and the adjudication packets stay private. Three stray backups of the
+  Python reference were left out on the owner's word.
+- **The checks.** Before the merge, on the exact head `5e2fea51`: `leakcheck` of the candidate clean, `published-check`
+  exit 0, the push check PASS, the private line scan 0 hits. After the merge: `leakcheck` over the bench repository and a
+  clean clone of the task repository's `main` clean, `published-check` of `a154db9b` exit 0, the line scan of both 0 hits.
+- **No more runs.** The owner decided on 2026-12-22 not to run more sessions. The comparison is closed.
+
+## 7. What stays open
 
 The open items are listed in [PLAN_lang_comparison_v2_closeout.md](../../todo/PLAN_lang_comparison_v2_closeout.md).
-The team lead (the agent session that runs this work) owns each next step; nothing there blocks this verdict.
+None of them changes the verdict.
 
-- **Publication of the references and the trap coverage table.** The plan says they are published in the task
-  repository when the Stage 2 line is *cancel*. They stay private until the owner gives the go for that publication.
-  The team lead prepares the list of what goes out and where, and shows it to the owner first.
+- **The task repository's README** has no rows yet for the new `tasks/<NN-slug>/reference/` folders and
+  `tasks/<NN-slug>/trap-table.json` files. The push check read the README's existing
+  public link back to this repository's plan as a leak, because one private test-design note names the same public path.
+  The rows wait until that path is a known-public text for the push check, or the note no longer names it (the owner's
+  choice).
+- **An older match in the task repository's history.** `leakcheck` over a clone with every remote branch finds one
+  six-word phrase that a private note of task 05 also has. It is in the draft commits of the branch `docs/format-v2`
+  (its pull request #2, merged on 2026-11-04), not on `main`. It is older than the publication, and deleting the branch
+  would not remove it, because the pull request keeps its commits. The owner decides whether it matters.
 - **The follow-up todos** (still to be done, not cancelled) recorded in the plan (a sentence on the limit beside the verdicts near ratio 1, rounding in the
-  pilot tools, the archive tool fix, an explicit guard test that fails on `main`).
+  pilot tools, the archive tool fix, the C# guard test `LeftoversRepositoryGuardTests`, which is switched off
+  because it fails on four older lines on `main`; closeout item 8).
+- **The move of the parent plan and E1 to `research/`, the credential teardown check and the v1 status line.**
+- **The parked branch** `feat/lang-v2-e10-pr3-workspace-engage` (the Stage 2 PR 3 spec) stays unmerged: Stage 2 is
+  cancelled.
