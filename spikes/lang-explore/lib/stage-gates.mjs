@@ -82,8 +82,14 @@ export function readGates({ series, io }) {
   return gates.ok ? ok({ text: read.value, lines, gates: gates.value }) : gates;
 }
 
-/** The owner's go for a launch: `ok(null)` for a rehearsal (free), else `ok(line)` or the refusal naming the scope. The scope of a data slot is its round; a pilot step's is the pilot. */
+/** The scope a unit's go line must cover: a data slot's round, the recorded A/A's own `aa-<stack>` (entry 12.2: the pilot's go does not cover it), else the pilot. */
+function scopeOfUnit(unit) {
+  if (unit.kind === 'data') return { round: unit.round };
+  return /^aa:(csharp|node)$/.test(unit.what ?? '') ? { recorded: unit.what.replace(':', '-') } : { pilot: true };
+}
+
+/** The owner's go for a launch: `ok(null)` for a rehearsal (free), else `ok(line)` or the refusal naming the scope. The scope of a data slot is its round; the recorded A/A's is its own; a pilot step's is the pilot. */
 export function ownerGoFor({ series, unit, lines }) {
   if (isRehearsal(series.dir)) return ok(null);
-  return ownerGoLine({ lines, scope: unit.kind === 'data' ? { round: unit.round } : { pilot: true } });
+  return ownerGoLine({ lines, scope: scopeOfUnit(unit) });
 }

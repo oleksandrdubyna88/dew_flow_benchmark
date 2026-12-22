@@ -1,0 +1,20 @@
+{
+  "decidedOn": "2026-12-18",
+  "reason": "Owner decision 2026-12-18 (ledger 14.1): the reviewer is Antigravity (agy) alone, accepted after a check that its login is the standard Google consumer sign-in; Codex is left out because its CLI rotates the refresh login (step 0b). Consultations are off: they read the disk and the internet. The agy row names gemini-4-neon-low, the model of the operator’s own agy plan and code reviewer row: coai’s built-in default model is unknown to the pinned agy 1.6.0 (live run, 2026-12-18).",
+  "sha256": "075d2551e1d3176889da1f17e9a2d8fc9c35cd5e9e6ca226b4b8dd3ef2da1bae",
+  "snapshot": {
+    "COAI_VENDORS": [
+      {
+        "id": "antigravity",
+        "runtime": "antigravity",
+        "model": "gemini-4-neon-low",
+        "plan": true,
+        "code": true,
+        "document": true,
+        "feature": false
+      }
+    ],
+    "COAI_CONS_ENABLED": "0",
+    "COAI_CONSASK_ENABLED": "0"
+  }
+}

@@ -7,6 +7,8 @@ import { shellQuote } from '../capture/capture-plan.mjs';
 import { fail, ok } from './result.mjs';
 
 export const BARE_TOOLS = Object.freeze(['Agent', 'Bash', 'Read', 'Edit', 'Write', 'Glob', 'Grep', 'TodoWrite']);
+/** The process arm's tool list: the bare tools and the deferred-tool loader that the CLI needs to reach `mcp__coai__*`. */
+export const PROCESS_TOOLS = Object.freeze([...BARE_TOOLS, 'ToolSearch']);
 /** `Agent` and `Task` are one tool under two names (the init event reports `Task`). */
 export const BARE_ALLOW = Object.freeze(['Bash', 'Read', 'Edit', 'Write', 'Glob', 'Grep', 'TodoWrite', 'Agent', 'Task']);
 /** E2.S3 joins these for the process arm. */
@@ -35,11 +37,15 @@ export function forbiddenIn(settings) {
   return FORBIDDEN_SETTINGS.filter(p => at(settings, p) !== undefined);
 }
 
-/** `{ ok, value: { mcpServers } } | { ok: false, reason }`. The bare arm lists no server; the process arm's bridge is E2.S3's. */
-export function mcpConfigFor(arm) {
+/** The pipe to the bridge in the agent box: `node coai-pipe.mjs <socket>`. */
+const coaiServer = ({ layout, nodeDir }) => ({ command: `${nodeDir}/bin/node`, args: [layout.files.coaiPipe, layout.sockets.coai] });
+
+/** `{ ok, value: { mcpServers } } | { ok: false, reason }`. The bare arm lists no server; the process arm lists `coai`, the pipe to the bridge, and needs `{ layout, nodeDir }`. */
+export function mcpConfigFor(arm, { layout, nodeDir } = {}) {
   if (arm === 'bare') return ok({ mcpServers: {} });
-  if (arm === 'process') return fail('the process arm\'s mcp.json (the coai bridge client) is E2.S3\'s');
-  return fail(`unknown arm '${arm}'; legal values: ${ARMS.join(', ')}`);
+  if (arm !== 'process') return fail(`unknown arm '${arm}'; legal values: ${ARMS.join(', ')}`);
+  if (layout === undefined || nodeDir === undefined) return fail('the process arm\'s mcp.json needs the session layout and nodeDir (the pipe to the coai bridge)');
+  return ok({ mcpServers: { coai: coaiServer({ layout, nodeDir }) } });
 }
 
 /** The CLI argv, exe + argv: the prompt is NOT in it (stdin), persistence is ON (transcripts are the third view), the cap is the CLI's own stop beside the broker's. */

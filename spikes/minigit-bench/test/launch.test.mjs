@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { PINNED_EFFORT } from '../../policy-ab-quick/lib/settings.mjs';
-import { BARE_ALLOW, BARE_TOOLS, FORBIDDEN_SETTINGS, HOOK_EVENTS, claudeArgv, forbiddenIn, mcpConfigFor, settingsFor } from '../lib/launch.mjs';
+import { BARE_ALLOW, BARE_TOOLS, FORBIDDEN_SETTINGS, HOOK_EVENTS, PROCESS_TOOLS, claudeArgv, forbiddenIn, mcpConfigFor, settingsFor } from '../lib/launch.mjs';
 import { dummyToken, layoutPaths } from '../lib/sandbox.mjs';
 
 const layout = layoutPaths('/r', 'a1');
@@ -59,8 +59,15 @@ test('The_argv_persists_the_session_and_names_no_secret', () => {
   assert.deepEqual(claudeArgv({ layout, cap: 1, tools: ['Bash'] }).slice(-2), ['--tools', 'Bash']);
 });
 
-test('The_mcp_config_of_the_bare_arm_lists_no_server_and_the_process_arm_is_not_this_stories', () => {
+test('The_mcp_config_of_the_bare_arm_lists_no_server_and_the_process_arm_names_the_pipe_to_the_bridge', () => {
   assert.deepEqual(mcpConfigFor('bare'), { ok: true, value: { mcpServers: {} } });
-  assert.equal(mcpConfigFor('process').ok, false);
+  assert.deepEqual(mcpConfigFor('bare', { layout, nodeDir: '/n' }), { ok: true, value: { mcpServers: {} } }, 'the bare config does not change with the options');
+  assert.deepEqual(mcpConfigFor('process', { layout, nodeDir: '/n' }), { ok: true, value: { mcpServers: { coai: { command: '/n/bin/node', args: [layout.files.coaiPipe, layout.sockets.coai] } } } });
+  for (const over of [undefined, {}, { layout }, { nodeDir: '/n' }]) {
+    const r = mcpConfigFor('process', over);
+    assert.equal(r.ok, false);
+    assert.match(r.reason, /layout.*nodeDir|nodeDir.*layout/);
+  }
   assert.match(mcpConfigFor('nope').reason, /bare.*process|legal/);
+  assert.deepEqual(PROCESS_TOOLS, [...BARE_TOOLS, 'ToolSearch']);
 });

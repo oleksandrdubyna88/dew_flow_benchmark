@@ -7,7 +7,7 @@ import path from 'node:path';
 
 /** The facts of every attempt of every twin and pilot session, by rid. */
 function factsByRid({ series, entries, samplers }) {
-  return new Map([...entries.twinAttempts, ...entries.pilotAttempts].map(entry => [entry.rid, factsOf({ series, entry, samplers })]));
+  return new Map([...entries.twinAttempts, ...entries.pilotAttempts, ...entries.recordedAttempts].map(entry => [entry.rid, factsOf({ series, entry, samplers })]));
 }
 
 const pick = (facts, list) => list.map(entry => facts.get(entry.rid));
@@ -20,11 +20,11 @@ function contextOf({ base, aa, pilot }) {
 }
 
 /**
- * The two contexts (the last attempts, and every attempt) and what the series lacks: `{ last, every, entries, missing }`. `tagData` is `{ explore, quiet }` read at the tag; `amendments` the dated lines (`parseStageAmendments(...)`);
+ * The two contexts (the last attempts, and every attempt) and what the series lacks: `{ last, every, entries, missing, recorded }` (`recorded`: the facts of every attempt of the recorded A/A's twins, entry 12.2, which no context holds). `tagData` is `{ explore, quiet }` read at the tag; `amendments` the dated lines (`parseStageAmendments(...)`);
  * `smoke` the smoke fixture's B-T1 (`{ ok, cli, fixture, observed }`) or null; `tag` is `{ name, commit }`; `samplers` is `samplersOf`'s answer (each pair's file read once).
  */
 export function pilotContexts({ series, loaded, tagData, amendments, smoke, tag, samplers }) {
-  const entries = pilotEntries(loaded.map);
+  const entries = pilotEntries(loaded.map, loaded.state.pilot?.aa ?? null);
   const facts = factsByRid({ series, entries, samplers });
   const inputs = jsonOr(path.join(series, 'inputs.json'), null);
   const base = {
@@ -35,5 +35,6 @@ export function pilotContexts({ series, loaded, tagData, amendments, smoke, tag,
   const missing = { twins: lacking.twins, six: [...lacking.twins, ...lacking.pilot], g10: [...lacking.pilot, ...(lacking.twins.length === 2 ? ['the A/A has no twin session for G-10 to be asked of'] : [])] };
   return {
     last: contextOf({ base, aa: pick(facts, entries.twins), pilot: pick(facts, entries.pilot) }), every: contextOf({ base, aa: pick(facts, entries.twinAttempts), pilot: pick(facts, entries.pilotAttempts) }), entries, missing,
+    recorded: pick(facts, entries.recordedAttempts),
   };
 }

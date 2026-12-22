@@ -11,6 +11,7 @@ import { buildChunkKeys } from './leak-chunks.mjs';
 import { buildWindowKeys } from './leak-windows.mjs';
 import { sealedAbsentProblem } from './heldout-quick.mjs';
 import { BITMAP_SLOTS, buildSubstringIndex } from './leak-substring.mjs';
+import { fileHashesOf } from './leak-file-hashes.mjs';
 import { NO_REVIEW } from './leak-reviewed.mjs';
 import { isBinary, normLine, polyHash, usable } from './leak-text.mjs';
 
@@ -56,7 +57,7 @@ const linkProblem = tasks => {
 /** The sentence refusing a sealed task whose clear folder is gone before the link check reads it (the same function as the task loading: `sealedAbsentProblem`), or null. A task given without its pins (`pins`) is not asked. */
 const sealedProblem = ({ tasks, home, frozenFile }) => tasks.filter(t => t.pins !== undefined).map(t => sealedAbsentProblem({ home, task: t.pins, frozenFile })).find(p => p !== null) ?? null;
 
-const BUILD_OUTPUT = /(?:^|\/)(?:__pycache__|node_modules|bin|obj)\//;
+export const BUILD_OUTPUT = /(?:^|\/)(?:__pycache__|node_modules|bin|obj)\//;
 const SOURCE_MAX_BYTES = 2_000_000;
 
 /** A reference solution file a person wrote: not build output, not binary, not huge. */
@@ -76,9 +77,20 @@ const codeNeedle = (raw, { source, line, task, runnerLines, collided }) => {
   return { text, task, source, line, kind: 'code' };
 };
 
+/** The private code files a task's needles come from, `[{ base, rel, source }]`: the folder's references, mutants, oracle files and generator, and a quick task's `refsDir` files. The one list the needles and the `file` tier's hashes share. */
+export const codeFileList = ({ root, refsDir = null }) => [...codeFiles(root).map(rel => ({ base: root, rel, source: rel })), ...quickRefFiles(refsDir)];
+
+const SAMPLES_PART = 'samples/';
+
+/**
+ * The files whose whole-file hash the `file` tier takes: `codeFileList` less a quick task's `refs-NN/samples/`. A reference's samples are a byte-equal copy of the task's public samples (owner's decision of 2026-11-10, the private line scan's
+ * `SKIP_REF_PART`), so they are no private file to find. Only that folder of the references: every other reference file, the held-out files, mutants, the generator and the oracle files keep their hashes. The line tiers are not changed.
+ */
+export const hashedFileList = args => codeFileList(args).filter(f => !(args.refsDir && f.base === args.refsDir && f.rel.startsWith(SAMPLES_PART)));
+
 /** The code needles of a task's folder (`{ text, task, source, line }`, the first of each text); a quick task's `refsDir` adds its reference files. `collided` (a `Set`), when given, collects the texts dropped because a public file (the runner, a template) holds the same line: the collisions, counted and never needles. */
 export function codeNeedles({ root, task, runnerLines = new Set(), refsDir = null, collided }) {
-  const files = [...codeFiles(root).map(rel => ({ base: root, rel, source: rel })), ...quickRefFiles(refsDir)];
+  const files = codeFileList({ root, refsDir });
   const seen = new Set();
   const out = [];
   for (const { base, rel, source } of files) {
@@ -123,12 +135,22 @@ function addTask({ byText, skipped, collisions, task: { id, heldout }, runnerLin
   const short = shortCaseNeedles({ casesDir: heldout.casesDir, task: id, grammar });
   if (short.skipped !== undefined) skipped.push({ task: id, lines: short.skipped });
   const collided = new Set();
-  for (const needle of [...codeNeedles({ root: heldout.dir, task: id, runnerLines, refsDir: heldout.refsDir, collided }), ...(short.needles ?? [])]) if (isNewNeedle(needle, { byText, reviewed })) byText.set(needle.text, needle);
+  for (const needle of [...codeNeedles({ root: heldout.dir, task: id, runnerLines, refsDir: heldout.refsDir, collided }), ...(short.needles ?? [])]) addNeedle(needle, { byText, reviewed });
   collisions[id] = collided.size;
 }
 
-/** A needle is new when no earlier one has its text and no person reviewed it. */
-const isNewNeedle = (needle, { byText, reviewed }) => !byText.has(needle.text) && !reviewed.hasLine(needle.text);
+/**
+ * A needle is new when no earlier one has its text and no person reviewed it. A CASE line with the text of an earlier CODE needle is not lost: it rides on that needle as its `twin` (the code needle is what is reported while it stands;
+ * `materialFor`, which drops a code needle that a published file holds, leaves the twin: a case line is never exempt as published).
+ */
+const carriesTwin = (needle, held) => needle.kind === 'case' && held.kind === 'code' && held.twin === undefined;
+
+function addNeedle(needle, { byText, reviewed }) {
+  if (reviewed.hasLine(needle.text)) return;
+  const held = byText.get(needle.text);
+  if (held === undefined) byText.set(needle.text, needle);
+  else if (carriesTwin(needle, held)) byText.set(needle.text, { ...held, twin: needle });
+}
 
 /** The substring needles of the tasks: code and short case lines, deduplicated by text; a total above the cap is a failure, never a slow run. -> `ok({ needles, skipped, collisions })` (`collisions`: per task, the code lines dropped because a public file holds them) | `fail`. */
 export function substringNeedles(tasks, runnerLines, grammarLines = new Set(), maxNeedles = SUBSTRING_NEEDLES_MAX, reviewed = NO_REVIEW) {
@@ -142,7 +164,7 @@ export function substringNeedles(tasks, runnerLines, grammarLines = new Set(), m
 }
 
 /** The size of each tier's material, as the progress line says it: counts only. */
-export const materialCounts = m => `substring needles ${m.substrings.length}, exact-line keys ${m.lineKeys.size}, window keys ${m.windowKeys.size}, chunk keys ${m.chunkKeys.size}, shingles ${m.shingleTexts.length}`;
+export const materialCounts = m => `substring needles ${m.substrings.length}, exact-line keys ${m.lineKeys.size}, window keys ${m.windowKeys.size}, chunk keys ${m.chunkKeys.size}, shingles ${m.shingleTexts.length}, whole-file hashes ${m.fileHashes?.size ?? 0}`;
 
 /** The shingles of every task as parallel arrays (the text of each, and the task it came from): `ok({ texts, tasks })` | `fail` (v1's parser refuses a line that is not six normalised words). A phrase a person reviewed (see leak-reviewed.mjs) is left out. */
 export function shinglesOf(tasks, reviewed = NO_REVIEW) {
@@ -167,7 +189,7 @@ function buildTiers({ tasks, runnerLines = new Set(), grammarLines = new Set(), 
   const sources = tasks.map(t => ({ id: t.id, casesDir: t.heldout.casesDir, reviewed, ...(t.quick === true ? { grammar: grammarLines } : {}) }));
   return ok({
     substrings: sub.value.needles, substringIndex: buildSubstringIndex(sub.value.needles), skipped: sub.value.skipped, collisions: sub.value.collisions, shingleTexts: shingles.value.texts, shingleOwners: shingles.value.owners, tasks: tasks.map(t => t.id), baselines: Object.fromEntries(tasks.map(t => [t.id, { commit: t.baselineCommit ?? null, born: t.heldoutBorn ?? null }])),
-    caseSources: sources, hash, lineKeys: buildLineKeys(sources, hash), windowKeys: buildWindowKeys(sources, hash), chunkKeys: buildChunkKeys(sources), codeByKey: codeByKey(sub.value.needles.filter(n => n.kind === 'code'), hash),
+    fileHashes: fileHashesOf(tasks.map(t => ({ id: t.id, heldout: t.heldout })), hashedFileList), caseSources: sources, hash, lineKeys: buildLineKeys(sources, hash), windowKeys: buildWindowKeys(sources, hash), chunkKeys: buildChunkKeys(sources), codeByKey: codeByKey(sub.value.needles.filter(n => n.kind === 'code'), hash),
   });
 }
 

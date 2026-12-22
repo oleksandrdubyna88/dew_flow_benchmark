@@ -7,6 +7,7 @@
 import { attributionSection, outsideAttribution } from './attribution.mjs';
 import { decodeBlob } from './push-decode.mjs';
 import { findAidHits } from './push-needles.mjs';
+import { exemptChecks, markExempt } from './push-published.mjs';
 import { findOwnSecrets, findSecrets, maskSecrets } from './push-secrets.mjs';
 import { findVisibleRules, GROUP_FAMILY } from './push-visible.mjs';
 
@@ -72,7 +73,7 @@ export function entryFindings(entry, bytes, inputs, { refuseNul }) {
   // `always`: a binary blob anywhere in the range is refused, not only the one at the tip (a gzipped secret added and removed was published all the same)
   const refusal = nul && refuseNul ? [{ check: 'tree-shape', commit, path, line: null, what: NUL_REASON, always: true }] : [];
   return [
-    ...(text === null ? [] : flatten(scanText(path, text, inputs), commit)),
+    ...(text === null ? [] : markExempt(flatten(scanText(path, text, inputs), commit), exemptChecks(inputs.published, path, bytes))),
     ...(entry.firstOfPath ? flatten(scanPath(path, inputs), commit) : []),
     ...refusal,
   ].map(f => ({ atTip: entry.atTip, ...f })).filter(f => !entry.placementOnly || isPlacementCheck(f.check));

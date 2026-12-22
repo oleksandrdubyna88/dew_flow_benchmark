@@ -8,7 +8,7 @@ import { functionShapes } from '../../minigit-bench/test/code-shape.mjs';
 import { SPIKE } from '../lib/paths.mjs';
 
 const mjsIn = dir => readdirSync(path.join(SPIKE, dir)).filter(f => f.endsWith('.mjs')).map(f => `${dir}/${f}`);
-const MEASURED = ['explore.mjs', ...mjsIn('lib'), ...mjsIn('prereg')];
+const MEASURED = ['explore.mjs', ...mjsIn('lib'), ...mjsIn('prereg'), ...mjsIn('harness')];
 
 for (const file of MEASURED) {
   test(`Every_function_of_${file.replace(/\W/g, '_')}_has_under_50_lines_and_a_complexity_of_at_most_4`, () => {
