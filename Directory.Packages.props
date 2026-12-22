@@ -40,7 +40,7 @@
          and the execution stay ours. .NLP is preview-only and stays out under the no-previews rule. -->
     <PackageVersion Include="Microsoft.Extensions.AI.Evaluation" Version="11.1.0" />
     <PackageVersion Include="Microsoft.Extensions.AI.Evaluation.Reporting" Version="10.10.0" />
-    <PackageVersion Include="xunit.v3" Version="4.0.3" />
+    <PackageVersion Include="xunit.v3" Version="4.0.4" />
     <!-- 7.2.2 = the last Apache-2.0 release; 8.x moved to the Xceed Community License (non-commercial only). Do NOT bump. -->
     <PackageVersion Include="FluentAssertions" Version="7.2.2" />
     <!-- Real Postgres for the durability tests. Claim/settle/sweep are about what happens under genuine
