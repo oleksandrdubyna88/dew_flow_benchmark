@@ -11,8 +11,9 @@
 
 ## 1. The answer in one paragraph
 
-**C# was a little cheaper and faster, and the design cannot show that the difference is real; it also shows no
-quality difference (30 of 30 C# sessions accepted, 29 of 30 TypeScript).** On the six tasks, the same model (Opus 5.5), with no review process, C# had the lower cost per correct solution
+**C# was a little cheaper and faster, and the design cannot show that the difference is real; it also did not show a
+quality difference (30 of 30 C# sessions accepted, 29 of 30 TypeScript); one reject in 30 does not establish that
+the quality is equal either.** On the six tasks, the same model (Opus 5.5), with no review process, C# had the lower cost per correct solution
 on all six tasks when all pairs are read (median ratio 0.96, geometric mean 0.88). But five pairs per task separate
 per-task medians only at about **1.5 times**, and a 20 % difference is not distinguished. Only one task (07) shows a gap
 near that limit. Without the four flagged pairs (pairs that hold a session that ran unpaired or under foreign load on the machine), C#
@@ -119,7 +120,8 @@ code.
 The open items are listed in [PLAN_lang_comparison_v2_closeout.md](../../todo/PLAN_lang_comparison_v2_closeout.md).
 None of them changes the verdict.
 
-- **The task repository's README** has no rows yet for the two new folders. The push check read the README's existing
+- **The task repository's README** has no rows yet for the new `tasks/<NN-slug>/reference/` folders and
+  `tasks/<NN-slug>/trap-table.json` files. The push check read the README's existing
   public link back to this repository's plan as a leak, because one private test-design note names the same public path.
   The rows wait until that path is a known-public text for the push check, or the note no longer names it (the owner's
   choice).
@@ -128,7 +130,8 @@ None of them changes the verdict.
   (its pull request #2, merged on 2026-11-04), not on `main`. It is older than the publication, and deleting the branch
   would not remove it, because the pull request keeps its commits. The owner decides whether it matters.
 - **The follow-up todos** (still to be done, not cancelled) recorded in the plan (a sentence on the limit beside the verdicts near ratio 1, rounding in the
-  pilot tools, the archive tool fix, an explicit guard test that fails on `main`).
+  pilot tools, the archive tool fix, the C# guard test `LeftoversRepositoryGuardTests`, which is switched off
+  because it fails on four older lines on `main`; closeout item 8).
 - **The move of the parent plan and E1 to `research/`, the credential teardown check and the v1 status line.**
 - **The parked branch** `feat/lang-v2-e10-pr3-workspace-engage` (the Stage 2 PR 3 spec) stays unmerged: Stage 2 is
   cancelled.
