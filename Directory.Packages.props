@@ -20,6 +20,10 @@
     <!-- 13.6.5 (2026-11-11): the fix of GHSA-f7vh-h5g3-7jrh (CVE-2026-120006, Aspire elevation of privilege; Aspire.Hosting
          and Aspire.Hosting.AppHost < 13.6.5). MIT, Microsoft. -->
     <PackageVersion Include="Aspire.Hosting.PostgreSQL" Version="13.6.5" />
+    <!-- 18.1.2 (2026-12-22): the fix of GHSA-r5w3-c3gf-w53h (YamlDotNet < 18.1.2, stack exhaustion by recursive node
+         hashing), transitive through Aspire.Hosting 13.6.5 at 18.1.0; pinned in hosts/AppHost directly until an Aspire
+         13.x release carries it. Drop the pin then. MIT, Antoine Aubry and contributors. -->
+    <PackageVersion Include="YamlDotNet" Version="18.1.2" />
     <!-- Serilog: the one logging stack, per .claude/rules/common/logging-serilog.md. AspNetCore brings
          Serilog itself plus the console and file sinks. Apache-2.0. -->
     <PackageVersion Include="Serilog.AspNetCore" Version="10.0.0" />
