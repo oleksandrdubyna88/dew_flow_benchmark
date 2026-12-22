@@ -12,6 +12,8 @@
   <ItemGroup>
     <PackageReference Include="Aspire.Hosting.PostgreSQL" />
     <PackageReference Include="Serilog.AspNetCore" />
+    <!-- Lifts the transitive YamlDotNet of Aspire.Hosting past GHSA-r5w3-c3gf-w53h (see Directory.Packages.props). -->
+    <PackageReference Include="YamlDotNet" />
   </ItemGroup>
 
   <ItemGroup>

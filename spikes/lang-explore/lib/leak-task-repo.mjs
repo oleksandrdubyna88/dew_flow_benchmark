@@ -4,6 +4,7 @@
 import { fail, ok } from '../../minigit-bench/lib/result.mjs';
 import { hasHead, missingProblem, resolveCommit, shallowProblem, walkOf } from './leak-git.mjs';
 import { DEFAULT_LIMITS, historyTexts, stagedText, treeTexts } from './leak-git-read.mjs';
+import { historyBlobHashes } from './leak-history-blobs.mjs';
 import { groupOfTexts, groupOfWorkingTree } from './leak-texts.mjs';
 
 /** The sentence saying how far back the history was read (a part of the report: the result is only as wide as this). */
@@ -40,13 +41,17 @@ async function headTexts({ repo, limits, progress }) {
 /** The files read at HEAD, or null for an unborn branch (no tree). */
 const headCount = head => (head.unborn === true ? null : head.texts.length);
 
-/** The texts of the committed side: HEAD's tree (when there is a commit), the commit messages and patches of the history, the staged changes. `ok({ texts, unreadable, headFiles })`; `headFiles` is null with no commit. */
+/** `previous` when it failed, else what `next` gives (a step that runs only after the one before it succeeded). */
+const after = (previous, next) => (previous.ok ? next() : previous);
+
+/** The texts of the committed side: HEAD's tree (when there is a commit), the commit messages and patches of the history, the hash of every blob of the history (the `file` tier), the staged changes. `ok({ texts, unreadable, headFiles })`; `headFiles` is null with no commit. */
 async function committedTexts({ repo, walk, limits, progress }) {
   const head = await headTexts({ repo, limits, progress });
-  const history = head.ok ? await historyTexts({ repo, walk, limits, who: WHO, progress }) : head;
-  const staged = history.ok ? await stagedText(repo, limits) : history;
+  const history = await after(head, () => historyTexts({ repo, walk, limits, who: WHO, progress }));
+  const blobs = await after(history, () => historyBlobHashes({ repo, walk, limits, progress: line => progress(`${WHO}: ${line}`) }));
+  const staged = await after(blobs, () => stagedText(repo, limits));
   if (!staged.ok) return staged;
-  return ok({ texts: [...head.value.texts, ...history.value, staged.value], unreadable: head.value.unreadable, headFiles: headCount(head.value) });
+  return ok({ texts: [...head.value.texts, ...history.value, ...blobs.value, staged.value], unreadable: head.value.unreadable, headFiles: headCount(head.value) });
 }
 
 /**

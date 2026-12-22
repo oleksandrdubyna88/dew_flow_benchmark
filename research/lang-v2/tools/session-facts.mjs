@@ -15,11 +15,22 @@ const latest = list => list.toSorted((a, b) => a.attempt - b.attempt).at(-1);
 /** The entries of `kind` in the run-map, grouped by `keyOf`: `[[key, [entries by attempt]]]`. */
 const groups = (map, kinds, keyOf) => [...Map.groupBy(Object.values(map.sessions ?? {}).filter(s => kinds.includes(s.kind)), keyOf).entries()];
 
-/** The sessions the pilot's rows are asked of: `{ twins, pilot }` (the last attempt of each twin and of each task and stack) and `{ twinAttempts, pilotAttempts }` (every attempt, re-runs included). */
-export function pilotEntries(map) {
-  const twins = groups(map, ['aa'], s => s.twin ?? s.rid);
-  const pilot = groups(map, ['pilot'], s => `${s.task}:${s.stack}`);
-  return { twins: twins.map(([, list]) => latest(list)), pilot: pilot.map(([, list]) => latest(list)), twinAttempts: twins.flatMap(([, list]) => list), pilotAttempts: pilot.flatMap(([, list]) => list) };
+/** Is the run-map entry one of the recorded A/A's twins (entry 12.2)? They are kind `pilot` on the A/A's task, which no pilot pair runs. `aa` is the pre-registration's `{ task, stack }`, or null. */
+const isRecorded = aa => s => aa !== null && s.kind === 'pilot' && s.task === aa.task;
+
+/**
+ * The sessions the pilot's rows are asked of: `{ twins, pilot }` (the last attempt of each twin and of each task and stack) and `{ twinAttempts, pilotAttempts }` (every attempt, re-runs included); and, apart, the recorded A/A's twins
+ * `{ recorded, recordedAttempts }` (entry 12.2), which no registered row reads. `aa` is the pre-registration's `{ task, stack }` (null: no recorded twins are told apart).
+ */
+export function pilotEntries(map, aa = null) {
+  const own = { ...map, sessions: Object.fromEntries(Object.entries(map.sessions ?? {}).filter(([, s]) => !isRecorded(aa)(s))) };
+  const twins = groups(own, ['aa'], s => s.twin ?? s.rid);
+  const pilot = groups(own, ['pilot'], s => `${s.task}:${s.stack}`);
+  const recorded = groups({ sessions: Object.fromEntries(Object.entries(map.sessions ?? {}).filter(([, s]) => isRecorded(aa)(s))) }, ['pilot'], s => s.twin ?? s.rid);
+  return {
+    twins: twins.map(([, list]) => latest(list)), pilot: pilot.map(([, list]) => latest(list)), twinAttempts: twins.flatMap(([, list]) => list), pilotAttempts: pilot.flatMap(([, list]) => list),
+    recorded: recorded.map(([, list]) => latest(list)), recordedAttempts: recorded.flatMap(([, list]) => list),
+  };
 }
 
 /** The sessions the series' state says the pilot holds and the run-map does not: `{ twins, pilot }` of sentences, for the A/A's twins `a` and `b` and for each pilot task in both stacks. */
@@ -44,7 +55,7 @@ function readSampler({ file, rel, read }) {
  * sentence, or null.
  */
 export function samplersOf({ series, entries, read = readFileSync }) {
-  const pairs = [...new Set([...entries.twinAttempts, ...entries.pilotAttempts].map(e => e.pair))].sort();
+  const pairs = [...new Set([...entries.twinAttempts, ...entries.pilotAttempts, ...(entries.recordedAttempts ?? [])].map(e => e.pair))].sort();
   const parsed = pairs.map(pair => [pair, readSampler({ file: path.join(series, 'pairs', `p${pair}-cpu.ndjson`), rel: `pairs/p${pair}-cpu.ndjson`, read })]);
   return { problem: parsed.map(([, r]) => r.problem).find(p => p !== undefined) ?? null, byPair: new Map(parsed.map(([pair, r]) => [pair, r.samples ?? []])) };
 }

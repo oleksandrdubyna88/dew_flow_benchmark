@@ -279,6 +279,108 @@ from a poisoned asset is a verdict on the asset, not on the mechanism. The offli
 score candidate prompts against stored material without writing to the index — cost $0 and is the
 right shape for that check.
 
+## 7a. A required check that never starts blocks every merge (2026-12-02)
+
+From about 22:50 UTC on 2026-12-02, every run of `pr-title.yml` (then on `pull_request_target`) ended in
+startup_failure with **zero jobs**, and the run page blamed "a workflow file issue" for a file that had not changed.
+Cause: GitHub's new default blocks `pull_request_target` in public repositories. The required check
+`pr · semantic title` never appeared, so pull requests #268 to #270 and #272 could not merge, also with `--admin`
+(admins are enforced). Measured RED and GREEN on GitHub itself: the old trigger failed on every pull request from
+22:55 on; the same job on `pull_request` (#271) ran and passed on its first event.
+
+**The guard this weakens, and why it is accepted.** Under `pull_request` the workflow file is the branch's own, so a
+pull request that edits `pr-title.yml` can change its own title check; `pull_request_target` read it from `main`. The
+check is a style rule for the history line, not a security control: it reads the title with a read-only token, checks
+out nothing, and an edit of the workflow shows in the diff the merge is judged on. The alternative, an Actions event
+policy that allows `pull_request_target` again, is a repository setting outside the code.
+
+## 7b. A path only a paid run takes was never run before the first paid launch (2026-12-05)
+
+The first paid unit of Stage 1 (series `x-20261205-ff18`, the A/A) stopped before its launch with
+`ERR_INVALID_ARG_TYPE` from `registeredEntry`: nothing was launched and nothing was charged. The slot's backup check
+(`backupRefusal`, `lib/stage-heldout.mjs`) read `heldout.frozenFile` as given, and the command line never gives it
+(`heldoutBase` names it only for a test seam); every other held-out operation fills it through `ctxOf`. The tests passed
+because every test gives `frozenFile`; the rehearsal passed because a rehearsal series skips the held-out folder
+(`underHeldout`). RED: a slot given the command line's context (no `frozenFile`) threw the same error; GREEN: the check
+takes `ctxOf`'s defaults and refuses with a sentence; RED again with the old line. A free check on the real home then
+ran task 05's slot with a function that does nothing: the folder was opened from the archive, present in the slot, and
+removed after it. **The lesson:** a seam that tests always fill is a default nobody tests; a path that only a paid run
+takes needs one test given exactly what the command line gives. The fix reaches the series as an instrument amendment
+(F3 §6 step P, item 6: the fix on `main`, a dated `instrument | harness:` line, `stage-sync --accept-harness`), before
+any data session. **A second one, the same day:** after the fix was accepted, the A/A was planned and the preflight's mask read-back threw
+`Cannot read properties of undefined (reading 'csharpHigh')`: it took the masks from the quick run's random `draw`, which
+a Stage 1 series does not have (its schedule gives each session its mask). A rehearsal passes no mask probe, so this path
+too had never run. Nothing was launched or charged; the masks now come from the unit's planned sessions in the run-map.
+
+## 7c. Starting the first paid series on 2026-12-05: four things the rehearsals could not show
+
+1. **The 2 TB drive as Windows mounted it could not hold a series.**
+   - E: in WSL is drvfs (9p). It has no Unix sockets ("Operation not supported"), it ignores file modes, and it is
+     case-insensitive. The sandbox and the broker need all three.
+   - The series root now lives on an ext4 disk image on E: (`E:\lang-v2\lang-v2.vhdx`, label `langv2`). It is attached
+     with `wsl --mount --vhd ... --bare` and bound at `~/rsd/lang-v2/explore`. The old root is kept as
+     `explore.pre-langv2-20261205`; the copy was checked by a second rsync pass that found nothing left to copy.
+   - After a Windows restart, the owner attaches the disk again (an admin step), then runs
+     `~/rsd/lang-v2/tools/langv2-disk-remount.sh` with `sudo` in a WSL terminal. `wsl -u root` from PowerShell does not
+     work: it runs in a mount namespace of its own, so its mounts are invisible to the user's sessions.
+2. **`stage-init` and `stage-sync` blocked each other.**
+   - The owner's go line (PR 8) merged before `stage-init` ran. `stage-init` refuses an amendable file that is not
+     `origin/main`'s blob. `stage-sync` refuses when no paid series exists yet.
+   - The exported `stageSync` skips the series check when it is given no `series`. Called once that way, it made exactly
+     the commit `stage-sync` would make (`amendments.md` only). After that, `stage-init` made `x-20261205-ff18`.
+   - Todo: `stage-init` should take the amendable files from `main` itself, or `stage-sync` should run before the first
+     series.
+3. **`stage-sync --accept-harness` counted the rehearsals' stub sessions.**
+   - `frozenProblem` (`lib/stage-prereg-commands.mjs`) reads every Stage 1 series of the explore root. The branch check
+     beside it (`seriesFacts`) reads only the paid ones.
+   - The two rehearsals (`r-20261119-3b67`, and `r-20261120-69d1` of step T) hold 12 stub sessions each, so the
+     acceptance said the instrument was frozen. A rehearsal never runs from the series' branch.
+   - Following the plan's own rule (a rehearsal is no data and leaves the root once PR 7's tools have read it), both
+     were moved, whole, to `/mnt/langv2/rehearsals/` (29722 and 29721 files, counted before and after). G-14 of
+     `pilot-verdicts` now needs `--rehearsal /mnt/langv2/rehearsals/r-20261120-69d1`.
+   - Todo: `frozenProblem` over `paidStageSeriesDirs`, with its own test. It is a harness file, so it waits until
+     nothing paid runs.
+4. **Long timed tests fail under load from other sessions.**
+   - At load averages of 19 to 40 on 14 CPUs, each whole run failed a different long test:
+     - the heldout-real mutant test, with a different mutant each run;
+     - the rehearsal of task 03;
+     - the pilot loop;
+     - v1's quiet-wait cancel and phase sampler;
+     - lang-bench's Python group kill.
+   - `main`'s own code failed the same mutant test under the same load. Every one passed on rerun at a load average of
+     about 8.
+   - A whole run counts only at a quiet moment; a failure seen under load is rerun alone before it is called a defect.
+   - Git over SSH from WSL also hung at times (two `stage-init` fetches stopped at 120 s). The series commands then
+     reached GitHub over HTTPS through `GIT_CONFIG_COUNT`/`url.<https>.insteadOf` in the environment of each command,
+     with the repository's configuration unchanged.
+
+## 7d. The first Stage 1 pilot was NO GO (2026-12-05), and one of its rows could never hold
+
+The pilot of series `x-20261205-ff18` ran its six sessions ($7.05, void spend; every session 100 % of the visible and
+the held-out cases). `pilot-verdicts.mjs` said **NO GO**:
+
+1. **G-6 and G-11 missed on the A/A twins only.** The machine is shared with other agent sessions; after an hour with no
+   quiet window the owner had the units started anyway (`--accept-noisy`, "the PC will never be free"). The twins
+   started in a busy afternoon (`started not quiet`, a 7.2 s sampler gap); the two pilot pairs passed the quiet check at
+   their launch in the evening. The unattributed share of the wall follows the load: 0.5 % with no foreign load,
+   1 to 3 % with some, 5.5 % and 34.5 % for the twins. **The lesson:** a quiet window exists on this machine, but not on
+   demand; a unit started noisy cannot reach GO (G-11 asks for the quiet check), so noisy starts buy nothing in a pilot.
+   Also seen as a launch blocker: `foreign-agent`, the `codex exec` of coai consults, this session's own among them.
+2. **G-7 could never hold in Stage 1.** Its registered evidence asks that every `quality` entry of a twin's record be
+   known; every Stage 1 record carries `latency` unknown by design (no latency runs; D34 keeps the metric). The tool's
+   tests never saw it because the fixture's good record had no `latency` at all. Fixed by plan entry 12.1 (the owner,
+   2026-12-06) in the tool, with the fixture given the real record shape. **The lesson:** a fixture of a record is
+   copied from a real record of the instrument, not written from the rule it is meant to satisfy.
+3. **A settled A/A cannot be run again in the same series.** The schedule repeats an A/A only after a void twin
+   (`pilotStep` answers nothing more for two completed twins), although F3 counts repeat pairs after a NO GO. The owner
+   chose a new series (`x-20261205-3ced`, stage-init the same evening) over building a repeat path; the first series
+   stays as the recorded NO GO.
+4. **An out-of-memory event on the host ends a unit with exit 1.** At 20:55 another session's test grew to 13.5 GB and
+   the kernel's OOM killer ran; the quiet check's spin probe died with it ("the spin probe printed no time") and the
+   error escaped as exit 1, not as the resumable exit 3, so the runner stopped. Nothing was launched or charged; a
+   restart resumed the planned pair. Todo (an instrument fix, between units only): a probe that dies is a machine that
+   is not quiet.
+
 ## 8. Provenance
 
 These findings live in the DewFlow / `claudeRag` repository under `research/` (chiefly

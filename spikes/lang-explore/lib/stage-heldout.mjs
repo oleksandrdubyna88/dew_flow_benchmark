@@ -7,6 +7,7 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fail, ok } from '../../minigit-bench/lib/result.mjs';
+import { ctxOf } from './heldout-context.mjs';
 import { backupProblem } from './heldout-key.mjs';
 import { sweepClearFolder, withOpenedHeldout } from './heldout-lifecycle.mjs';
 import { registeredEntry } from './heldout-registry.mjs';
@@ -31,10 +32,11 @@ async function strayTask({ task, tasks, heldout }) {
 
 /** The refusal before the launch: the task has a registry entry and its key's backup copy is verified on the share's mount, or null. */
 async function backupRefusal({ task, heldout }) {
-  const entry = registeredEntry({ frozenFile: heldout.frozenFile, task });
+  const ctx = ctxOf({ ...heldout, task }); // the defaults every held-out operation takes: the command line names no record (2026-12-05)
+  const entry = registeredEntry({ frozenFile: ctx.frozenFile, task });
   if (!entry.ok) return entry.reason;
   if (entry.value === undefined) return `task ${task.id} has no sealed archive registered: a slot has no held-out folder to open`;
-  return backupProblem({ task, backupFile: heldout.backupFile, shareMount: heldout.shareMount, keySha256: entry.value.keySha256, mountOf: heldout.mountOf, fs: heldout.fs });
+  return backupProblem({ task, backupFile: ctx.backupFile, shareMount: ctx.shareMount, keySha256: entry.value.keySha256, mountOf: ctx.mountOf, fs: ctx.fs });
 }
 
 /** The own task's stale folder, swept first: a folder that is still there afterwards is held by a live reader or the operator, and a slot cannot be sure to close it. -> a sentence or null. */

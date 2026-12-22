@@ -1,0 +1,145 @@
+{
+ "runsRoot": "~/rsd/lang-v2/explore/x-20261205-3ced",
+ "public": {
+  "entries": 403450,
+  "bytes": 55448652481
+ },
+ "topLevel": {
+  "adjudication-packets": {
+   "entries": 2,
+   "bytes": 4241,
+   "sha256": "1617ba72dd48726aeed7d7788a3f5eb95d29421644111f55147aa4224c2b7443",
+   "skipped": {
+    "socket": 0,
+    "fifo": 0
+   }
+  },
+  "adjudication": {
+   "entries": 7,
+   "bytes": 560044,
+   "sha256": "4cdda7ccf610f917b0e3682b82833aa627d7d5e0945c1e513421cd4fc7038e04",
+   "skipped": {
+    "socket": 0,
+    "fifo": 0
+   }
+  },
+  "aliases.json": {
+   "entries": 1,
+   "bytes": 71,
+   "sha256": "c52d47106369f4a17f64210253b0bd6f15c16b085fce2239c871c031896f5d24",
+   "skipped": {
+    "socket": 0,
+    "fifo": 0
+   }
+  },
+  "archive.json": {
+   "entries": 1,
+   "bytes": 871,
+   "sha256": "7d7b6e2e6af57cee3a7e292d645cce30c2cda0efb09f86a4b619be5c558018e0",
+   "skipped": {
+    "socket": 0,
+    "fifo": 0
+   }
+  },
+  "canaries": {
+   "entries": 70,
+   "bytes": 5945604,
+   "sha256": "992c197ecf9cdc7893043b8b71d4b9313b94e8d7673a4a934d33c961ffce5b30",
+   "skipped": {
+    "socket": 0,
+    "fifo": 0
+   }
+  },
+  "derived": {
+   "entries": 10,
+   "bytes": 431123,
+   "sha256": "10e914fcc12b570dac057d427bc6a245ed72ba84681a8c5f93befa42098071fa",
+   "skipped": {
+    "socket": 0,
+    "fifo": 0
+   }
+  },
+  "explore-series.json": {
+   "entries": 1,
+   "bytes": 542,
+   "sha256": "1bcdef71f8646134e91931b117ca707c3a58f200dbd1772439fd8f089995c863",
+   "skipped": {
+    "socket": 0,
+    "fifo": 0
+   }
+  },
+  "inputs.json": {
+   "entries": 1,
+   "bytes": 35149,
+   "sha256": "7580d14c3fe8d4ae8d924ef0fadbd5ad6afa72dcb15019559a0ef4e42c81108e",
+   "skipped": {
+    "socket": 0,
+    "fifo": 0
+   }
+  },
+  "ledger.ndjson": {
+   "entries": 1,
+   "bytes": 27869,
+   "sha256": "174b97e111f8447931060ca7289a75f9e4810b2e1935930e65eeb77f04ae55cc",
+   "skipped": {
+    "socket": 0,
+    "fifo": 0
+   }
+  },
+  "pairs": {
+   "entries": 61,
+   "bytes": 1766500,
+   "sha256": "32d560b3b4feaaaa318a962d3ea50b193564e1c0dc3f3c967e1934da4c609b47",
+   "skipped": {
+    "socket": 0,
+    "fifo": 0
+   }
+  },
+  "private": {
+   "entries": 12989,
+   "bytes": 143907251,
+   "sha256": "bab7afeec37738671112fefcaf0ed6219cc0a782d3e400365cbc1e0b5657b3ad",
+   "skipped": {
+    "socket": 0,
+    "fifo": 0
+   }
+  },
+  "readback": {
+   "entries": 48,
+   "bytes": 5159,
+   "sha256": "d5e9d9d99b2ee77f919e61531f6704f97f1e10544427aecd53fc16afabf696ff",
+   "skipped": {
+    "socket": 0,
+    "fifo": 0
+   }
+  },
+  "run-map.json": {
+   "entries": 1,
+   "bytes": 787458,
+   "sha256": "aca3300d12b8837d6f35f3590fdf0ac13aa43c187620595b473ec88a8270e83e",
+   "skipped": {
+    "socket": 0,
+    "fifo": 0
+   }
+  },
+  "s": {
+   "entries": 390257,
+   "bytes": 55295180599,
+   "sha256": "8ec80f41a6c82223507fb3bfec3f18869def754065330061b1ea44a967eceb19",
+   "skipped": {
+    "socket": 82,
+    "fifo": 93
+   }
+  }
+ },
+ "publicSha256": "c6a198c6460954e25ddb369171159f86e93826e1527208682093c4d1b0f50db5",
+ "heldout": {
+  "entries": 0,
+  "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+ },
+ "skipped": {
+  "socket": 82,
+  "fifo": 93
+ },
+ "tool": "research/minigit/tools/manifest.mjs"
+}

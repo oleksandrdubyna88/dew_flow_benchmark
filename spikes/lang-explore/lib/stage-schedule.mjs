@@ -387,7 +387,50 @@ const pairOf = (kind, task) => ({
 export function pilotPlan({ pilot } = {}) {
   const problem = pilotProblem(pilot);
   if (problem) return fail(problem);
-  return ok({ aa: { what: 'aa', task: pilot.aa.task, stack: pilot.aa.stack, sessions: aaSessions({ aa: pilot.aa, attempt: 1 }) }, pairs: [pairOf('daemon', pilot.daemon), pairOf('web', pilot.web)] });
+  return ok({
+    aa: { what: 'aa', task: pilot.aa.task, stack: pilot.aa.stack, sessions: aaSessions({ aa: pilot.aa, attempt: 1 }) }, pairs: [pairOf('daemon', pilot.daemon), pairOf('web', pilot.web)], recorded: recordedPlan(pilot.aa),
+  });
+}
+
+// ---- the recorded A/A of the other stack (plan entry 12.2, epoch 13) ------------------------------------------------------------------------------------------------------------------------------------------------
+// After the two pairs: two sessions of the A/A's task in the stack the A/A does not run, twin `a` on mask A and twin `b` on mask B. Their spread is recorded (G-19) and gates nothing. They are run-map kind `pilot`, because v1's ledger
+// takes a session's run-map kind as its ledger kind and knows no other (entry 13.1); no pair runs the A/A's task, so the task and the twin tell them from a pair's sessions. A void twin is not run again (it is recorded as missing).
+
+/** The stack the A/A does not run. */
+export const otherStack = stack => STACK_ORDER.find(s => s !== stack);
+
+/** The `--what` of the recorded A/A: `aa:<its stack>`. */
+export const recordedWhat = aa => `aa:${otherStack(aa.stack)}`;
+
+const recordedSessions = aa => [['a', MASKS.low], ['b', MASKS.high]].map(([twin, mask]) => ({ kind: PILOT_KIND, task: aa.task, stack: otherStack(aa.stack), twin, mask, attempt: 1, label: `twin ${twin}, recorded` }));
+
+const recordedPlan = aa => ({ what: recordedWhat(aa), task: aa.task, stack: otherStack(aa.stack), sessions: recordedSessions(aa) });
+
+/** Is the session one of the recorded A/A's (`aa` is the pre-registration's `{ task, stack }`)? */
+export const isRecordedTwin = aa => s => s.kind === PILOT_KIND && s.task === aa.task && s.stack === otherStack(aa.stack);
+
+/** A crash between planning the two recorded twins: the lone twin that is only `planned` gets its partner planned first, then it is launched; -> `ok(step)` or null. */
+function loneRecorded({ sessions, plan }) {
+  if (sessions.length !== 1 || sessions[0].status !== 'planned') return null;
+  const missing = plan.sessions.filter(entry => entry.twin !== sessions[0].twin);
+  return ok({ what: plan.what, action: 'resume', todo: [...missing.map(planEntry), resumeEntry(sessions[0])] });
+}
+
+/** The recorded twins when none stopped: finish what is open, plan both when none exists, else nothing more (a void twin is not run again). */
+function recordedRun({ sessions, plan }) {
+  const open = sessions.filter(isOpenSession);
+  if (open.length > 0) return ok({ what: plan.what, action: 'resume', todo: open.map(resumeEntry) });
+  return sessions.length === 0 ? ok({ what: plan.what, action: 'plan', todo: plan.sessions.map(planEntry) }) : ok(null);
+}
+
+/** The recorded A/A's step: a stop ends the series as anywhere; a lone planned twin is completed; two twins that are not `a` and `b` are a refusal. */
+const recordedOf = ({ map, plan }) => Object.values(map.sessions).filter(s => s.kind === PILOT_KIND && s.task === plan.task && s.stack === plan.stack);
+
+function recordedStep({ map, plan }) {
+  const sessions = recordedOf({ map, plan });
+  const stopped = sessions.find(s => stateOfSessions([s]) === 'stopped');
+  if (stopped) return withWhat(plan.what, settleOnStop({ sessions, stopped: `the recorded A/A ${stopped.twin} ended with a stop (${stopped.class}): a stopped series is never run again` }));
+  return loneRecorded({ sessions, plan }) ?? (twinsProblem(sessions) ? fail(twinsProblem(sessions)) : recordedRun({ sessions, plan }));
 }
 
 const pilotSessionsOf = ({ map, kind, task, stack }) => Object.values(map.sessions).filter(s => s.kind === kind && s.task === task && (stack === undefined || s.stack === stack)).sort((a, b) => a.attempt - b.attempt);
@@ -452,15 +495,15 @@ function aaRun({ sessions, plan }) {
 const withWhat = (what, step) => (step.ok ? ok({ what, ...step.value }) : step);
 
 /**
- * The next step of the pilot, in the order of step P: the A/A, the daemon pair, the web pair, each finished before the next. `ok({ what: 'aa' | 'pilot:<NN>', action: 'plan' | 'resume' | 'rerun' | 'again', todo })` (`todo` as for a slot: the sessions still to run and the step each needs),
- * `ok(null)` when nothing more is to run, `fail(sentence)`. A void pilot session is re-run once, alone; a void twin makes the A/A run again once, both twins, so the pilot is at most twelve sessions.
+ * The next step of the pilot, in the order of step P: the A/A, the daemon pair, the web pair, the recorded A/A, each finished before the next. `ok({ what: 'aa' | 'pilot:<NN>' | 'aa:<stack>', action: 'plan' | 'resume' | 'rerun' | 'again', todo })` (`todo` as for a slot: the sessions still to run and the step each needs),
+ * `ok(null)` when nothing more is to run, `fail(sentence)`. A void pilot session is re-run once, alone; a void twin makes the A/A run again once, both twins; then the recorded A/A of the other stack (entry 12.2), whose void twin is not run again: so the pilot is at most fourteen sessions.
  */
 export function pilotStep({ map, pilot } = {}) {
   const plan = pilotPlan({ pilot });
   if (!plan.ok) return plan;
   const missing = runMapProblem(map);
   if (missing) return fail(missing);
-  return firstStep([() => aaStep({ map, plan: plan.value.aa }), ...plan.value.pairs.map(pair => () => pairStep({ map, pair }))]);
+  return firstStep([() => aaStep({ map, plan: plan.value.aa }), ...plan.value.pairs.map(pair => () => pairStep({ map, pair })), () => recordedStep({ map, plan: plan.value.recorded })]);
 }
 
 /** The first of the lazy steps that has something to say: a refusal or something to run; `ok(null)` when every one is finished. */

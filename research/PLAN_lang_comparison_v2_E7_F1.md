@@ -1,11 +1,11 @@
 # PLAN — language comparison v2, F1 stories: the harness and the verdict — the carry-ins, repeated scoring with the one memory value, the submission contract and the offered set
 
-> Status: **2026-11-08: F1 is merged as #179 (2026-11-07, `57ccc379`): F1.S1 (a) to (g), F1.S2 and F1.S3. Outstanding, merged after #179: F1's tail, the bench pins that follow FORMAT's second amendment (the task repository's #4), on `chore/lang-v2-format-d72-pins` (`2b0947ef`), which merges before F2.S1's first conformance run. The parent is stopped for its epoch-10 re-review (changes 9.1 and 9.2).** *Before this:* **plan only, 2026-11-07: F1's stories document, written when F1 starts (the parent's epoch 9 is open). F1.S1 (a) is recorded as done here; F1.S1 (b) to (g), F1.S2 and F1.S3 are open ((f) reopened 2026-11-07: only its plan-id half is done). F1.S2 is a cornerstone: its spec is Fable's and is not yet copied in.**
-> Epic F1 of [PLAN_lang_comparison_v2.md](PLAN_lang_comparison_v2.md) (*Operative plan for epoch 9*, *Epics in force*, F1). A
+> Status: **IMPLEMENTED, 2026-12-20.** F1 is implemented as planned: F1.S1 (a) to (g), F1.S2 and F1.S3 merged as #179 (57ccc379), and its tail, the pins of FORMAT's second amendment, as #182. Deviations: none beyond those the stories record. Checked: the merged pull requests against the story list; not re-read story by story, and the unticked boxes of its Definition of Done were never ticked, the merged list is the record. Before: **2026-11-08: F1 is merged as #179 (2026-11-07, `57ccc379`): F1.S1 (a) to (g), F1.S2 and F1.S3. Outstanding, merged after #179: F1's tail, the bench pins that follow FORMAT's second amendment (the task repository's #4), on `chore/lang-v2-format-d72-pins` (`2b0947ef`), which merges before F2.S1's first conformance run. The parent is stopped for its epoch-10 re-review (changes 9.1 and 9.2).** *Before this:* **plan only, 2026-11-07: F1's stories document, written when F1 starts (the parent's epoch 9 is open). F1.S1 (a) is recorded as done here; F1.S1 (b) to (g), F1.S2 and F1.S3 are open ((f) reopened 2026-11-07: only its plan-id half is done). F1.S2 is a cornerstone: its spec is Fable's and is not yet copied in.**
+> Epic F1 of [PLAN_lang_comparison_v2.md](../todo/PLAN_lang_comparison_v2.md) (*Operative plan for epoch 9*, *Epics in force*, F1). A
 > stories document keeps no ledger: its changes are entries in the parent (`common.plan-change-control`), and writing it when
 > the epic starts is not a change. Read at `main` `0214a3eb` (#178, the epoch 9 revision). Scope: `spikes/lang-explore/`,
 > `spikes/lang-bench/`, one function of `spikes/minigit-bench/lib/classify.mjs`, the module docs, one dated line in
-> [PLAN_bench_test_leftovers_followups.md](PLAN_bench_test_leftovers_followups.md), and the private area `~/rsd/lang-v2/`
+> [PLAN_bench_test_leftovers_followups.md](../todo/PLAN_bench_test_leftovers_followups.md), and the private area `~/rsd/lang-v2/`
 > (read, and one new file per quick-run series written there).
 
 ## 1. The epic, restated (parent, F1)
@@ -368,7 +368,7 @@ check's self run and the three `--check` tools exit 0 on the new manifest; the n
 
 ### (g) the wall-clock C# test goes to the leftovers plan
 
-**Brief.** One dated line in [PLAN_bench_test_leftovers_followups.md](PLAN_bench_test_leftovers_followups.md) S5, in that
+**Brief.** One dated line in [PLAN_bench_test_leftovers_followups.md](../todo/PLAN_bench_test_leftovers_followups.md) S5, in that
 section's dated form: `The_wait_for_the_script_says_so_first_and_ends_at_the_callers_cancellation_with_the_child_stopped`
 (`tests/Bench.Tests/ModelArms/WslHostAwakeTests.cs:349`) waits in `Eventually` (`:357`) on a 15 s wall clock (`Patience`,
 `:24`); it failed once on a CI runner at 15.018 s on PR #173, which changes no C# file; a timing dependency, margin or race not
