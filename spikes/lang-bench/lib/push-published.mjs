@@ -1,4 +1,4 @@
-// The registry of published material, as the push check uses it (plan todo/PLAN_lang_comparison_v2_publication.md §7.2, P16). The registry file is the one `spikes/lang-explore/inputs/published.json`; the ONE parser is
+// The registry of published material, as the push check uses it (plan research/PLAN_lang_comparison_v2_publication.md §7.2, P16). The registry file is the one `spikes/lang-explore/inputs/published.json`; the ONE parser is
 // `leak-published.mjs` of the explore spike (the same one `leakcheck` calls). Here: read the text at the published ref of the bench repository, one batch read like the public plans (`push-public.mjs`), a file absent at the ref means
 // "no registry", anything else fails closed; and apply what the parsed registry says to the findings of one blob. An exemption acts only on the registered bytes at the registered path, and `secrets` is never dropped.
 import { fail, ok } from '../../minigit-bench/lib/result.mjs';

@@ -1,4 +1,4 @@
-// The registry of published material in `leakcheck` (plan todo/PLAN_lang_comparison_v2_publication.md §10, T1 to T8, T11 and T24 to T27): the lines of a published reference file are no needles where its bytes are public, and every other
+// The registry of published material in `leakcheck` (plan research/PLAN_lang_comparison_v2_publication.md §10, T1 to T8, T11 and T24 to T27): the lines of a published reference file are no needles where its bytes are public, and every other
 // private line still is. INVENTED content, temp repositories, a temp private side. Each behaviour has its control: the same run with no registry fails for the real reason.
 import '../../minigit-bench/test/fake-home.mjs';
 import assert from 'node:assert/strict';
