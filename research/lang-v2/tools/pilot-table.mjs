@@ -9,6 +9,7 @@ import { fingerprintsOf, linkProblem } from './reads.mjs';
 import { pilotEntries, samplersOf, sessionReadPaths, shapeProblems } from './session-facts.mjs';
 import { v1Rows, withMissing } from './pilot-rows.mjs';
 import { g12Row, g16Row, g18Row, pilotFigures } from './pilot-rows-own.mjs';
+import { g19Row } from './pilot-g19.mjs';
 import { smokeAtTag } from './smoke-at-tag.mjs';
 import { pilotContexts } from './pilot-context.mjs';
 import { capsOf } from '../../../spikes/lang-explore/lib/stage-amendments.mjs';
@@ -65,8 +66,8 @@ const smokeReads = ({ smoke, repo }) => (smoke === null ? [] : [
 
 /** What the series' sessions are read from: `{ problem }` for a link among a session's files or a malformed sampler line, else `{ samplers }` (each pair's file read once). */
 function seriesInputs({ series, loaded, readSampler }) {
-  const entries = pilotEntries(loaded.map);
-  const read = [...entries.twinAttempts, ...entries.pilotAttempts].map(entry => sessionReadPaths({ series, entry }));
+  const entries = pilotEntries(loaded.map, loaded.state.pilot?.aa ?? null);
+  const read = [...entries.twinAttempts, ...entries.pilotAttempts, ...entries.recordedAttempts].map(entry => sessionReadPaths({ series, entry }));
   const linked = linkProblem({ root: series, rels: read.flatMap(r => [...r.files, ...r.folders]) });
   if (linked !== null) return { problem: linked };
   const samplers = samplersOf({ series, entries, read: readSampler });
@@ -87,6 +88,10 @@ export async function pilotTable({ series, loaded, prepared, options }) {
   return problem === undefined ? buildTable({ series, loaded, prepared, options, caps, samplers: inputs.samplers }) : fail(problem);
 }
 
+/** G-19 (entry 12.2), after the rules file's rows: the A/A's twins (the last attempts) and the recorded twins of the other stack. */
+const recordedRow = ({ contexts, aa }) => g19Row({ aa: contexts.last.aa, recorded: contexts.recorded, stacks: { aa: aa?.stack ?? 'the A/A\'s stack', recorded: otherStackOf(aa) } });
+const otherStackOf = aa => (aa?.stack === 'node' ? 'csharp' : 'node');
+
 async function buildTable({ series, loaded, prepared, options, caps, samplers }) {
   const { reader, rules, data, lines } = prepared;
   const smoke = await smokeOf({ reader, data, options });
@@ -97,5 +102,6 @@ async function buildTable({ series, loaded, prepared, options, caps, samplers })
   const own = await registryRows({ series, loaded: { ...loaded, inputs: contexts.last.inputs }, data, rehearsal: options.rehearsal, options });
   if (!own.ok) return own;
   const byId = new Map([...v1Rows({ rules, contexts }), withMissing(g12Row(contexts.every), contexts.missing.six), g16Row(contexts.last), withMissing(g18Row({ ctx: contexts.last, figures }), contexts.missing.six), ...own.value.rows].map(row => [row.id, row]));
-  return ok({ rows: rules.rules.rows.map(r => byId.get(r.id)), figures, contexts, caps, reads: [...own.value.reads, ...smokeReads({ smoke, repo: options.repo })] });
+  const rows = [...rules.rules.rows.map(r => byId.get(r.id)), recordedRow({ contexts, aa: loaded.state.pilot?.aa })];
+  return ok({ rows, figures, contexts, caps, reads: [...own.value.reads, ...smokeReads({ smoke, repo: options.repo })] });
 }

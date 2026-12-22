@@ -73,6 +73,16 @@ test('The_bare_arm_blocks_gh_where_the_host_has_it_and_the_process_arm_does_not'
   assert.equal(has(agentBoxPrefix(boxOptions(layout, { arm: 'process', ...EVERYTHING_EXISTS }))), false);
 });
 
+// W4
+test('hideGh_decides_the_gh_block_and_defaults_to_the_bare_arm_so_a_process_plan_can_hide_gh_too', () => {
+  const layout = layoutPaths('/r', 'a');
+  const has = argv => argv.some((a, i) => a === '--ro-bind' && argv[i + 1] === '/dev/null' && argv[i + 2] === '/usr/bin/gh');
+  assert.equal(has(agentBoxPrefix(boxOptions(layout, { arm: 'process', hideGh: true, ...EVERYTHING_EXISTS }))), true, 'a process plan that asks for it hides gh');
+  assert.equal(has(agentBoxPrefix(boxOptions(layout, { arm: 'bare', hideGh: false, ...EVERYTHING_EXISTS }))), false, 'hideGh: false is honoured for the bare arm');
+  assert.equal(has(agentBoxPrefix(boxOptions(layout, { arm: 'process', hideGh: false, ...EVERYTHING_EXISTS }))), false);
+  assert.equal(has(agentBoxPrefix(boxOptions(layout, { arm: 'process', hideGh: true, exists: () => false }))), false, 'a path the host lacks is not mounted over');
+});
+
 test('The_env_is_the_allow_list_and_its_path_has_no_mnt', () => {
   const layout = layoutPaths('/r', 'a');
   const real = 'sk-ant-fake-REAL-0002';

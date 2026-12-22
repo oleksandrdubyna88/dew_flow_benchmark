@@ -18,7 +18,7 @@ import { disposerStack } from './disposers.mjs';
 import { egressProxy, egressSummary } from './egress.mjs';
 import { cellProcesses, cpuTicksOf, endCell, endSurvivors, realProcApi } from './janitor.mjs';
 import { BARE_RESERVE_USD } from './budget.mjs';
-import { BARE_TOOLS, claudeArgv, forbiddenIn, mcpConfigFor, settingsFor } from './launch.mjs';
+import { BARE_TOOLS, PROCESS_TOOLS, claudeArgv, forbiddenIn, mcpConfigFor, settingsFor } from './launch.mjs';
 import { startReceiver } from './otel-receiver.mjs';
 import { priceFor } from './prices.mjs';
 import { emptyCounts, sampleOnce } from './proc-sampler.mjs';
@@ -37,7 +37,7 @@ const jsonLine = o => `${JSON.stringify(o)}\n`;
 const METER_OUTPUT_FLOOR = 1;
 
 const DEFAULT_DEPS = Object.freeze({
-  startReceiver, brokerServer, egressProxy, endCell, endSurvivors, killTree, procApi: realProcApi, now: Date.now, sleep: sleepMs,
+  startReceiver, brokerServer, egressProxy, endCell, endSurvivors, killTree, procApi: realProcApi, now: Date.now, sleep: sleepMs, startCoai: null,
   spawnBox: (argv, env) => spawn(argv[0], argv.slice(1), { env, stdio: ['pipe', 'pipe', 'pipe'], detached: true }),
 });
 
@@ -59,10 +59,11 @@ function installHarness(plan) {
   const { layout, arm } = plan;
   copyFileSync(plan.harnessSources.boxInit, layout.files.boxInit);
   copyFileSync(plan.harnessSources.audit, layout.files.audit);
+  if (arm === 'process') copyFileSync(plan.harnessSources.coaiPipe, layout.files.coaiPipe);
   const settings = settingsFor({ arm, layout });
   const forbidden = forbiddenIn(settings);
   if (forbidden.length > 0) return fail(`the settings carry ${forbidden.join(', ')}, which a session must never have`);
-  const mcp = mcpConfigFor(arm);
+  const mcp = mcpConfigFor(arm, { layout, nodeDir: plan.nodeDir });
   if (!mcp.ok) return mcp;
   const settingsText = `${JSON.stringify(settings, null, 2)}\n`;
   const mcpText = `${JSON.stringify(mcp.value, null, 2)}\n`;
@@ -88,12 +89,25 @@ async function startServers(plan, d, stack, rec) {
   rec.proxy = await d.egressProxy({ socketPath: layout.sockets.proxy, allow: plan.allow, log: append(layout.files.egressLog) });
   stack.push('proxy', () => rec.proxy.close());
   stack.push('sockets', () => Object.values(layout.sockets).forEach(s => rmSync(s, { force: true })));
+  if (plan.arm === 'process') rec.coai = await startCoai(plan, d, stack);
 }
+
+/** The process arm's coai side (E10 PR 2): the dependency `d.startCoai` (`startCoaiSession` of lang-explore; this module imports nothing from there). A launch with none is a start-up failure that names it. */
+async function startCoai(plan, d, stack) {
+  if (d.startCoai === null) throw new Error('the process arm needs the dependency startCoai (startCoaiSession of spikes/lang-explore), and none was given');
+  return d.startCoai({ plan, stack, d });
+}
+
+/** The tool list of a plan: `plan.tools`, else the arm's own. The same list goes to `claudeArgv` and to the read-back. */
+const toolsOf = plan => plan.tools ?? (plan.arm === 'process' ? PROCESS_TOOLS : BARE_TOOLS);
 
 // ---- supervision ----------------------------------------------------------------------------------------------------------------
 
+/** What the init event must report: the bare arm has no server; the process arm has exactly `coai`, connected, and its tools carry the prefix `mcp__coai__`. */
+const serversOf = plan => (plan.arm === 'process' ? { mcpServers: [{ name: 'coai', status: 'connected' }], toolPrefixes: ['mcp__coai__'] } : { mcpServers: 0, toolPrefixes: [] });
+
 function expectedInit(plan, settings) {
-  return { cwd: plan.layout.work, tools: plan.tools ?? BARE_TOOLS, mcpServers: 0, cliVersion: plan.cliVersion, configDir: plan.layout.config, priced: m => m !== undefined && priceFor(plan.prices, m).known, settings };
+  return { cwd: plan.layout.work, tools: toolsOf(plan), ...serversOf(plan), cliVersion: plan.cliVersion, configDir: plan.layout.config, priced: m => m !== undefined && priceFor(plan.prices, m).known, settings };
 }
 
 /** The costs the watchdog reads: the broker's SETTLED spend, O's live sum, the stream meter; `null` = silent, never zero. */
@@ -141,14 +155,14 @@ function onEvent({ plan, rec, stop }, ev) {
  */
 export const sessionBoxArgv = ({ plan, command, seams = {} }) => agentBoxArgv({
   layout: plan.layout, arm: plan.arm, toolchains: plan.toolchains, claudeBinary: plan.claudeBinary, nodeDir: plan.nodeDir, operatorHome: plan.operatorHome, command,
-  dotnetPin: plan.dotnetPin, dotnetDir: plan.dotnetDir, ...(plan.hide ? { hide: plan.hide } : {}), ...seams,
+  dotnetPin: plan.dotnetPin, dotnetDir: plan.dotnetDir, ...(plan.hide ? { hide: plan.hide } : {}), ...(plan.hideGh === undefined ? {} : { hideGh: plan.hideGh }), ...seams,
 });
 
 /** Spawn the box and resolve with its exit once it has closed (or fail when it could not start). Timers and the abort listener are disposers. */
 function supervise({ plan, d, stack, rec, signal }) {
   const { layout } = plan;
   if (!existsSync(plan.claudeBinary)) throw new Error(`the claude binary ${plan.claudeBinary} does not exist`);
-  const claude = [plan.claudeBinary, ...claudeArgv({ layout, cap: plan.capUsd, tools: plan.tools })];
+  const claude = [plan.claudeBinary, ...claudeArgv({ layout, cap: plan.capUsd, tools: toolsOf(plan) })];
   const argv = sessionBoxArgv({ plan, command: claude });
   const env = agentEnv({ layout, dummyToken: plan.dummy, cellId: plan.cellId, nodeDir: plan.nodeDir, tsDir: plan.tsDir, ...(plan.dotnetDir ? { dotnetDir: plan.dotnetDir } : {}), extra: plan.envExtra, locale: plan.locale });
   writeFileSync(layout.files.argv, `${JSON.stringify({ bwrap: argv, claude, envKeys: Object.keys(env).sort(), settingsSha256: rec.settingsSha256, mcpSha256: rec.mcpSha256 }, null, 2)}\n`);
@@ -241,6 +255,7 @@ function metaOf({ plan, d, rec, exit, collected, cleanup }) {
     unsettledAtClose: collected.unsettledAtClose,
     receiver: { usd: live.usd, requests: live.requests, misconfigured: rec.receiver.misconfigured, undecodable: rec.receiver.undecodable },
     errors: [...rec.errors], cleanup,
+    ...(plan.arm === 'process' ? { coai: rec.coai?.summary() ?? null } : {}),
   };
 }
 
@@ -249,7 +264,7 @@ function metaOf({ plan, d, rec, exit, collected, cleanup }) {
 const newRecord = (plan, d) => ({
   state: { phase: 'starting', hostPid: process.pid, hostStartTime: processStartTime(process.pid), cell: plan.cellId, startedAt: new Date(d.now()).toISOString(), heartbeatAt: new Date(d.now()).toISOString() },
   finalPhase: 'closed', startedAtMs: d.now(), exitedAtMs: null, lastStreamAt: null, lastBrokerAt: null, cpuTicks: 0, init: null, result: null, readback: null, stopped: null, stoppedAtMs: null,
-  samplers: emptyCounts(), errors: [], receiver: null, broker: null, proxy: null, child: null, settings: null, settingsSha256: null, mcpSha256: null,
+  samplers: emptyCounts(), errors: [], receiver: null, broker: null, proxy: null, child: null, settings: null, settingsSha256: null, mcpSha256: null, coai: null,
 });
 
 const DEFAULTS = Object.freeze({ reserveUsd: BARE_RESERVE_USD, tickMs: 5000, sampleMs: 1000, settleMs: 3000, graceMs: 5000, drainMs: DRAIN_MS, arm: 'bare', envExtra: {} });

@@ -70,6 +70,22 @@ test('An_owner_go_for_rounds_1_to_2_does_not_cover_round_3_and_one_for_the_pilot
   assert.match(ownerGoProblem({ lines, scope: {} }), /scope/);
 });
 
+// Entry 12.2 (epoch 13; the coai re-review round of 2026-12-08): the recorded A/A launches only under a go of its own, and neither the pilot's go nor a rounds go covers it, nor does its go cover them.
+test('The_recorded_A_A_needs_its_own_go_line_and_no_other_go_covers_it_or_is_covered_by_it', () => {
+  const GO_RECORDED = '2026-12-06 | owner-go | aa-csharp | the owner, 2026-12-06: C# A/A';
+  const all = parseStageAmendments(text(GO_PILOT, GO_ROUNDS, GO_RECORDED));
+  assert.deepEqual(all.ownerGo.map(l => l.scope), ['pilot', { from: 1, to: 2 }, 'aa-csharp']);
+  assert.equal(ownerGoLine({ lines: all, scope: { recorded: 'aa-csharp' } }).value.words, 'the owner, 2026-12-06: C# A/A');
+  assert.match(ownerGoProblem({ lines: parseStageAmendments(text(GO_PILOT, GO_ROUNDS)), scope: { recorded: 'aa-csharp' } }), /^the recorded A\/A \(aa-csharp\): no owner-go line covers the recorded A\/A \(aa-csharp\)/, 'the pilot\'s go alone refuses it');
+  assert.match(ownerGoProblem({ lines: all, scope: { recorded: 'aa-node' } }), /no owner-go line covers the recorded A\/A \(aa-node\)/, 'a go names its stack');
+  const recordedOnly = parseStageAmendments(text(GO_RECORDED));
+  assert.match(ownerGoProblem({ lines: recordedOnly, scope: { pilot: true } }), /the pilot.*no owner-go line covers/, 'it covers no pilot step');
+  assert.match(ownerGoProblem({ lines: recordedOnly, scope: { round: 1 } }), /round 1.*no owner-go line covers/, 'and no round');
+  const malformed = parseStageAmendments(text('2026-12-06 | owner-go | aa-rust | words', '2026-12-06 | owner-go | aa-csharp |'));
+  assert.deepEqual([malformed.ownerGo.length, malformed.malformed.map(m => m.why)], [0, [`the scope is pilot, aa-csharp, aa-node or rounds:<a>-<b> with 1 <= a <= b <= ${STAGE_ROUNDS}`, 'an owner-go line needs the owner\'s words']]);
+  assert.match(ownerGoProblem({ lines: all, scope: { recorded: 'aa-rust' } }), /scope of a launch is \{ pilot: true \}, \{ recorded: aa-<stack> \} or \{ round: n \}/);
+});
+
 test('The_first_covering_go_line_is_the_one_a_launch_names', () => {
   const lines = parseStageAmendments(text('2026-11-25 | owner-go | rounds:1-5 | the owner, again', GO_ROUNDS));
   assert.equal(ownerGoLine({ lines, scope: { round: 2 } }).value.line, GO_ROUNDS, 'the earliest date covers');

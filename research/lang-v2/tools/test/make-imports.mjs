@@ -4,11 +4,15 @@ import { fileURLToPath } from 'node:url';
 import { closureOf, isHarnessFile } from './import-walk.mjs';
 
 const root = path.resolve(fileURLToPath(new URL('../../../..', import.meta.url)));
-const TOOLS = { 'pilot-verdicts': ['research/lang-v2/tools/pilot-verdicts.mjs'], readback: ['research/lang-v2/tools/readback.mjs'] };
+const TOOLS = {
+  'pilot-verdicts': ['research/lang-v2/tools/pilot-verdicts.mjs'], readback: ['research/lang-v2/tools/readback.mjs'], extract: ['research/lang-v2/tools/extract.mjs'], render: ['research/lang-v2/tools/render.mjs'], 'record-manifest': ['research/lang-v2/tools/record-manifest.mjs'], adjudicate: ['research/lang-v2/tools/adjudicate.mjs'],
+};
+/** The tools' own files: this folder's, and v1's tools they import (`research/minigit/tools/`, imported never copied). */
+const isOwn = f => (f.startsWith('research/lang-v2/tools/') && !f.includes('/test/')) || f.startsWith('research/minigit/tools/');
 
 const sections = Object.entries(TOOLS).map(([tool, entries]) => {
   const all = closureOf({ root, entries });
-  return { tool, harness: all.filter(isHarnessFile), own: all.filter(f => f.startsWith('research/lang-v2/tools/') && !f.includes('/test/')), other: all.filter(f => !isHarnessFile(f) && !f.startsWith('research/lang-v2/tools/')) };
+  return { tool, harness: all.filter(isHarnessFile), own: all.filter(isOwn), other: all.filter(f => !isHarnessFile(f) && !isOwn(f)) };
 });
 const list = items => `[\n${items.map(f => `    '${f}',`).join('\n')}\n  ]`;
 const block = (name, key) => `export const ${name} = Object.freeze({\n${sections.map(s => `  '${s.tool}': Object.freeze(${list(s[key])}),`).join('\n')}\n});\n`;

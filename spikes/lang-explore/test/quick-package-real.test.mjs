@@ -69,6 +69,8 @@ async function runCommand({ built, argv, over = {} }) {
 
 const readJson = file => JSON.parse(readFileSync(file, 'utf8'));
 const TEST = { timeout: 1_800_000 };
+/** The receive window of a memory witness's case, in seconds: far above the time the toys take to reach the memory limit. */
+const MEMORY_CASE_WITHIN_S = 60;
 const ECHO_CASES = [{ id: 'h001', word: 'hi' }, { id: 'h002', word: 'ho' }, { id: 'h003', word: 'hu' }];
 const WRONG_ON_HO = { csharp: { wrongWord: 'ho' }, node: { wrongWord: 'ho' } };
 const TRAP_HO = { 'trap-ho': { stack: 'both', cases: ['h002'] } };
@@ -118,7 +120,10 @@ test('The_toy_references_are_scored_at_the_chosen_limit_read_back_from_the_cgrou
 
 test('A_witness_that_only_the_memory_bound_catches_is_caught_through_the_certified_box', TEST, async t => {
   if (!needs(t)) return;
-  const cases = [{ id: 'h001', word: 'hi' }, { id: 'h002', word: 'boom' }, { id: 'h003', word: 'boomobj' }];
+  // The memory cases wait long for their answer. A failed receive ends the scenario and the runner kills the program, so with the 2 s default a program that reaches the limit later (the C# object toy took
+  // 1.4 s alone; on a loaded host it took longer) reads as a wrong answer, not a memory limit. The reference answers at once, so it still passes these cases.
+  const memoryCase = (id, word) => ({ id, word, scenario: wordScenario(word, { within: MEMORY_CASE_WITHIN_S }) });
+  const cases = [{ id: 'h001', word: 'hi' }, memoryCase('h002', 'boom'), memoryCase('h003', 'boomobj')];
   const traps = { 'trap-typed': { stack: 'both', cases: ['h002'] }, 'trap-object': { stack: 'both', cases: ['h003'] } };
   const witnesses = {
     'MM-typed-c': { trap: 'trap-typed', stack: 'csharp', kind: 'deterministic' }, 'MM-typed-n': { trap: 'trap-typed', stack: 'node', kind: 'deterministic' },

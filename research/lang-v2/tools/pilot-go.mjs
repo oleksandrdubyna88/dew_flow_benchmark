@@ -1,14 +1,14 @@
 // The GO table's decision, its print and the GO line (F3.S2, PR 7; `pilot-rules.json`, section `go`). Pure over the rows:
-//   - a row PASSES when it holds, is explained (G-5, G-6 and G-8 only), is recorded (G-9 only), or is `not exercised` with a rule that allows it and its replacing evidence named;
+//   - a row PASSES when it holds, is explained (G-5, G-6 and G-8 only), is recorded (G-9, and G-19 of entry 12.2, which is not in the rules file and never gates), or is `not exercised` with a rule that allows it and its replacing evidence named;
 //   - GO when every row passes; NO GO when one does not; STOP when a row whose rule says `stopsWhenRefuted: true` is refuted, or G-7 is refuted by alias drift (a STOP outranks NO GO);
 //   - the GO line is printed ONLY when the verdict is GO and the artefact was written: a NO GO, a STOP and a refusal never print it. The tool writes no line itself.
 import { EXIT } from '../../../spikes/minigit-bench/lib/bare-exit.mjs';
 
-/** The rows that may be `explained`, and the row that is `recorded`: the rules file's words (`pilot.explained`, row G-9). */
+/** The rows that may be `explained`, and the rows that are `recorded`: the rules file's words (`pilot.explained`, row G-9) and entry 12.2's G-19. */
 const EXPLAINABLE = Object.freeze(['G-5', 'G-6', 'G-8']);
-const RECORDED = 'G-9';
+const RECORDED = Object.freeze(['G-9', 'G-19']);
 
-const PASSING = Object.freeze({ holds: () => true, explained: row => EXPLAINABLE.includes(row.id), recorded: row => row.id === RECORDED });
+const PASSING = Object.freeze({ holds: () => true, explained: row => EXPLAINABLE.includes(row.id), recorded: row => RECORDED.includes(row.id) });
 
 /** Does the row pass, by the rule of the file? `rule` is the row's entry in `pilot-rules.json`. */
 export const rowPasses = ({ row, rule }) => PASSING[row.verdict]?.(row) ?? (row.verdict === 'not exercised' && rule.notExercised !== false && Boolean(row.replacing));
@@ -49,7 +49,7 @@ const endLines = report => [...listed('STOPS', report.stops), ...listed('rows th
 
 /** The printed table: a line per row and its observation, the wall and the stall, what failed, the verdict. */
 export function renderTable({ report, wallLines }) {
-  const sessions = `A/A twins ${report.sessions.twins.join(', ') || 'none'}; pilot sessions ${report.sessions.pilot.join(', ') || 'none'}`;
+  const sessions = `A/A twins ${report.sessions.twins.join(', ') || 'none'}; pilot sessions ${report.sessions.pilot.join(', ') || 'none'}; recorded A/A twins ${report.sessions.recorded?.join(', ') || 'none'}`;
   return [`pilot-verdicts for ${report.series} (tag ${report.tag.name} ${report.tag.commit.slice(0, 12)}); ${sessions}`, ...report.rows.flatMap(rowLines), `T3 rule: ${report.t3Rule}`, ...wallLines, ...endLines(report)];
 }
 

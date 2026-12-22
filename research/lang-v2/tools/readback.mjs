@@ -62,15 +62,22 @@ function gateOf({ slots, slot, map, text, rehearsal }) {
   return { readbackSlot: true, awaiting: rehearsal ? [] : (unread?.rids ?? []) };
 }
 
+/** The dated lines' text, once the tool's harness imports are the blobs of the base the text names (the tag, or the commit the newest dated harness line accepted: `importsProblem`). -> `ok(text)` | `fail`. */
+async function checkedText({ repo, root, tag, amendments, harnessFiles }) {
+  const text = readStageAmendments(amendments ?? path.join(repo, AMENDMENTS_REL));
+  if (!text.ok) return text;
+  const bad = await importsProblem({ tool: TOOL, root, repo, tag, text: text.value, ...(harnessFiles === undefined ? {} : { files: harnessFiles }) });
+  return bad === null ? text : fail(bad);
+}
+
 /** What the tool needs before it reads the series: `ok({ reader, rules, inputs, text })` | `fail`. */
 async function prepare({ repo, root, tag, amendments, harnessFiles, rulesSha256 }) {
   const reader = await tagReader({ repo, tag });
   if (!reader.ok) return reader;
-  const bad = await importsProblem({ tool: TOOL, root, repo, tag, ...(harnessFiles === undefined ? {} : { files: harnessFiles }) });
-  if (bad !== null) return fail(bad);
+  const text = await checkedText({ repo, root, tag, amendments, harnessFiles });
+  if (!text.ok) return text;
   const [rules, inputs] = [await loadReadbackRules(reader.value, rulesSha256), await readbackInputs(reader.value, repo)];
-  const text = readStageAmendments(amendments ?? path.join(repo, AMENDMENTS_REL));
-  const first = [rules, inputs, text].find(r => !r.ok);
+  const first = [rules, inputs].find(r => !r.ok);
   return first ?? ok({ reader: reader.value, rules: rules.value, inputs: inputs.value, text: text.value });
 }
 

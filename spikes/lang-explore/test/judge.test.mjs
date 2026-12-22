@@ -2,6 +2,9 @@
 // real systemd scope per run. The judge makes no temp path of its own: every directory it writes is under the one these tests give it.
 import '../../minigit-bench/test/fake-home.mjs';
 import assert from 'node:assert/strict';
+import { randomBytes } from 'node:crypto';
+import { ownedFor } from '../../../.agents/conventions/tools/lib/owned.mjs';
+import { spawn } from 'node:child_process';
 import { chmodSync, cpSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
@@ -10,6 +13,12 @@ import { hostLacks, sandboxGate, tmpDir } from '../../minigit-bench/test/helpers
 import { loadExplore } from '../lib/inputs.mjs';
 import { JUDGE, scoreTree } from '../lib/score.mjs';
 
+// This file's judge runs name their scopes with a prefix of their own, so the "no scope of this run is left" checks never see the scopes of another test file that runs a judge at the same time (heldout-real, e2e, olympiad-rehearse).
+// An existing isolation bug of main: before this, `liveScopes()` listed every `lang-explore-*` scope of the host. The judge process inherits the variable.
+const SCOPE_PREFIX = `lang-explore-jt-${process.pid}-${randomBytes(3).toString('hex')}-`;
+process.env.LANG_EXPLORE_SCOPE_PREFIX = SCOPE_PREFIX;
+
+const owned = ownedFor({ token: 'bench' });
 const NODE_DIR = path.dirname(path.dirname(process.execPath));
 const EXPLORE = loadExplore().value;
 const LIMITS = { timeMs: 2000, memoryBytes: 256 * 1024 * 1024, buildTimeoutMs: 30_000 };
@@ -71,10 +80,10 @@ test('A_non_zero_exit_fails_whatever_was_written', async t => {
   assert.equal(s.explore.cases.find(x => x.set === 'heldout').exit, 3);
 });
 
-/** The names of the scopes the judge started that are still alive. */
+/** The names of the scopes of THIS file's judge runs (their own prefix) that are still alive. */
 async function liveScopes() {
-  const r = await runBounded('systemctl', ['--user', 'list-units', '--type=scope', '--all', '--no-legend', 'lang-explore-*'], { timeoutMs: 20_000 });
-  return r.value.stdout.split('\n').filter(l => /lang-explore-/.test(l) && !/inactive|dead/.test(l));
+  const r = await runBounded('systemctl', ['--user', 'list-units', '--type=scope', '--all', '--no-legend', `${SCOPE_PREFIX}*`], { timeoutMs: 20_000 });
+  return r.value.stdout.split('\n').filter(l => l.includes(SCOPE_PREFIX) && !/inactive|dead/.test(l));
 }
 
 test('A_timeout_kills_the_whole_scope_and_proves_it_is_gone', async t => {
@@ -155,6 +164,45 @@ test('The_visible_mode_prints_one_PASS_or_FAIL_line_per_case_and_judges_time_aga
   mkdirSync(path.join(noKind, 'samples'));
   const bad = await runBounded('python3', ['-I', JUDGE, 'samples/'], { cwd: noKind, timeoutMs: 30_000 });
   assert.match(bad.value.stdout, /^FAIL — the Kind row of STATEMENT.md is not an olympiad kind/);
+});
+
+// ---- the scope prefix (isolation of this file's checks from other files' judges) ------------------------------------------------------
+
+test('The_judge_names_its_scopes_with_the_prefix_of_LANG_EXPLORE_SCOPE_PREFIX_and_a_foreign_live_scope_never_fails_the_leftover_check', async t => {
+  if (!await scopeGate(t)) return;
+  const foreign = owned.ownedName('foreign-scope'); // the repository's helper names it (common.test-leftovers): testsToDelete-<owner>-bench-foreign-scope-<id>; its `sleep 30` ends it by itself if this run is killed
+  const holder = spawn('systemd-run', ['--user', '--scope', '--quiet', `--unit=${foreign}`, 'sleep', '30'], { stdio: 'ignore' });
+  const ended = new Promise(resolve => holder.once('close', resolve));
+  t.after(async () => { // removed by this run, by its exact full name; never throws (`runBounded` answers, it does not throw)
+    await runBounded('systemctl', ['--user', 'kill', '--signal=KILL', `${foreign}.scope`], { timeoutMs: 20_000 });
+    await ended;
+  });
+  await new Promise(resolve => setTimeout(resolve, 1500));
+  const s = await judge({ run: 'cat /proc/self/cgroup >&2\nexec cat', cases: ECHO });
+  assert.deepEqual(verdicts(s), { c1: 'pass' });
+  const c = s.explore.cases.find(x => x.set === 'heldout');
+  assert.ok(c.stderrTail.includes(`${SCOPE_PREFIX}`), `the cgroup of the case is ${c.stderrTail.trim()}, not a scope named with ${SCOPE_PREFIX}`);
+  assert.deepEqual(await liveScopes(), [], 'nothing of this run is left');
+  const all = await runBounded('systemctl', ['--user', 'list-units', '--type=scope', '--no-legend', `${foreign}.scope`], { timeoutMs: 20_000 });
+  assert.match(all.value.stdout, /active/, 'the foreign scope was alive the whole time');
+});
+
+test('The_scope_prefix_is_lang_explore_dash_by_default_and_a_bad_value_is_a_harness_failure_that_names_the_variable', async () => {
+  const out = await inJudge([
+    'import os',
+    'os.environ.pop("LANG_EXPLORE_SCOPE_PREFIX", None)',
+    'print(j.scope_prefix())',
+    'for bad in ["", "other-", "lang-explore", "lang-explore-UP", "lang-explore-a_b", "lang-explore-a b", "lang-explore-" + "a" * 40, "lang-explore-ok-\\n"]:',
+    '    os.environ["LANG_EXPLORE_SCOPE_PREFIX"] = bad',
+    '    try:',
+    '        j.scope_prefix(); print("accepted", repr(bad))',
+    '    except j.HarnessFailure as e:',
+    '        print("refused", "LANG_EXPLORE_SCOPE_PREFIX" in str(e))',
+    'for good in ["lang-explore-", "lang-explore-jt-1-ab12-", "lang-explore-" + "a" * 39]:',
+    '    os.environ["LANG_EXPLORE_SCOPE_PREFIX"] = good',
+    '    print(j.scope_prefix() == good)',
+  ].join('\n'));
+  assert.equal(out, ['lang-explore-', ...Array(8).fill('refused True'), 'True', 'True', 'True'].join('\n'));
 });
 
 // ---- the kill path (T-X13) --------------------------------------------------------------------------------------------------------
