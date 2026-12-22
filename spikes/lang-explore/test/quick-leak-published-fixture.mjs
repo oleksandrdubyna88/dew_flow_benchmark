@@ -1,4 +1,4 @@
-// Fixtures of the published-registry tests (plan todo/PLAN_lang_comparison_v2_publication.md §10): a private side of INVENTED content for one or two quick tasks (references, a witness that is a copy of a reference with one defect line,
+// Fixtures of the published-registry tests (plan research/PLAN_lang_comparison_v2_publication.md §10): a private side of INVENTED content for one or two quick tasks (references, a witness that is a copy of a reference with one defect line,
 // a generator, an oracle file, a case, a manifest), the registry that publishes the references and the trap table, a bench repository whose `origin/main` holds it (or only its branch does), a task repository that holds the published
 // files (or not), and one way to run `leakcheck` over them. Temp folders only: never the real private side, never a real repository. Not a test file.
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
