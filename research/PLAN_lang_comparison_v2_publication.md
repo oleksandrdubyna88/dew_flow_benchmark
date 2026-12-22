@@ -1,10 +1,15 @@
 # PLAN — language comparison v2: publish the references and the trap tables, and make the leak checks know what is published
 
-> Status: **plan only, nothing implemented yet, 2026-12-21.** Scope: item 2 of the closeout plan. One registry of published
+> Status: **implemented, 2026-12-22.** The registry and the check changes merged in #308; the publication is the task repository's
+> pull request #13 (merge commit `a154db9b`, 163 files). Deviations: the registry parser lives in `spikes/lang-bench/lib/published-registry.mjs`
+> (lang-bench may not import lang-explore); 163 entries, not 166 (three backups left out on the owner's word); the task repository's
+> push hook runs from a dedicated bench checkout; the two README rows of §7.3 were left out, because the push check read the README's
+> public link back to the parent plan as a leak (final report §7).
+> Was: plan only, 2026-12-21. Scope: item 2 of the closeout plan. One registry of published
 > material in the bench repository, the change to `leakcheck` and to the push check that read it, and the order of the publication in the task repository.
 
-Parent: [PLAN_lang_comparison_v2.md](PLAN_lang_comparison_v2.md) (entry 15.1: Stage 2 cancelled, 2026-12-20; the Definition of
-Done item *Publication*, line 687; item 11 of the operative part, line 593). Closeout: [PLAN_lang_comparison_v2_closeout.md](PLAN_lang_comparison_v2_closeout.md),
+Parent: [PLAN_lang_comparison_v2.md](../todo/PLAN_lang_comparison_v2.md) (entry 15.1: Stage 2 cancelled, 2026-12-20; the Definition of
+Done item *Publication*, line 687; item 11 of the operative part, line 593). Closeout: [PLAN_lang_comparison_v2_closeout.md](../todo/PLAN_lang_comparison_v2_closeout.md),
 item 2. The owner gave the go for this publication on 2026-12-21. The task repository is `oleksandrdubyna88/dew_flow_ai_language_comparison`
 (cited by name, parent D39: it holds no plan file).
 
