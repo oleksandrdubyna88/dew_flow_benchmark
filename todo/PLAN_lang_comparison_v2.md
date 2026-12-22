@@ -690,6 +690,8 @@ re-review.)*
       them private until the next dated line. *(2026-11-08, change 9.2, epoch 10: this item covers the references and the
       trap coverage table only. **The six frozen specs and their workspaces are published in the task repository at F2's
       freeze** (F2.S2), with the freeze tag; the text above is kept.)*
+      *(2026-12-22: done. The references and the trap coverage tables of tasks 04 to 08 and 10 are published in the task
+      repository, its pull request #13 (163 files), by the owner's go of 2026-12-21; closeout item 2.)*
 - [ ] `research/module_tests.md` lists the harness's runner command and every scenario flow as covered or not covered, with a
       reason, and says what the harness does not prove.
 - [ ] v1's parent plan [PLAN_minigit_stack_bench.md](PLAN_minigit_stack_bench.md) carries a STATUS line saying its process
