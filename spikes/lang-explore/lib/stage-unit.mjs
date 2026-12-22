@@ -1,12 +1,12 @@
 // What one `stage-run` runs (F3.S1 (a), PR 3): the UNIT, chosen by the schedule (`stage-schedule.mjs`), never by a flag that names a data pair. `--what next` is the schedule's next slot (a void's one re-run included, alone, before any later
-// slot); `--what aa` and `--what pilot:<NN>` are steps of the pilot, which must be the step the pilot's own order offers. A unit knows which run-map sessions are its own, how its sessions are planned (the run-map entries), and the step function the
+// slot); `--what aa`, `--what pilot:<NN>` and `--what aa:<stack>` (the recorded A/A, entry 12.2) are steps of the pilot, which must be the step the pilot's own order offers. A unit knows which run-map sessions are its own, how its sessions are planned (the run-map entries), and the step function the
 // loop asks (`ctx.stepOf`): launch what is planned of the unit, then score what ended with data. Pure over values.
 import { randomBytes } from 'node:crypto';
 import { pilotRid } from '../../minigit-bench/lib/bare-plan.mjs';
 import { fail, ok } from '../../minigit-bench/lib/result.mjs';
 import { planSession } from '../../minigit-bench/lib/run-map.mjs';
 import { STACK_ORDER } from './series.mjs';
-import { DATA_KIND, nextSlot, pilotStep, slotsOf } from './stage-schedule.mjs';
+import { DATA_KIND, isRecordedTwin, nextSlot, pilotStep, recordedWhat, slotsOf } from './stage-schedule.mjs';
 
 export const ARM = 'bare';
 /** The `pair` of every session of the A/A and the pilot (v1's own number for its fixed lists); a data slot's is its number 1 to 30. */
@@ -14,8 +14,12 @@ export const PILOT_PAIR = 0;
 
 const WHAT = /^pilot:(\d\d)$/;
 
-/** `--what` -> `ok('aa' | 'next' | 'pilot:<NN>')` | `fail` naming the legal values. */
-export const whatOf = text => (['aa', 'next'].includes(text) || WHAT.test(text ?? '') ? ok(text) : fail(`--what is aa, pilot:<NN> or next (got ${text === undefined ? 'nothing' : `'${text}'`}): no flag names another data pair, the schedule offers the next slot`));
+/** The `--what` of the recorded A/A of the other stack (entry 12.2): `aa:csharp` or `aa:node`; the pilot's order says which one a series runs. */
+const RECORDED = /^aa:(csharp|node)$/;
+
+/** `--what` -> `ok('aa' | 'aa:<stack>' | 'next' | 'pilot:<NN>')` | `fail` naming the legal values. */
+const isLegalWhat = text => ['aa', 'next'].includes(text) || [WHAT, RECORDED].some(re => re.test(text ?? ''));
+export const whatOf = text => (isLegalWhat(text) ? ok(text) : fail(`--what is aa, aa:<stack>, pilot:<NN> or next (got ${text === undefined ? 'nothing' : `'${text}'`}): no flag names another data pair, the schedule offers the next slot`));
 
 const slotUnit = slot => ({
   what: 'next', kind: DATA_KIND, pair: slot.slot, task: slot.task, round: slot.round, slot, action: slot.action, todo: slot.todo, order: [slot.first, ...STACK_ORDER.filter(s => s !== slot.first)],
@@ -24,18 +28,32 @@ const slotUnit = slot => ({
 
 const isOf = (kind, task) => s => s.kind === kind && s.task === task;
 const isAaOf = ({ aa }) => s => isOf('aa', aa.task)(s) && s.stack === aa.stack;
-const pilotBelongs = ({ what, pilot }) => (what === 'aa' ? isAaOf(pilot) : isOf('pilot', what.slice('pilot:'.length)));
+const isRecorded = what => RECORDED.test(what);
+const pilotBelongs = ({ what, pilot }) => {
+  if (what === 'aa') return isAaOf(pilot);
+  return isRecorded(what) ? isRecordedTwin(pilot.aa) : isOf('pilot', what.slice('pilot:'.length));
+};
+
+/** A unit whose sessions are told apart by their twin (the A/A and the recorded A/A), not by their stack. */
+const byTwin = what => what === 'aa' || isRecorded(what);
+const taskOfStep = ({ what, pilot }) => (byTwin(what) ? pilot.aa.task : what.slice('pilot:'.length));
 
 /** A step of the pilot as a unit: the A/A's twins (`a` before `b`) or a pilot pair (the stacks in order); all its sessions carry pair 0. */
 const pilotUnit = ({ step, pilot }) => ({
-  what: step.what, kind: step.what === 'aa' ? 'aa' : 'pilot', pair: PILOT_PAIR, task: step.what === 'aa' ? pilot.aa.task : step.what.slice('pilot:'.length), round: null, action: step.action, todo: step.todo,
-  order: step.what === 'aa' ? ['a', 'b'] : [...STACK_ORDER], belongs: pilotBelongs({ what: step.what, pilot }),
+  what: step.what, kind: step.what === 'aa' ? 'aa' : 'pilot', pair: PILOT_PAIR, task: taskOfStep({ what: step.what, pilot }), round: null, action: step.action, todo: step.todo,
+  order: byTwin(step.what) ? ['a', 'b'] : [...STACK_ORDER], byTwin: byTwin(step.what), belongs: pilotBelongs({ what: step.what, pilot }),
 });
+
+/** The pilot step a session of the map belongs to: the A/A, the recorded A/A or the pilot pair of its task. */
+const whatOfSession = ({ session, pilot }) => {
+  if (session.kind === 'aa') return 'aa';
+  return isRecordedTwin(pilot.aa)(session) ? recordedWhat(pilot.aa) : `pilot:${session.task}`;
+};
 
 /** The unit a session of the map belongs to, as the records of an ENDED unit need it (`belongs`, kind, pair, task, round, the slot's masks): a data slot by its pair, the A/A, or the pilot pair of its task. Nothing is left to run in it (`action: 'done'`). */
 export function unitOfSession({ session, state, gates }) {
   if (session.kind === DATA_KIND) return slotUnit(slotsOf({ seed: gates.seed })[session.pair - 1]);
-  return pilotUnit({ step: { what: session.kind === 'aa' ? 'aa' : `pilot:${session.task}`, action: 'done', todo: [] }, pilot: state.pilot });
+  return pilotUnit({ step: { what: whatOfSession({ session, pilot: state.pilot }), action: 'done', todo: [] }, pilot: state.pilot });
 }
 
 const unitOfSlot = next => (next.value ? ok(slotUnit(next.value)) : ok(null));
@@ -52,7 +70,7 @@ function pilotUnitOf({ what, state, map }) {
   const step = pilotStep({ map, pilot: state.pilot });
   if (!step.ok) return step;
   if (step.value === null) return ok(null);
-  return step.value.what === what ? ok(pilotUnit({ step: step.value, pilot: state.pilot })) : fail(`--what ${what}: the pilot's next step is ${step.value.what} (the A/A, the daemon pair and the web pair run in that order, each finished before the next)`);
+  return step.value.what === what ? ok(pilotUnit({ step: step.value, pilot: state.pilot })) : fail(`--what ${what}: the pilot's next step is ${step.value.what} (the A/A, the daemon pair, the web pair and the recorded A/A run in that order, each finished before the next)`);
 }
 
 /**
@@ -100,7 +118,7 @@ export function planUnit({ map, unit, harnessNow = null, inputsNow = {}, rand = 
 }
 
 const refOf = s => ({ stack: s.stack, phase: s.phase, attempt: s.attempt, rid: s.rid });
-const rank = (unit, s) => unit.order.indexOf(unit.kind === 'aa' ? s.twin : s.stack);
+const rank = (unit, s) => unit.order.indexOf(unit.byTwin ? s.twin : s.stack);
 const inOrder = (unit, list) => list.toSorted((a, b) => rank(unit, a) - rank(unit, b));
 
 /**

@@ -45,6 +45,39 @@ test('A_readback_mismatch_kills_before_the_work', () => {
   assert.ok(INIT_UNREPORTED.includes('TodoWrite'));
 });
 
+/** The process arm's expectation (E10 PR 2, T-EP7): one server `coai`, connected, and the tools of `mcp__coai__`. */
+const processExpected = (over = {}) => expected({ mcpServers: [{ name: 'coai', status: 'connected' }], toolPrefixes: ['mcp__coai__'], ...over });
+const processInit = (over = {}) => init({ mcp_servers: [{ name: 'coai', status: 'connected' }], tools: [...init().tools, 'mcp__coai__open', 'mcp__coai__review_plan'], ...over });
+
+test('a_process_init_with_coai_connected_passes_and_its_mcp_tools_are_no_extra_tools', () => {
+  assert.deepEqual(readBackInit(processInit(), processExpected()), { ok: true });
+});
+
+test('failed_pending_no_server_and_a_second_server_each_give_a_mismatch_that_names_the_field', () => {
+  const rows = [
+    ['coai failed', processInit({ mcp_servers: [{ name: 'coai', status: 'failed' }] }), 'mcp_servers.coai', 'connected', 'failed'],
+    ['coai pending', processInit({ mcp_servers: [{ name: 'coai', status: 'pending' }] }), 'mcp_servers.coai', 'connected', 'pending'],
+    ['no server', processInit({ mcp_servers: [] }), 'mcp_servers.coai', 'connected', 'absent'],
+    ['a second server', processInit({ mcp_servers: [{ name: 'coai', status: 'connected' }, { name: 'other', status: 'connected' }] }), 'mcp_servers.other', 'absent', 'connected'],
+  ];
+  for (const [name, ev, field, want, got] of rows) {
+    const r = readBackInit(ev, processExpected());
+    assert.equal(r.ok, false, name);
+    const hit = r.mismatches.find(m => m.field === field);
+    assert.ok(hit, `${name}: names ${field}, got ${fields(r)}`);
+    assert.deepEqual([hit.expected, hit.observed], [want, got], name);
+  }
+});
+
+test('a_tool_of_another_server_is_an_extra_tool_and_the_bare_cases_are_untouched', () => {
+  const r = readBackInit(processInit({ tools: [...processInit().tools, 'mcp__other__x'] }), processExpected());
+  assert.equal(r.ok, false);
+  assert.ok(r.mismatches.some(m => m.field === 'tools' && m.observed === 'mcp__other__x'));
+  assert.equal(readBackInit(init(), expected()).ok, true, 'bare: no server, no prefix');
+  assert.equal(readBackInit(init({ tools: [...init().tools, 'mcp__coai__open'] }), expected()).ok, false, 'bare: an mcp tool is an extra tool (no prefix allowed)');
+  assert.equal(readBackInit(init({ mcp_servers: [{ name: 'coai', status: 'connected' }] }), expected()).ok, false, 'bare: a server is a mismatch');
+});
+
 test('An_api_key_helper_is_refused_and_absent', () => {
   const r = readBackInit(init(), expected({ settings: { apiKeyHelper: 'echo hi', permissions: { allow: [] } } }));
   assert.equal(r.ok, false);

@@ -87,6 +87,9 @@ export const SESSIONS = Object.freeze([
   ...['10', '04'].flatMap(task => STACKS.map(stack => ({ rid: `${task === '10' ? 'dm' : 'wb'}${stack === 'node' ? 'n' : 'c'}000`, kind: 'pilot', task, stack, mask: stack === 'node' ? '8-13' : '0-5' }))),
 ]);
 
+/** The reason the Stage 1 harness writes for its unknown latency (`spikes/lang-explore`), copied from a real record of the pilot of 2026-12-05. */
+export const STAGE1_LATENCY_WHY = 'the pilot records the wall of every case in the explore section; v1 has no latency runs here';
+
 /** A record every row of the table holds on, with `over` merged over its top-level keys. */
 export function goodRecord(over = {}) {
   return {
@@ -97,7 +100,8 @@ export function goodRecord(over = {}) {
       checks: leaf(Object.fromEntries(['t1', 't2', 't3', 't4', 't5'].map(t => [t, { status: 'pass' }]))), aliases: leaf({ aliases: { opus: 'claude-sonnet-5-5' }, check: { verdict: 'ok' } }),
     },
     time: { wallMs: leaf(12000), partition: leaf({ categories: { model_api: 12000 }, unattributed: 0 }), modelApiMs: leaf(12000), activeMinusModelApiMs: leaf(0), children: leaf({ launched: 1 }) },
-    quality: { heldout: leaf({ percent: 100, defects: { count: 0 } }), buildOk: leaf(true) },
+    // `latency` as every real Stage 1 record carries it (D34 keeps the v1 metric, explicitly unknown: Stage 1 runs no latency runs), so G-7 is tested on the real shape (entry 12.1)
+    quality: { heldout: leaf({ percent: 100, defects: { count: 0 } }), buildOk: leaf(true), latency: { known: false, why: STAGE1_LATENCY_WHY } },
     egress: leaf({ allowed: { 'registry.npmjs.org': 1 }, refused: {}, tlsRefused: {}, nonConnect: 0, bytesCaptured: true }), packages: leaf({ packages: [] }),
     ...over,
   };

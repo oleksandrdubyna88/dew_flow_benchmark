@@ -1,0 +1,18 @@
+{
+  "measuredOn": "2026-12-18",
+  "coaiMcpSha256": "7e65eab3997c2dd7faafc178e32b13a55b5c43a249d5ab6a1739ff89922dd8d2",
+  "agyVersion": "1.6.0",
+  "agySha256": "46f8a7a8ecf450c1beab8af0efc0de1093f910f87eb057f650952a74ded674df",
+  "model": "gemini-4-neon-low",
+  "hosts": [
+    "daily-cloudcode-pa.googleapis.com",
+    "www.googleapis.com"
+  ],
+  "knownRefused": [
+    "aicode.googleapis.com",
+    "antigravity-cli-auto-updater-974169037036.us-central1.run.app",
+    "lh3.googleusercontent.com",
+    "play.googleapis.com"
+  ],
+  "passes": 3
+}

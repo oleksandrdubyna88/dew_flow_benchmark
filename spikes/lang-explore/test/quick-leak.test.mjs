@@ -12,7 +12,7 @@ import { refsDirOf } from '../lib/heldout-quick.mjs';
 import { normLine } from '../lib/leak-text.mjs';
 import { resolveTask, taskPaths } from '../lib/tasks.mjs';
 import { writeHeldout } from './olympiad-fixture.mjs';
-import { tmpDir } from '../../minigit-bench/test/helpers.mjs';
+import { newRepo } from './quick-leak-repos-fixture.mjs';
 import { EXPLORE, noRecord, presentMaterial, quickHome, quickTask, writeQuickHeldout } from './quick-leak-fixture.mjs';
 
 const QUICK = ['04', '05', '06', '07', '08', '10'];
@@ -194,7 +194,7 @@ test('A_linked_file_under_a_private_folder_is_named_by_the_leak_check_and_never_
   assert.match(r.reason, /refs\/ws\/linked\.py/);
   assert.match(r.reason, /mutants\/M-01\.py/);
   const said = [];
-  const ran = await scanBenchHalf({ values: { task: '05' }, io: { home, repoRoot: tmpDir('q-leak-link'), progress: () => {}, frozenFile: noRecord() }, explore: EXPLORE, say: l => said.push(l) });
+  const ran = await scanBenchHalf({ values: { task: '05' }, io: { home, repoRoot: newRepo(), progress: () => {}, frozenFile: noRecord() }, explore: EXPLORE, say: l => said.push(l) });
   assert.notEqual(ran.exit, 0, 'the command does not report clean');
   assert.match(ran.message, /refs\/ws\/linked\.py/, 'the path is reported');
 });

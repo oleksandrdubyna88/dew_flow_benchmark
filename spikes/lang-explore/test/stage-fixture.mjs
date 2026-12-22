@@ -68,9 +68,13 @@ export function sealReadOnly(dir) { chmodSync(dir, 0o555); }
 /** The pre-registration's answer for the pilot (open point 2, answered): the A/A is task 05 on Node, the daemon pair is task 10, the web pair is task 04. */
 export const PILOT = { aa: { task: '05', stack: 'node' }, daemon: '10', web: '04' };
 
-/** Add the six sessions of a finished pilot (the A/A's two twins, the daemon pair and the web pair, each scored) to `map`; `skip` names kinds to leave out (`aa`, `pilot`). -> the new map. */
+/** The recorded A/A's two twins (entry 12.2): run-map kind `pilot`, the A/A's task, the stack the A/A does not run. */
+const recordedRows = tasks => ['a', 'b'].map(twin => ['pilot', tasks.aa.task, tasks.aa.stack === 'node' ? 'csharp' : 'node', twin]);
+
+/** Add the eight sessions of a finished pilot (the A/A's two twins, the daemon pair, the web pair and the recorded A/A's two twins, each scored) to `map`; `skip` names kinds to leave out (`aa`, `pilot`, `recorded`). -> the new map. */
 export function withPilot(map, { skip = [], tasks = PILOT } = {}) {
-  const rows = [['aa', tasks.aa.task, tasks.aa.stack, 'a'], ['aa', tasks.aa.task, tasks.aa.stack, 'b'], ...['csharp', 'node'].flatMap(stack => [['pilot', tasks.daemon, stack], ['pilot', tasks.web, stack]])];
+  const own = [['aa', tasks.aa.task, tasks.aa.stack, 'a'], ['aa', tasks.aa.task, tasks.aa.stack, 'b'], ...['csharp', 'node'].flatMap(stack => [['pilot', tasks.daemon, stack], ['pilot', tasks.web, stack]])];
+  const rows = [...own, ...(skip.includes('recorded') ? [] : recordedRows(tasks))];
   return rows.filter(([kind]) => !skip.includes(kind)).reduce((m, [kind, task, stack, twin], i) => {
     const rid = `p${String(i).padStart(5, '0')}`;
     const planned = planSession(m, { rid, stack, phase: 'v1', attempt: 1, kind, task, twin, mask: '0-5', label: 'test' }).value;

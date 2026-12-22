@@ -7,6 +7,9 @@ const SHAPES = Object.freeze([
   { kind: 'gh-fine-grained', re: /github_pat_[A-Za-z0-9_]{60,}/g },
   { kind: 'gh-token', re: /gh[ousr]_[A-Za-z0-9]{36}/g },
   { kind: 'anthropic', re: /sk-ant-[A-Za-z0-9_-]{20,}/g },
+  // E10 PR 1 (W2): the two values an agy (Antigravity) login holds, so the scan of a session's records reads that login too
+  { kind: 'google-access', re: /ya29\.[A-Za-z0-9_-]{30,}/g },
+  { kind: 'google-refresh', re: /1\/\/0[A-Za-z0-9_-]{30,}/g },
 ]);
 const MIN_OWN_LENGTH = 8;
 export const SECRET_MASK = '[secret]';

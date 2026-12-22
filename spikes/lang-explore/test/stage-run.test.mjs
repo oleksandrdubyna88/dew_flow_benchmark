@@ -26,7 +26,7 @@ test('next_runs_the_schedules_slot_and_no_flag_names_another_data_pair', async (
   for (const what of ['pair:3', '3', 'slot:3', 'pilot', 'pilot:5', 'NEXT']) {
     const r = await stageRun({ values: { series: rig.dir, what }, io: rig.io });
     assert.equal(r.exit, 4, what);
-    assert.match(r.message, /--what is aa, pilot:<NN> or next .*no flag names another data pair/, what);
+    assert.match(r.message, /--what is aa, aa:<stack>, pilot:<NN> or next .*no flag names another data pair/, what);
   }
   assert.equal((await stageRun({ values: { series: rig.dir, what: 'next', pair: '9' }, io: rig.io })).exit, 0, 'a --pair flag is no flag of stage-run: it names nothing');
   assert.equal(rig.log[2].pair, 3);
