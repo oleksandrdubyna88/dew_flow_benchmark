@@ -10,7 +10,7 @@ import { preflight } from '../lib/preflight.mjs';
 import { TS_DIR, nodeDir } from './box-helpers.mjs';
 import { hostHas } from './box-helpers.mjs';
 import { hostLacks, sandboxGate, spikeDir } from './helpers.mjs';
-import { ownedFor } from '../../../.agents/conventions/tools/lib/owned.mjs';
+import { ownedFor } from '../../../tools/shared/lib/owned.mjs';
 
 const owned = ownedFor({ token: 'bench' });
 

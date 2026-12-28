@@ -3,7 +3,7 @@
 // A link or a submodule under a root is refused: `fetchTaskRepo` refuses it too, so a list that names one could never be verified.
 import { createHash } from 'node:crypto';
 import path from 'node:path';
-import { cleanupScope, ownedFor } from '../../../.agents/conventions/tools/lib/owned.mjs';
+import { cleanupScope, ownedFor } from '../../../tools/shared/lib/owned.mjs';
 import { fail, ok } from '../../minigit-bench/lib/result.mjs';
 import { blobsOf, commitOf, FORMAT_PATH, treeAt } from './freeze-git.mjs';
 import { failWith, specSet, unless } from './freeze-inputs.mjs';

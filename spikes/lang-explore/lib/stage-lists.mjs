@@ -33,9 +33,9 @@ export const AMENDABLE_PATHS = Object.freeze([inPrereg('amendments.md'), inPrere
 export const STAGE_HARNESS_DIRS = Object.freeze([
   ...V1_PREREG_CONFIG.harnessDirs, 'spikes/lang-explore/lib', 'spikes/lang-explore/prereg', 'spikes/lang-explore/rehearsal', 'spikes/lang-explore/runner', 'spikes/lang-explore/templates',
   'spikes/lang-bench/lib', 'spikes/lang-bench/runner', 'spikes/lang-bench/templates',
-  // the code the harness imports from outside its own folders: the freeze tools (`workspace-quick.mjs`, `freeze-plan.mjs`) and the shared rules' submodule (the scoring code: `owned.mjs`, `pass-seams.mjs`, `package-quick.mjs`). A submodule is one tree id
-  // here: the commit the superproject records, which the guard asks the checkout to be at and clean (`submoduleProblems`).
-  'spikes/lang-bench/tools', '.agents/conventions',
+  // the code the harness imports from outside its own folders: the freeze tools (`workspace-quick.mjs`, `freeze-plan.mjs`) and `tools/shared` (the scoring code imports its `lib/owned.mjs`). `.agents/conventions` is where that code was mounted as a
+  // submodule until the shared rules repository was retired; the entry stays (absent here reads as `absent`) with its checks for a tree that still holds it (`submoduleProblems`).
+  'spikes/lang-bench/tools', 'tools/shared', '.agents/conventions',
 ]);
 /** The folders whose top-level `*.mjs` files are in the harness identity too. */
 export const STAGE_HARNESS_TOP_DIRS = Object.freeze(['spikes/minigit-bench/', 'spikes/lang-explore/', 'spikes/lang-bench/']);

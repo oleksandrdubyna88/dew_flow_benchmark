@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { makeReadOnly, makeWritable, treeHash } from '../../minigit-bench/lib/cache-snapshot.mjs';
 import { fail, ok } from '../../minigit-bench/lib/result.mjs';
 import { runBounded } from '../../minigit-bench/lib/run.mjs';
-import { thisOwner } from '../../../.agents/conventions/tools/lib/owned.mjs';
+import { thisOwner } from '../../../tools/shared/lib/owned.mjs';
 import { readWrapped, wrappedArgv } from '../lib/cache-offline.mjs';
 import { loadRecipeLang } from '../lib/cache-recipe-lang.mjs';
 import { buildRecord, discardUnlessRecorded, manifestSha256Of, pruneSuperseded, registerBuilt, redactUserInfo, remoteUrlFor, sortPackages, supersede, sweepStaging, tagsOf } from '../lib/cache-store.mjs';

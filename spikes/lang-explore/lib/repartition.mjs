@@ -5,7 +5,7 @@
 import { createHash } from 'node:crypto';
 import { lstatSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
-import { ownedFor } from '../../../.agents/conventions/tools/lib/owned.mjs';
+import { ownedFor } from '../../../tools/shared/lib/owned.mjs';
 import { crosscheckPolicyFrom } from '../../minigit-bench/capture/policy-input.mjs';
 import { loadSessionDir } from '../../minigit-bench/lib/smoke-load.mjs';
 import { smokeViews } from '../../minigit-bench/lib/smoke-verdicts.mjs';

@@ -6,7 +6,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import { ownedFor } from '../../../.agents/conventions/tools/lib/owned.mjs';
+import { ownedFor } from '../../../tools/shared/lib/owned.mjs';
 import { holdForCaseWall } from '../../lang-bench/lib/exec-layer/prefix.mjs';
 import { needs, toolchains } from '../../lang-bench/test/support/exec-layer-host.mjs';
 import { ok } from '../../minigit-bench/lib/result.mjs';

@@ -4,7 +4,7 @@
 // manifest, then one rename. A restart first removes the staging folders whose owner is gone, which is why a kill between two folders leaves only whole folders and one removable staging folder.
 import { cpSync, existsSync, lstatSync, mkdirSync, renameSync } from 'node:fs';
 import path from 'node:path';
-import { cleanupScope } from '../../../.agents/conventions/tools/lib/owned.mjs';
+import { cleanupScope } from '../../../tools/shared/lib/owned.mjs';
 import { fail, ok } from '../../minigit-bench/lib/result.mjs';
 import { gitText, repoRootOf } from './leak-git.mjs';
 import { readManifest } from './workspaces-manifest.mjs';

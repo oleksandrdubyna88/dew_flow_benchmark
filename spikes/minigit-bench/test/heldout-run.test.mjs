@@ -11,7 +11,7 @@ import { DEFAULT_LIMITS } from '../lib/limits.mjs';
 import { assertWorkRoot, heldoutScore, makeHeldoutDep, runSuite, sweepLeftovers, withClearSuite } from '../lib/heldout-run.mjs';
 import { homeDir, pythonGate, sandboxGate, tmpDir } from './helpers.mjs';
 import { writeToySuite } from './toy-suite.mjs';
-import { ownedFor } from '../../../.agents/conventions/tools/lib/owned.mjs';
+import { ownedFor } from '../../../tools/shared/lib/owned.mjs';
 
 const owned = ownedFor({ token: 'bench' });
 

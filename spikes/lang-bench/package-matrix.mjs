@@ -17,7 +17,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
-import { ownedFor } from '../../.agents/conventions/tools/lib/owned.mjs';
+import { ownedFor } from '../../tools/shared/lib/owned.mjs';
 import { fail, ok } from '../minigit-bench/lib/result.mjs';
 import { loadRecipeLang } from './lib/cache-recipe-lang.mjs';
 import { takeGateLock } from './lib/gate-lock.mjs';

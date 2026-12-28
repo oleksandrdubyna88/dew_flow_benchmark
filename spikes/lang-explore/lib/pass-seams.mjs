@@ -3,7 +3,7 @@
 // `taskset`), with none it runs in the pass child.
 import { existsSync } from 'node:fs';
 import path from 'node:path';
-import { ownedFor } from '../../../.agents/conventions/tools/lib/owned.mjs';
+import { ownedFor } from '../../../tools/shared/lib/owned.mjs';
 import { holdForCaseWall } from '../../lang-bench/lib/exec-layer/prefix.mjs';
 import { readRunMap } from '../../minigit-bench/lib/run-map.mjs';
 import { boxBuild } from './build-quick.mjs';

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { cleanupScope } from '../../../.agents/conventions/tools/lib/owned.mjs';
+import { cleanupScope } from '../../../tools/shared/lib/owned.mjs';
 import { tmpDir } from '../../minigit-bench/test/helpers.mjs';
 import { loadPackage } from '../lib/package-quick.mjs';
 import { trapTableProblems } from '../lib/package-suite.mjs';

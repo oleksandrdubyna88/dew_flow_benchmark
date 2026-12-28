@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { ownedFor } from '../../../.agents/conventions/tools/lib/owned.mjs';
+import { ownedFor } from '../../../tools/shared/lib/owned.mjs';
 import { KINDS } from '../lib/cache-recipe-lang.mjs';
 import { probeConfirmed } from '../lib/matrix-probe.mjs';
 import { isOffered, kindsOf, matrixProblems, packagesMdProblems } from '../lib/package-matrix.mjs';

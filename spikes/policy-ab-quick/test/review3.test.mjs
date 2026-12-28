@@ -11,7 +11,7 @@ import { shedCell } from '../lib/shed.mjs';
 import { overlayEntries } from '../lib/settings.mjs';
 import { parseNdjson, summarize } from '../lib/summary.mjs';
 import { CostMeter, OVER_CAP_FACTOR } from '../lib/watchdog.mjs';
-import { ownedFor } from '../../../.agents/conventions/tools/lib/owned.mjs';
+import { ownedFor } from '../../../tools/shared/lib/owned.mjs';
 
 const owned = ownedFor({ token: 'bench' });
 

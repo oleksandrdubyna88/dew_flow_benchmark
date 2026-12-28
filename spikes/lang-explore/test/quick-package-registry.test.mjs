@@ -7,7 +7,7 @@ import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, symlinkSyn
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
-import { formatOwner, ownedFor, thisOwner, writeOwner } from '../../../.agents/conventions/tools/lib/owned.mjs';
+import { formatOwner, ownedFor, thisOwner, writeOwner } from '../../../tools/shared/lib/owned.mjs';
 import { tmpDir } from '../../minigit-bench/test/helpers.mjs';
 import { argsOf, fixtureRepo, recordFile } from '../../lang-bench/test/support/conformance-fixtures.mjs';
 import { MEMORY_LIMIT_FILE, memoryLimit, registerMemoryValue } from '../lib/memory-limit.mjs';

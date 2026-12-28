@@ -8,8 +8,8 @@ namespace Bench.Tests.Leftovers;
 /// whether that line is a comment — no file is read again per finding.</summary>
 internal sealed record ScriptFile(SourceFile Source, string[] Lines);
 
-/// <summary>The <c>owner-blind</c> class for scripts and workflows: the mounted conventions' own <c>classifyLines</c> (the one
-/// implementation the machine scan and the rule checks share), run through <c>node</c> once over every such file. A
+/// <summary>The <c>owner-blind</c> class for scripts and workflows: <c>tools/shared</c>'s own <c>classifyLines</c> (the one
+/// implementation of that verdict), run through <c>node</c> once over every such file. A
 /// <c>broad</c> verdict on a line that is not a comment is a finding. <c>node</c> missing, the classifier missing, a non-zero exit
 /// or an unreadable answer is ONE finding that names the cause — the script half is never silently skipped.
 ///
@@ -17,7 +17,7 @@ internal sealed record ScriptFile(SourceFile Source, string[] Lines);
 /// <c>process.argv</c>, so a path with a quote, a backtick or a newline in it is data, never code.</para></summary>
 internal static class GuardScripts
 {
-    private const string ClassifierPath = ".agents/conventions/tools/lib/sweeper-scan.mjs";
+    private const string ClassifierPath = "tools/shared/lib/sweeper-scan.mjs";
 
     private const string Program = """
         import { readFileSync } from "node:fs";

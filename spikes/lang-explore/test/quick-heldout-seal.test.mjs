@@ -16,7 +16,7 @@ import { casesTreeHash, loadHeldoutQuick } from '../lib/heldout-quick.mjs';
 import { closeClearFolder, openClearFolder, registryMismatchProblem, sealPackage } from '../lib/package-seal.mjs';
 import { quickTask } from './quick-leak-fixture.mjs';
 import { filesUnder, sealedClosed, TOKEN, world } from './quick-heldout-fixture.mjs';
-import { classifyName, ownedFor } from '../../../.agents/conventions/tools/lib/owned.mjs';
+import { classifyName, ownedFor } from '../../../tools/shared/lib/owned.mjs';
 
 const owned = ownedFor({ token: 'bench' });
 

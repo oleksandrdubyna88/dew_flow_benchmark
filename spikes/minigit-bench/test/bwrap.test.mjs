@@ -8,7 +8,7 @@ import { bind, devProc, isolation, roBind, roRoot, scoreBoxArgv, scoreEnv, seten
 import { runBounded } from '../lib/run.mjs';
 import { installShim } from '../lib/visible.mjs';
 import { hostLacks, sandboxGate, stubTrees, tmpDir } from './helpers.mjs';
-import { ownedFor } from '../../../.agents/conventions/tools/lib/owned.mjs';
+import { ownedFor } from '../../../tools/shared/lib/owned.mjs';
 
 const owned = ownedFor({ token: 'bench' });
 

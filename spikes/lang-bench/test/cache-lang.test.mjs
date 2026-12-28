@@ -12,7 +12,7 @@ import { fail, ok } from '../../minigit-bench/lib/result.mjs';
 import { runBounded } from '../../minigit-bench/lib/run.mjs';
 import { takeGateLock } from '../lib/gate-lock.mjs';
 import { renderPackagesMd } from '../lib/packages-md.mjs';
-import { START_TOLERANCE_S, parseOwner, thisOwner } from '../../../.agents/conventions/tools/lib/owned.mjs';
+import { START_TOLERANCE_S, parseOwner, thisOwner } from '../../../tools/shared/lib/owned.mjs';
 import { sandboxGate } from '../../minigit-bench/test/helpers.mjs';
 import { loadRecipeLang } from '../lib/cache-recipe-lang.mjs';
 import { NPM_OFFLINE_ENV, NPMRC_OFFLINE, npmOfflineArgv, offlineNugetConfig, outsideManifest, usedNpm, usedNuget } from '../lib/cache-offline.mjs';

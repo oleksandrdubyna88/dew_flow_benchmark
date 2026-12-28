@@ -7,7 +7,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { makeWritable } from '../../minigit-bench/lib/cache-snapshot.mjs';
 
-const ownedUrl = new URL('../../../.agents/conventions/tools/lib/owned.mjs', import.meta.url);
+const ownedUrl = new URL('../../../tools/shared/lib/owned.mjs', import.meta.url);
 const helper = existsSync(fileURLToPath(ownedUrl)) ? (await import(ownedUrl.href)).ownedFor({ token: 'bench' }) : null;
 
 /** The owned-name helper bound to token `bench`, or `null` when the conventions mount is absent (CI). */

@@ -7,7 +7,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { readEvidence } from '../lib/freeze-evidence.mjs';
-import { classifyName, formatOwner, processProbe, thisOwner } from '../../../.agents/conventions/tools/lib/owned.mjs';
+import { classifyName, formatOwner, processProbe, thisOwner } from '../../../tools/shared/lib/owned.mjs';
 import { run as classes } from '../tools/format-classes.mjs';
 import { assemble } from '../lib/specs-record.mjs';
 import { annotate, baseFiles, evidence, freezeAndMerge, freezeBranch, fullFreeze, LATER_TAG, makeFreezeRepo, pushTag, SCRATCH, sha256, specPath, specText, squashMerge, TAG, workspaceFiles, workspacesBranch, workspacesCheckFile, FORMAT_PATH } from './support/freeze-fixtures.mjs';

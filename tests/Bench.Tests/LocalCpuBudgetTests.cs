@@ -5,8 +5,7 @@ using Xunit;
 
 namespace Bench.Tests;
 
-/// <summary>Local test runs take at most 8 threads and run at lowered CPU priority — the family rule
-/// <c>common.local-cpu-budget</c> (<c>.agents/conventions/common/local-cpu-budget.md</c>). Measured
+/// <summary>Local test runs take at most 8 threads and run at lowered CPU priority. Measured
 /// 2026-10-10 on a 24-thread workstation running several agent sessions: a runner left at its default
 /// takes one worker per CPU and holds the machine at 100 % while everything else lags.
 ///
@@ -73,7 +72,7 @@ public sealed partial class LocalCpuBudgetTests
             .ToList();
         lines.Should().NotBeEmpty("the scan must still find the documented test executable, or it proves nothing");
         lines.Should().OnlyContain(line => line.Contains("low-priority.mjs"),
-            "a documented test run goes through the mount's low-priority.mjs");
+            "a documented test run goes through tools/shared/low-priority.mjs");
     }
 
     internal static bool IsCi() =>

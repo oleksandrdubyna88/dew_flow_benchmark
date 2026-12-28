@@ -85,9 +85,8 @@ internal static class GuardTokens
 
     private sealed record Resolution(Candidate? Chosen, Finding? Failure);
 
-    /// <summary><see cref="TokenFindings"/> over the rule file of the mount that holds the table, found by content (the reference is
-    /// <c>resolveRule</c> of the mounted <c>tools/leftovers-check.mjs</c>, which picks by existence; the two differ only where the detail
-    /// exists without a table): <c>common/test-leftovers-detail.md</c> when it exists AND has a <c>## Tokens</c> section, else
+    /// <summary><see cref="TokenFindings"/> over the rule file of the mount that holds the table, found by content (picked by content, not by
+    /// existence): <c>common/test-leftovers-detail.md</c> when it exists AND has a <c>## Tokens</c> section, else
     /// <c>common/test-leftovers.md</c> when it has one (a mount from before the split). Fails closed with ONE finding when neither has
     /// it — <see cref="DetailRule"/> is the canonical anchor of that finding (the file the table belongs in); the message names both files —
     /// and with ONE finding naming the file and the error when a candidate cannot be read (never an exception). Candidates are read in
@@ -95,7 +94,7 @@ internal static class GuardTokens
     /// file actually read.</summary>
     internal static IReadOnlyList<Finding> RegisteredTokenFindings(string repoRoot, string token, string identity)
     {
-        var mount = Path.Combine(repoRoot, ".agents", "conventions");
+        var mount = Path.Combine(repoRoot, "tools", "shared");
         var resolved = Resolve(mount, token, [DetailRule, CoreRule]);
         return resolved.Failure is { } failure ? [failure] : TokenFindings(resolved.Chosen!.Text!, token, identity, resolved.Chosen.Name);
     }
@@ -123,7 +122,7 @@ internal static class GuardTokens
     }
 
     private static Finding NeitherFinding(string mount, string token) =>
-        new(DetailRule, 1, "token", $"neither {DetailRule} (the canonical home of the table, so this finding is anchored on it) nor {CoreRule} under {mount} has a `## Tokens` section — the token `{token}` is not registered; an uninitialised submodule registers nothing, run `git submodule update --init .agents/conventions`");
+        new(DetailRule, 1, "token", $"neither {DetailRule} (the canonical home of the table, so this finding is anchored on it) nor {CoreRule} under {mount} has a `## Tokens` section — the token `{token}` is not registered; a missing table registers nothing, restore tools/shared/common");
 
     /// <summary>The ONE constant (rule §2): over every <c>.cs</c>, <c>.mjs</c>, <c>.js</c>, <c>.cjs</c>, <c>.sh</c>, <c>.ps1</c> and
     /// <c>.py</c> file of the tree (the folders the scan never enters excepted), a non-comment line that declares <c>RepoToken</c> must

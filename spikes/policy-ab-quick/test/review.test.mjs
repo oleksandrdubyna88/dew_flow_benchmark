@@ -10,7 +10,7 @@ import { attributeDiagnostics, parseTscDiagnostics } from '../lib/tsc.mjs';
 import { gitDirFor } from '../hooks/audit.mjs';
 import { initInfo, summarize } from '../lib/summary.mjs';
 import { selectRemovals } from '../lib/trim.mjs';
-import { ownedFor } from '../../../.agents/conventions/tools/lib/owned.mjs';
+import { ownedFor } from '../../../tools/shared/lib/owned.mjs';
 
 const owned = ownedFor({ token: 'bench' });
 

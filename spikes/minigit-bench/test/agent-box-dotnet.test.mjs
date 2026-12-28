@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { ownedFor } from '../../../.agents/conventions/tools/lib/owned.mjs';
+import { ownedFor } from '../../../tools/shared/lib/owned.mjs';
 import { makeSnapshot, makeWritable } from '../lib/cache-snapshot.mjs';
 import { DISTRIBUTION_DOTNET, dirEntriesOf, otherDotnetVersions } from '../lib/dotnet-hide.mjs';
 import { agentBoxPrefix } from '../lib/sandbox.mjs';

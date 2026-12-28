@@ -24,7 +24,7 @@
          hashing), transitive through Aspire.Hosting 13.6.5 at 18.1.0; pinned in hosts/AppHost directly until an Aspire
          13.x release carries it. Drop the pin then. MIT, Antoine Aubry and contributors. -->
     <PackageVersion Include="YamlDotNet" Version="18.1.2" />
-    <!-- Serilog: the one logging stack, per .claude/rules/common/logging-serilog.md. AspNetCore brings
+    <!-- Serilog: the one logging stack (src/Bench.ServiceDefaults/BenchLogging.cs). AspNetCore brings
          Serilog itself plus the console and file sinks. Apache-2.0. -->
     <PackageVersion Include="Serilog.AspNetCore" Version="10.0.0" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="10.0.16" />

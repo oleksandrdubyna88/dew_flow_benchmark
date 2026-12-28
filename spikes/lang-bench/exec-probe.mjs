@@ -46,7 +46,7 @@ class Refusal extends Error {
 const refuse = (code, reason) => { throw new Refusal(code, reason); };
 
 async function ownedHelper() {
-  const url = new URL('../../.agents/conventions/tools/lib/owned.mjs', import.meta.url);
+  const url = new URL('../../tools/shared/lib/owned.mjs', import.meta.url);
   try {
     return await import(url.href);
   } catch (error) {

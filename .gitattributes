@@ -18,7 +18,6 @@ tests/Bench.Tests/Leftovers/LeftoversAudit.cs -text
 tests/Bench.Tests/Leftovers/LeftoversAuditException.cs -text
 tests/Bench.Tests/Leftovers/LeftoversAuditTests.cs -text
 tests/Bench.Tests/Leftovers/LeftoversGuard.cs -text
-tests/Bench.Tests/Leftovers/LeftoversGuardDifferentialTests.cs -text
 tests/Bench.Tests/Leftovers/LeftoversGuardDocker.cs -text
 tests/Bench.Tests/Leftovers/LeftoversGuardExemptions.cs -text
 tests/Bench.Tests/Leftovers/LeftoversGuardFiles.cs -text
@@ -62,3 +61,5 @@ tests/Bench.Tests/Leftovers/UnmatchablePid.cs -text
 tests/Bench.Tests/Leftovers/Unremovable.cs -text
 tests/Bench.Tests/Leftovers/WindowsOwnership.cs -text
 tests/Bench.Tests/Leftovers/template-manifest.json -text
+# This repository's own helper tools: shell and Node scripts that must keep LF line endings on every checkout.
+tools/shared/** text eol=lf

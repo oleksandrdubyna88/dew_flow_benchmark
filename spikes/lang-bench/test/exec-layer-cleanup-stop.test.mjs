@@ -88,7 +88,7 @@ test('A_cleanup_that_leaves_a_unit_keeps_the_run_folder_and_its_claim_and_a_late
   const options = layerOptions(t, { retireCrashed: true }); // the retire hook is registered BEFORE the folder (M1)
   const { owned: _owned, retireCrashed: _retire, ...plain } = options;
   const script = `
-    import { ownedFor } from ${JSON.stringify(new URL('../../../.agents/conventions/tools/lib/owned.mjs', import.meta.url).href)};
+    import { ownedFor } from ${JSON.stringify(new URL('../../../tools/shared/lib/owned.mjs', import.meta.url).href)};
     import { cleanup } from ${JSON.stringify(new URL('../lib/exec-layer/cleanup.mjs', import.meta.url).href)};
     import { openRun } from ${JSON.stringify(new URL('../lib/exec-layer/run.mjs', import.meta.url).href)};
     const opened = await openRun({ ...${JSON.stringify(plain)}, owned: ownedFor({ token: 'bench' }) });
@@ -123,7 +123,7 @@ test('A_stop_before_the_run_or_the_build_begins_creates_no_folder_and_starts_no_
   const options = layerOptions(t);
   const { owned: _owned, ...plain } = options;
   const script = `
-    import { ownedFor } from ${JSON.stringify(new URL('../../../.agents/conventions/tools/lib/owned.mjs', import.meta.url).href)};
+    import { ownedFor } from ${JSON.stringify(new URL('../../../tools/shared/lib/owned.mjs', import.meta.url).href)};
     import { markStopped } from ${JSON.stringify(new URL('../lib/exec-layer/stopping.mjs', import.meta.url).href)};
     import { openRun } from ${JSON.stringify(new URL('../lib/exec-layer/run.mjs', import.meta.url).href)};
     import { buildCsharp } from ${JSON.stringify(new URL('../lib/exec-probe/programs.mjs', import.meta.url).href)};
@@ -149,7 +149,7 @@ test('The_stop_message_after_a_hung_cleanup_names_the_run_its_scope_units_and_it
   const options = layerOptions(t, { retireCrashed: true }); // L5, M1: a crash or a timeout of the child never leaves its run: the hook is registered BEFORE the folder
   const { owned: _owned, retireCrashed: _retire, ...plain } = options;
   const script = `
-    import { ownedFor } from ${JSON.stringify(new URL('../../../.agents/conventions/tools/lib/owned.mjs', import.meta.url).href)};
+    import { ownedFor } from ${JSON.stringify(new URL('../../../tools/shared/lib/owned.mjs', import.meta.url).href)};
     import { cleanup, cleanupLiveRuns, describeLiveRuns } from ${JSON.stringify(new URL('../lib/exec-layer/cleanup.mjs', import.meta.url).href)};
     import { openRun } from ${JSON.stringify(new URL('../lib/exec-layer/run.mjs', import.meta.url).href)};
     import { stopCleanly } from ${JSON.stringify(new URL('../lib/exec-probe/stop.mjs', import.meta.url).href)};
@@ -205,7 +205,7 @@ test('A_stop_before_any_probe_step_makes_no_folder_for_the_run_mode_the_probe_ru
   mkdirSync(path.join(root, 'tmp'));
   const mod = file => JSON.stringify(new URL(file, import.meta.url).href);
   const script = `
-    import { ownedFor } from ${mod('../../../.agents/conventions/tools/lib/owned.mjs')};
+    import { ownedFor } from ${mod('../../../tools/shared/lib/owned.mjs')};
     import { markStopped } from ${mod('../lib/exec-layer/stopping.mjs')};
     import { runMode } from ${mod('../lib/exec-probe/observe.mjs')};
     import { openProbeRun } from ${mod('../lib/exec-probe/lines.mjs')};
@@ -251,7 +251,7 @@ test('The_parent_hook_retires_the_run_of_a_child_that_crashed_with_its_holder_st
   const options = layerOptions(t, { retireCrashed: true });
   const { owned: _owned, retireCrashed: _retire, ...plain } = options;
   const script = `
-    import { ownedFor } from ${JSON.stringify(new URL('../../../.agents/conventions/tools/lib/owned.mjs', import.meta.url).href)};
+    import { ownedFor } from ${JSON.stringify(new URL('../../../tools/shared/lib/owned.mjs', import.meta.url).href)};
     import { openRun } from ${JSON.stringify(new URL('../lib/exec-layer/run.mjs', import.meta.url).href)};
     const opened = await openRun({ ...${JSON.stringify(plain)}, owned: ownedFor({ token: 'bench' }) });
     console.log(JSON.stringify({ ok: opened.ok, holder: opened.value?.holderName, dir: opened.value?.dir }));
@@ -281,7 +281,7 @@ test('Only_the_hook_retires_the_holder_and_the_scope_of_a_child_that_crashed_and
   });
   const script = `
     import { spawn, spawnSync } from 'node:child_process';
-    import { ownedFor } from ${JSON.stringify(new URL('../../../.agents/conventions/tools/lib/owned.mjs', import.meta.url).href)};
+    import { ownedFor } from ${JSON.stringify(new URL('../../../tools/shared/lib/owned.mjs', import.meta.url).href)};
     import { openRun } from ${JSON.stringify(new URL('../lib/exec-layer/run.mjs', import.meta.url).href)};
     import { userEnv } from ${JSON.stringify(new URL('../lib/exec-layer/scope.mjs', import.meta.url).href)};
     const opened = await openRun({ ...${JSON.stringify(plain)}, owned: ownedFor({ token: 'bench' }) });

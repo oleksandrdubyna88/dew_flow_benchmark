@@ -59,7 +59,7 @@ export async function runApphostProbe({ stacks, dirs, boxPath, operatorHome = os
   }
 }
 
-const OWNED_URL = new URL('../../../.agents/conventions/tools/lib/owned.mjs', import.meta.url);
+const OWNED_URL = new URL('../../../tools/shared/lib/owned.mjs', import.meta.url);
 
 async function ownedHelper() {
   try {

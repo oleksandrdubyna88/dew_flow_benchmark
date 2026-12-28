@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { ownedFor } from '../../../.agents/conventions/tools/lib/owned.mjs';
+import { ownedFor } from '../../../tools/shared/lib/owned.mjs';
 import { DISTRIBUTION_DOTNET, otherDotnetVersions } from '../../minigit-bench/lib/dotnet-hide.mjs';
 import { probeBoxPrefix } from '../../minigit-bench/lib/preflight.mjs';
 import { layoutPaths } from '../../minigit-bench/lib/sandbox.mjs';

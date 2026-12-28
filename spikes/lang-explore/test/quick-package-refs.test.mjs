@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { cleanupScope } from '../../../.agents/conventions/tools/lib/owned.mjs';
+import { cleanupScope } from '../../../tools/shared/lib/owned.mjs';
 import { tmpDir } from '../../minigit-bench/test/helpers.mjs';
 import { assembleReference, loadPackage } from '../lib/package-quick.mjs';
 import { validateReference } from '../lib/package-refs.mjs';

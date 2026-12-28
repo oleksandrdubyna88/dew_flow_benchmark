@@ -7,7 +7,7 @@
 // The two seams (`buildFn`, `runFn`) are for tests and for the stub runner; the defaults are the real build box and the real layer.
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { ownedFor } from '../../../.agents/conventions/tools/lib/owned.mjs';
+import { ownedFor } from '../../../tools/shared/lib/owned.mjs';
 import { holdForCaseWall } from '../../lang-bench/lib/exec-layer/prefix.mjs';
 import { runCases, stableRunsParent } from '../../lang-bench/lib/exec-layer/run.mjs';
 import { fail, ok } from '../../minigit-bench/lib/result.mjs';

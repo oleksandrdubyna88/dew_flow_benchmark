@@ -5,7 +5,7 @@ import { mkdirSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { siblingCheckout, spikeDir, tmpDir } from './helpers.mjs';
-import { classifyName } from '../../../.agents/conventions/tools/lib/owned.mjs';
+import { classifyName } from '../../../tools/shared/lib/owned.mjs';
 import { stripComments } from './scan.mjs';
 
 const mjs = dir => readdirSync(path.join(spikeDir, dir), { withFileTypes: true }).filter(e => e.isFile() && e.name.endsWith('.mjs')).map(e => path.join(spikeDir, dir, e.name));

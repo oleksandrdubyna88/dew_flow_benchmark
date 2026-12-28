@@ -21,7 +21,7 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { fail, ok } from '../minigit-bench/lib/result.mjs';
 import { fileURLToPath } from 'node:url';
-import { cleanupScope, ownedFor } from '../../.agents/conventions/tools/lib/owned.mjs';
+import { cleanupScope, ownedFor } from '../../tools/shared/lib/owned.mjs';
 import { endTrackedChildren } from './lib/exec-layer/cleanup.mjs';
 import { storeDirs } from './lib/preflight-box.mjs';
 import { fetchTaskRepo } from './lib/task-repo.mjs';

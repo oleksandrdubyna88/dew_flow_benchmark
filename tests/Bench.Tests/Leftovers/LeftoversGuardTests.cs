@@ -8,7 +8,7 @@ namespace Bench.Tests.Leftovers;
 /// the violations it carries as fixture strings are spelled in pieces (<see cref="Fx"/>, and the prefix word is the variable
 /// <c>P</c>), so the guard reads none of them as the word, and a test pins that the exclusion list stays empty. Every
 /// tree is written at run time into a private <see cref="OwnedDir"/>; the scripts in it are judged by the SHIPPED classifier
-/// through the real mount, so each expected count is what the mount's own scan prints for the same text.</summary>
+/// from <c>tools/shared</c>, so each expected count is what that classifier's own scan prints for the same text.</summary>
 public sealed class LeftoversGuardTests : IDisposable
 {
     private static readonly string P = "testsTo" + "Delete";
@@ -35,7 +35,7 @@ public sealed class LeftoversGuardTests : IDisposable
         FoldedLiteralRows(Add);
         ScriptRows(Add);
 
-        // The marker and shared-store scenarios live in one table, GuardScenarios, which the differential test against the mounted Node guard reads too.
+        // The marker and shared-store scenarios live in one table, GuardScenarios, apart from these rows.
         foreach (var scenario in GuardScenarios.All) d.Add(scenario.Id, scenario.File, scenario.Text, scenario.Expected);
 
         return d;
@@ -441,9 +441,9 @@ public sealed class LeftoversGuardTests : IDisposable
         // node as program text they would run `touch`; handed as arguments they are only names.
         var weird = "m'q`$(touch pwned);" + (OperatingSystem.IsWindows() ? "" : "\"x\ny");
         var mount = Path.Combine(_owned.Dir("weird-mount"), weird);
-        var lib = Path.Combine(mount, ".agents", "conventions", "tools", "lib");
+        var lib = Path.Combine(mount, "tools", "shared", "lib");
         Directory.CreateDirectory(lib);
-        foreach (var file in Directory.GetFiles(Path.Combine(RepositoryRoot.Path, ".agents", "conventions", "tools", "lib"), "*.mjs")) File.Copy(file, Path.Combine(lib, Path.GetFileName(file)));
+        foreach (var file in Directory.GetFiles(Path.Combine(RepositoryRoot.Path, "tools", "shared", "lib"), "*.mjs")) File.Copy(file, Path.Combine(lib, Path.GetFileName(file)));
         var root = Tree(("tools/" + weird + ".sh", $"rm -rf /tmp/{P}-*"));
 
         var report = LeftoversGuard.Scan(root, mount);
@@ -547,13 +547,13 @@ public sealed class LeftoversGuardTests : IDisposable
     }
 
     [Fact]
-    public void A_missing_rule_file_is_a_finding_because_an_uninitialised_submodule_registers_nothing()
+    public void A_missing_rule_file_is_a_finding_because_a_missing_table_registers_nothing()
     {
         var root = _owned.Dir("no-mount");
 
         var found = LeftoversGuard.RegisteredTokenFindings(root, "mcp", "the MCP server");
 
-        found.Should().ContainSingle().Which.Text.Should().Contain("git submodule update --init");
+        found.Should().ContainSingle().Which.Text.Should().Contain("restore tools/shared");
     }
 
     private const string DetailName = "common/test-leftovers-detail.md";
@@ -565,7 +565,7 @@ public sealed class LeftoversGuardTests : IDisposable
         var root = _owned.Dir(what);
         foreach (var (name, text) in files)
         {
-            var full = Path.Combine(root, ".agents", "conventions", name);
+            var full = Path.Combine(root, "tools", "shared", name);
             Directory.CreateDirectory(Path.GetDirectoryName(full)!);
             File.WriteAllText(full, text);
         }
@@ -626,55 +626,7 @@ public sealed class LeftoversGuardTests : IDisposable
         found.Should().ContainSingle().Which.Text.Should().Contain(DetailName).And.Contain(CoreName);
     }
 
-    // The shared selector (`resolveRule` of the mounted tools/leftovers-check.mjs) picks by EXISTENCE, the detail first; the guard picks by
-    // CONTENT. They agree on every mount but one: the detail PRESENT WITHOUT a `## Tokens` section and the core WITH one — the shared tool
-    // names the detail, the guard names the core (the file that holds the table). That case is asserted as a difference, on purpose.
-    // A mount with no rule file at all makes the shared tool fall back to the files beside the tool — outside the fixture ("outside").
-    [Theory]
-    [InlineData("split", DetailName, DetailName)]
-    [InlineData("presplit", CoreName, CoreName)]
-    [InlineData("both", DetailName, DetailName)]
-    [InlineData("detail-without-table", DetailName, CoreName)]
-    [InlineData("neither", DetailName, "finding")]
-    [InlineData("no-files", "outside", "finding")]
-    public void The_guards_choice_is_the_mounted_selectors_except_where_the_guard_reads_by_content(string kind, string shared, string guard)
-    {
-        var root = kind switch
-        {
-            "split" => MountWith("c-split", (CoreName, "# core\n"), (DetailName, Rule(McpRow))),
-            "presplit" => MountWith("c-presplit", (CoreName, Rule(McpRow))),
-            "both" => MountWith("c-both", (CoreName, Rule(McpRow)), (DetailName, Rule(McpRow))),
-            "detail-without-table" => MountWith("c-dnt", (DetailName, "# detail\n"), (CoreName, Rule(McpRow))),
-            "neither" => MountWith("c-neither", (CoreName, "# core\n"), (DetailName, "# detail\n")),
-            _ => _owned.Dir("c-nofiles"),
-        };
-        var mount = Path.Combine(root, ".agents", "conventions");
-
-        var picked = MountedSelectorPick(mount);
-        var found = LeftoversGuard.RegisteredTokenFindings(root, "mcp", "nobody").Should().ContainSingle().Subject;
-        var chosen = found.Text.Contains("neither", StringComparison.Ordinal) ? "finding" : found.File;
-
-        picked.Should().Be(shared, "the mounted resolveRule's answer for this mount");
-        chosen.Should().Be(guard);
-        if (kind == "detail-without-table") chosen.Should().NotBe(picked, "this is the one deliberate difference: by content, not by existence");
-        else if (guard != "finding") chosen.Should().Be(picked);
-    }
-
-    /// <summary>The mounted <c>resolveRule(mount)</c> through <c>node</c>: the module URL and the mount travel in <c>process.argv</c>, never in the
-    /// program text. Returns the rule name under the mount, or "outside" when it fell back to the files beside the tool. node missing, a
-    /// non-zero exit: the test FAILS with the reason.</summary>
-    private static string MountedSelectorPick(string mount)
-    {
-        const string program = """
-            const [module, repo] = process.argv.slice(1);
-            const { resolveRule } = await import(module);
-            console.log(resolveRule(repo) ?? "");
-            """;
-        var module = new Uri(Path.GetFullPath(Path.Combine(RepositoryRoot.Path, ".agents/conventions/tools/leftovers-check.mjs"))).AbsoluteUri;
-        var picked = RunNode(program, [module, mount], TimeSpan.FromMinutes(2)).Trim().Replace('\\', '/');
-        var prefix = mount.Replace('\\', '/').TrimEnd('/') + "/";
-        return picked.StartsWith(prefix, StringComparison.Ordinal) ? picked[prefix.Length..] : "outside";
-    }
+    // The cross-check against the shared Node guard's rule selector went with that guard (dew_flow_conventions is retired).
 
     /// <summary><c>node --input-type=module -e &lt;program&gt; -- &lt;arguments&gt;</c>: its standard output. The test FAILS when node does not answer within
     /// <paramref name="timeout"/> or exits non-zero. <paramref name="timedOut"/> is called with the process id when the wait ran out, before the
@@ -782,7 +734,7 @@ public sealed class LeftoversGuardTests : IDisposable
         if (Native.GetUid() == 0) Assert.Skip("root reads a file with mode 000");
         var other = unreadable == DetailName ? CoreName : DetailName;
         var root = MountWith("unreadable", (unreadable, Rule(McpRow)), (other, "# no table\n"));
-        var file = Path.Combine(root, ".agents", "conventions", unreadable);
+        var file = Path.Combine(root, "tools", "shared", unreadable);
         File.SetUnixFileMode(file, UnixFileMode.None);
         try
         {

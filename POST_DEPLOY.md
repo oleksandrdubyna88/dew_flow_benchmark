@@ -1,10 +1,9 @@
 # Post-deploy checks — dew_flow_benchmark
 
-Per [`.agents/conventions/common/release-deploy.md`](.agents/conventions/common/release-deploy.md) (section "Post-deploy checks").
+The checks to run after a release, read and run by `tools/shared/post-deploy-check.mjs`.
 
 Nothing is deployed anywhere: the API, the collector and the CLI are started on the machine that runs
-a campaign. So "prod" is that machine's installation, and this list runs at every release against it —
-the rule's second row.
+a campaign. So "prod" is that machine's installation, and this list runs at every release against it.
 
 Everything here is decided by the environment rather than the code: which database the process reached,
 whether its schema exists, and whether the collector an agent's hook writes to is up at all.
@@ -22,13 +21,12 @@ Last verified: 2026-09-03 · http://127.0.0.1:5411 against a throwaway `postgres
 ## Why item 1 is not `/api/bench/health`
 
 Because that route answers `{"status":"ok"}` from a literal and touches nothing. It is a liveness
-probe for an orchestrator, and using it here would be the exact failure
-[`reliability.md`](.agents/conventions/common/reliability.md) names: a health endpoint that computes
+probe for an orchestrator, and using it here would be a known failure: a health endpoint that computes
 from a constant tells you the route is mapped and nothing else. `/api/bench/runs` goes to the store,
 so it fails when the store is unreachable — which is the thing this list is for.
 
 ## Running it
 
 ```bash
-node .agents/conventions/tools/post-deploy-check.mjs --target http://127.0.0.1:5411
+node tools/shared/post-deploy-check.mjs --target http://127.0.0.1:5411
 ```

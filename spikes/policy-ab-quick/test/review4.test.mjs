@@ -11,7 +11,7 @@ import { parseNdjson, summarize } from '../lib/summary.mjs';
 import { outcomeOf } from '../lib/watchdog.mjs';
 import { runAll } from '../pilot.mjs';
 import { assembleReport, reportTarget } from '../report.mjs';
-import { ownedFor } from '../../../.agents/conventions/tools/lib/owned.mjs';
+import { ownedFor } from '../../../tools/shared/lib/owned.mjs';
 
 const owned = ownedFor({ token: 'bench' });
 

@@ -29,7 +29,7 @@ public sealed record GuardReport(int FilesScanned, IReadOnlyList<Finding> Findin
 /// a character class, a regex, a bare word, a separator in another literal — outside <c>Owned.cs</c> is a finding unless an owner
 /// segment follows it, and any reference to <c>Owned.Prefix</c> or <c>Owned.LegacyPattern</c> outside this folder is one, so a
 /// constant cannot carry the prefix to a sweep. <c>Owned.TempRoot</c> outside this folder is a <c>raw-temp</c> finding. In scripts and
-/// workflows the class is judged by the SHIPPED classifier (<c>tools/lib/sweeper-scan.mjs</c> of the mounted conventions) started
+/// workflows the class is judged by the SHIPPED classifier (<c>tools/shared/lib/sweeper-scan.mjs</c>) started
 /// through <c>node</c> — not a port, so the guard and the machine scan can never disagree about a line.</item>
 /// <item>the container carve-out of rule §5 is NOT recognised: this repository starts no container, and a container command without
 /// the remove flag is a finding; a container that needs the carve-out re-opens this guard.</item>
@@ -138,7 +138,7 @@ public static class LeftoversGuard
 
     /// <summary>Scan <paramref name="repoRoot"/>: <see cref="GuardReport"/> with the number of files read and every finding. Pure
     /// apart from reading files and, when the tree holds a script or a workflow, starting <paramref name="node"/> ONCE to run the
-    /// mounted conventions' classifier (read from <paramref name="mountRoot"/>, default the scanned root). A root that does not
+    /// classifier of <c>tools/shared</c> (read from <paramref name="mountRoot"/>, default the scanned root). A root that does not
     /// exist scans nothing; it does not throw.</summary>
     public static GuardReport Scan(string repoRoot, string? mountRoot = null, string node = "node")
     {

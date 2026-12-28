@@ -11,9 +11,8 @@ namespace Bench.Diagnostics;
 /// The one place this repository configures logging: coloured to the console, and on disk with a new file per
 /// run. Every host calls it; nothing else touches a sink.
 ///
-/// <para>Mirrored from the family rule (<c>.claude/rules/common/logging-serilog.md</c>), which is deliberately
-/// copied into each repository rather than shared as a package — a repository that only reads its own rules is
-/// a repository whose logging drifts silently.</para>
+/// <para>Written in this repository rather than shared as a package; the other repositories of the family carry
+/// their own copy of the same shape.</para>
 /// </summary>
 public static class BenchLogging
 {

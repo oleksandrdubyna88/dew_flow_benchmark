@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { ownedFor } from '../../../.agents/conventions/tools/lib/owned.mjs';
+import { ownedFor } from '../../../tools/shared/lib/owned.mjs';
 import { shellQuote } from '../../minigit-bench/capture/capture-plan.mjs';
 import { layoutPaths } from '../../minigit-bench/lib/sandbox.mjs';
 import { tmpDir } from '../../minigit-bench/test/helpers.mjs';

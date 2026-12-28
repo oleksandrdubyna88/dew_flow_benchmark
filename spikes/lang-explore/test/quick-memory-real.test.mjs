@@ -7,7 +7,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import { ownedFor } from '../../../.agents/conventions/tools/lib/owned.mjs';
+import { ownedFor } from '../../../tools/shared/lib/owned.mjs';
 import { needs, toolchains } from '../../lang-bench/test/support/exec-layer-host.mjs';
 import { tmpDir } from '../../minigit-bench/test/helpers.mjs';
 import { boxBuild } from '../lib/build-quick.mjs';

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { thisOwner } from '../../../.agents/conventions/tools/lib/owned.mjs';
+import { thisOwner } from '../../../tools/shared/lib/owned.mjs';
 import { takeGateLock } from '../lib/gate-lock.mjs';
 import { exitedPid, recordOf } from './support/owners.mjs';
 import { ownedFolder } from './toolchain-fixtures.mjs';
