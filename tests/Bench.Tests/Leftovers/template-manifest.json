@@ -50,7 +50,9 @@
         {"old":"namespace Mcp.Tests.Leftovers;","new":"namespace Bench.Tests.Leftovers;","count":1}
     ] },
     { "upstream": "tests/Mcp.Tests/Leftovers/LeftoversGuardFiles.cs", "target": "tests/Bench.Tests/Leftovers/LeftoversGuardFiles.cs", "blob": "952cf1d6469997c08f51fccbd495028ba891d32f", "replace": [
-        {"old":"namespace Mcp.Tests.Leftovers;","new":"namespace Bench.Tests.Leftovers;","count":1}
+        {"old":"namespace Mcp.Tests.Leftovers;","new":"namespace Bench.Tests.Leftovers;","count":1},
+        {"old":"        return LeftoversGuard.ExcludedFiles.Contains(relative) || KindOf(relative) is not { } kind ? null : new SourceFile(relative, path, kind);","new":"        // tools/shared is the Node half of the helper (its janitor makes temp paths on purpose): not scanned, as before it was copied here.\n        return relative.StartsWith(\"tools/shared/\", StringComparison.Ordinal) || LeftoversGuard.ExcludedFiles.Contains(relative) || KindOf(relative) is not { } kind ? null : new SourceFile(relative, path, kind);","count":1,"reason":"dew_flow_conventions is retired: the shared tools are this repository's own copy in tools/shared"},
+        {"old":"<c>.claude</c> (the mounted conventions are another repository)","new":"<c>.claude</c>, <c>.agents</c>","count":1,"reason":"dew_flow_conventions is retired: the shared tools are this repository's own copy in tools/shared"}
     ] },
     { "upstream": "tests/Mcp.Tests/Leftovers/LeftoversGuardLiterals.cs", "target": "tests/Bench.Tests/Leftovers/LeftoversGuardLiterals.cs", "blob": "f1df96b7d192b676cb945f2a1e77c558176a7069", "replace": [
         {"old":"namespace Mcp.Tests.Leftovers;","new":"namespace Bench.Tests.Leftovers;","count":1}
