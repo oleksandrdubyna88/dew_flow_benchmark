@@ -9,7 +9,7 @@ import { TOKEN_FILE_PARTS } from '../capture/capture-env.mjs';
 import { readSecretFile } from '../lib/secrets.mjs';
 import { fakeHome, realHome } from './fake-home.mjs';
 import { spikeDir } from './helpers.mjs';
-import { ownedFor } from '../../../.agents/conventions/tools/lib/owned.mjs';
+import { ownedFor } from '../../../tools/shared/lib/owned.mjs';
 
 const owned = ownedFor({ token: 'bench' });
 

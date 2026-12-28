@@ -25,7 +25,7 @@ import { gitlinkFromStage, resolverInstallArgs } from '../lib/tree.mjs';
 import { renderGenerated } from '../lib/prepare-generated.mjs';
 import { planCells, spentInRoot } from '../pilot.mjs';
 import { trimFor } from '../prepare-cell.mjs';
-import { ownedFor } from '../../../.agents/conventions/tools/lib/owned.mjs';
+import { ownedFor } from '../../../tools/shared/lib/owned.mjs';
 
 const owned = ownedFor({ token: 'bench' });
 

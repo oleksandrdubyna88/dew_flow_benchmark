@@ -2,7 +2,7 @@
 import { spawnSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
-import { formatOwner, thisOwner } from '../../../../.agents/conventions/tools/lib/owned.mjs';
+import { formatOwner, thisOwner } from '../../../../tools/shared/lib/owned.mjs';
 
 /** The pid of a child that has already exited: no process has it now. */
 export function exitedPid() {

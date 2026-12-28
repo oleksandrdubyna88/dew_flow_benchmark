@@ -8,7 +8,7 @@ import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import { ownedFor } from '../../../.agents/conventions/tools/lib/owned.mjs';
+import { ownedFor } from '../../../tools/shared/lib/owned.mjs';
 import { SCRIPTS, PIN_FILES } from '../../lang-bench/lib/frozen-set.mjs';
 import { NPMRC_OFFLINE } from '../../lang-bench/lib/cache-offline.mjs';
 import { ensureTestRoot } from '../../lang-bench/test/support/cache-box.mjs';

@@ -6,7 +6,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, lstatSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ownerState, processProbe, readOwner, thisOwner } from '../../../.agents/conventions/tools/lib/owned.mjs';
+import { ownerState, processProbe, readOwner, thisOwner } from '../../../tools/shared/lib/owned.mjs';
 import { makeWritable, registerSnapshot, snapshotRecord, treeHash } from '../../minigit-bench/lib/cache-snapshot.mjs';
 import { readNpmPackages, readNugetPackages } from '../../minigit-bench/lib/packages.mjs';
 import { fail, ok } from '../../minigit-bench/lib/result.mjs';

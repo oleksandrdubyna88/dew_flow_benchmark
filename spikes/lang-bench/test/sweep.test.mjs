@@ -9,11 +9,11 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { foreignTokens } from './support/token-scan.mjs';
 import { readdirSync } from 'node:fs';
-import { sweepLeftovers } from '../../../.agents/conventions/tools/lib/leftovers-sweep.mjs';
+import { sweepLeftovers } from '../../../tools/shared/lib/leftovers-sweep.mjs';
 import { owned } from './support/owned.mjs';
 
 const REPO = fileURLToPath(new URL('../../..', import.meta.url));
-const OWNED_HELPER = fileURLToPath(new URL('../../../.agents/conventions/tools/lib/owned.mjs', import.meta.url));
+const OWNED_HELPER = fileURLToPath(new URL('../../../tools/shared/lib/owned.mjs', import.meta.url));
 
 /** A folder a run made and then died without cleaning (SIGKILL): its claim names a process that is gone. */
 function leftBehind(root, what, token = 'bench') {

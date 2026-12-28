@@ -5,7 +5,7 @@
 // settings, that is a finding: it is reported, never tuned around.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { cleanupScope } from '../../../.agents/conventions/tools/lib/owned.mjs';
+import { cleanupScope } from '../../../tools/shared/lib/owned.mjs';
 import { isRatioFinding, peakRatio, workloadAsserted } from '../lib/exec-probe/memory.mjs';
 import { believed, runMode } from '../lib/exec-probe/observe.mjs';
 import { buildCsharp, STACKS } from '../lib/exec-probe/programs.mjs';

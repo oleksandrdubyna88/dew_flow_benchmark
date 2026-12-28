@@ -112,7 +112,7 @@ function cmdSweep(o, write) {
     const abs = path.join(s.workRoot, entry);
     const age = ageHours === null ? 'age unknown' : `${ageHours.toFixed(1)} h old`;
     const next = prefixed
-      ? 'check with: bash .agents/conventions/tools/janitor.sh --dry-run'
+      ? 'check with: bash tools/shared/janitor.sh --dry-run'
       : `after checking no scoring run uses it, remove it by hand: rm -rf -- ${shellQuote(abs)}`;
     write(`listed: ${abs} (${age}) — not removed; ${next}`);
   }

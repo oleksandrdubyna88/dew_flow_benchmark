@@ -4,7 +4,7 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ownedFor } from '../../../.agents/conventions/tools/lib/owned.mjs';
+import { ownedFor } from '../../../tools/shared/lib/owned.mjs';
 import { affinityProblem, allowedListOf } from './affinity.mjs';
 import { scoringBoxFacts } from './box-facts.mjs';
 import { OWNED_TOKEN, runPass } from './score-quick.mjs';

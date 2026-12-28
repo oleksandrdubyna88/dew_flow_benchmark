@@ -19,7 +19,7 @@ await import('./lib/lower-priority.mjs');
 // The start-of-run sweep (common.test-leftovers §4): the conventions' OWN `sweepLeftovers` (release cc24f9e, F22), bound to this repository's token — the `bench` row of the rule's `## Tokens` table. What a killed
 // earlier run left in the temp root is retired before this run starts, on the rule's two keys; nothing of its rules is copied here. A sweep that throws is one stderr line and never changes the suite's exit code.
 try {
-  const { sweepLeftovers } = await import('../../.agents/conventions/tools/lib/leftovers-sweep.mjs');
+  const { sweepLeftovers } = await import('../../tools/shared/lib/leftovers-sweep.mjs');
   const swept = sweepLeftovers({ repo: fileURLToPath(new URL('../..', import.meta.url)), token: 'bench' });
   if (swept.removed.length + swept.preserved.length + swept.errors.length > 0) process.stderr.write(`run-tests: leftovers — removed ${swept.removed.length}, preserved ${swept.preserved.length}${swept.errors.length > 0 ? `, ${swept.errors.length} error(s): ${swept.errors.slice(0, 3).join('; ')}` : ''}\n`);
 } catch (error) {

@@ -8,7 +8,7 @@ import { cellProcesses, endCell, endSurvivors, realProcApi } from '../lib/janito
 import { holdsPaidWork, launchSession, sessionBoxArgv } from '../lib/session-launch.mjs';
 import { scanSessionDir } from '../lib/session-scan.mjs';
 import { forwarderSpecs, sessionLayout } from '../lib/sandbox.mjs';
-import { ownedFor } from '../../../.agents/conventions/tools/lib/owned.mjs';
+import { ownedFor } from '../../../tools/shared/lib/owned.mjs';
 import { apiAttrs, otlpPayload } from './synth.mjs';
 import { sseAnswer, sseBody, chunksOf, stubUpstream } from './broker-stub.mjs';
 import { newSession, sleep } from './box-helpers.mjs';

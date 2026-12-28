@@ -4,7 +4,7 @@
 //                        the flag `memory bound not certified`. The certification at scoring (the layer opens a data run) stays the second line.
 //   agentEnvVerdict      D15's environment (T-L14's half): the agent box's environment is the registered base (the .NET server GC off, an empty `NODE_OPTIONS`, the declared culture) and holds neither per-case heap key of D55
 //                        (`DOTNET_GCHeapHardLimit`, Node's old-space flag); a clash or a planted heap key refuses the launch. The answer lists the keys of both boxes, for the record.
-import { cleanupScope, ownedFor } from '../../../.agents/conventions/tools/lib/owned.mjs';
+import { cleanupScope, ownedFor } from '../../../tools/shared/lib/owned.mjs';
 import { HALT, certifyMemory } from '../../lang-bench/lib/exec-layer/certify.mjs';
 import { cleanup } from '../../lang-bench/lib/exec-layer/cleanup.mjs';
 import { BASE_ENV, STACK_KEYS, allowFor } from '../../lang-bench/lib/exec-layer/env.mjs';

@@ -8,13 +8,13 @@ namespace Bench.Tests.Leftovers;
 /// <summary>The live cross-check of the contract's TWO implementations (S4 cross-check): the shipped janitor, started the way a
 /// person starts it, reads THIS helper's claim. A dead owner's folder is a <c>would run:</c> line; another owner's is a
 /// <c>foreign:</c> line and never a <c>would run:</c>; neither is <c>skipped:</c>. If the first is not listed the two records
-/// disagree: stop and report to the conventions owner — never adjust the C# format to pass.
+/// disagree: stop and find which one changed — never adjust the C# format to pass.
 ///
 /// <para>Linux only. On Windows the <c>bash</c> on the path may be WSL's, which sees neither the Windows temp root nor Windows pids
 /// and reads every Windows claim as foreign; the Windows half is run by hand with Git for Windows' bash (S4 scenario 9).</para></summary>
 public sealed class LeftoversJanitorTests : IDisposable
 {
-    private const string Janitor = ".agents/conventions/tools/janitor.sh";
+    private const string Janitor = "tools/shared/janitor.sh";
 
     private readonly OwnedScope _owned = new();
 
@@ -29,7 +29,7 @@ public sealed class LeftoversJanitorTests : IDisposable
         }
 
         var root = RepositoryRoot.Path;
-        File.Exists(Path.Combine(root, Janitor)).Should().BeTrue($"{Janitor} is mounted (git submodule update --init .agents/conventions)");
+        File.Exists(Path.Combine(root, Janitor)).Should().BeTrue($"{Janitor} is part of this repository");
         // The janitor reads TMPDIR exactly as Path.GetTempPath does, so the plants live in a PRIVATE temp root and its listing
         // cannot race the other tests of this run creating and removing folders in the real one (measured: a `find` on a folder
         // that vanished mid-listing makes the janitor exit 1, "a listing failed").

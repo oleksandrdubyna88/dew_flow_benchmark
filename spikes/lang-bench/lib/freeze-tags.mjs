@@ -3,7 +3,7 @@
 //   checkRemoteTag AFTER the push: the remote's peeled tag is C; the tag object, fetched from the remote into a folder of its own, is annotated, names the tag and C and has the message; its id is the local tag object's.
 // A freeze tag that never reached the remote may be deleted and made again under the same name; once pushed it is superseded by a later-date tag, never moved (the tag ruleset).
 import { createHash } from 'node:crypto';
-import { cleanupScope, ownedFor } from '../../../.agents/conventions/tools/lib/owned.mjs';
+import { cleanupScope, ownedFor } from '../../../tools/shared/lib/owned.mjs';
 import { fail, ok } from '../../minigit-bench/lib/result.mjs';
 import { checkFreezeCommit } from './freeze-commit.mjs';
 import { blobsOf, commitOf, FORMAT_PATH, isAncestor, originUrl, parentOf, readTag, remoteMain, remoteTag, treeAt } from './freeze-git.mjs';

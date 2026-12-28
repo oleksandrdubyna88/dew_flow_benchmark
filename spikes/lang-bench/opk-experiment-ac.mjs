@@ -27,7 +27,7 @@ const MODES = ['mixed', 'objects-70'];
 const say = text => process.stderr.write(`opk-experiment-ac: ${text}\n`);
 const record = option('--record', path.join(spike, 'inputs', `opk-experiment-${new Date().toISOString().slice(0, 10)}.json`));
 
-const url = new URL('../../.agents/conventions/tools/lib/owned.mjs', import.meta.url);
+const url = new URL('../../tools/shared/lib/owned.mjs', import.meta.url);
 const helper = await import(url.href);
 const owned = helper.ownedFor({ token: 'bench' });
 const scope = helper.cleanupScope();

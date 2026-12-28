@@ -2,7 +2,7 @@
 // agrees (when it is there), the key is the archive's (checked BEFORE any decryption), the archive opens and unseals to the registered tree, in an owned temporary folder in the temp root (never inside `heldout-NN/`: it holds no
 // lock, so it must not touch the folder the lock guards), and a clear folder that is there is the archive's tree. It says what it found as counts only (D41).
 import { fail, ok } from '../../minigit-bench/lib/result.mjs';
-import { tempRoot } from '../../../.agents/conventions/tools/lib/owned.mjs';
+import { tempRoot } from '../../../tools/shared/lib/owned.mjs';
 import { ctxOf } from './heldout-context.mjs';
 import { backupProblem, loadKey, sha256Hex } from './heldout-key.mjs';
 import { casesTreeHash, differsSentence, interruptedSentence } from './heldout-quick.mjs';

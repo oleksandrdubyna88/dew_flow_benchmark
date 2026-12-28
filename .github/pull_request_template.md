@@ -16,7 +16,7 @@
 ## Documentation
 
 - [ ] The docs that describe what changed are updated in this PR — `research/module_*.md`, README, CHANGELOG, the manifest (`package.json` / `.csproj`) where a version or a contribution changed.
-- [ ] If this finishes a plan in `todo/`, it is promoted to `research/` here, with what shipped differently.
+- [ ] Tracked in a GitHub issue (`Refs #N`); when the work it describes is done, `research/` records what shipped differently.
 
 ## The reviewer
 

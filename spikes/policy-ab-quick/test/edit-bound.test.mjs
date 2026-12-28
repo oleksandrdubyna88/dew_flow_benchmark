@@ -8,7 +8,7 @@ import { decide, lineCount } from '../lib/edit-bound.mjs';
 import { overlayEntries } from '../lib/settings.mjs';
 import { machineScrubber, scrubStrings } from '../lib/scrub.mjs';
 import { summarize } from '../lib/summary.mjs';
-import { ownedFor } from '../../../.agents/conventions/tools/lib/owned.mjs';
+import { ownedFor } from '../../../tools/shared/lib/owned.mjs';
 
 const owned = ownedFor({ token: 'bench' });
 

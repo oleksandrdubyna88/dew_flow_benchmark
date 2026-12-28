@@ -23,7 +23,7 @@ import { CostMeter, OVER_CAP_FACTOR, outcomeOf, splitLines } from '../lib/watchd
 import { buildArmMount } from '../lib/tree.mjs';
 import { assembleReport } from '../report.mjs';
 import { runAll } from '../pilot.mjs';
-import { ownedFor } from '../../../.agents/conventions/tools/lib/owned.mjs';
+import { ownedFor } from '../../../tools/shared/lib/owned.mjs';
 
 const owned = ownedFor({ token: 'bench' });
 

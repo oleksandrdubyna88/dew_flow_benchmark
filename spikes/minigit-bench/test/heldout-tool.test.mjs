@@ -183,7 +183,7 @@ test('Sweep_lists_the_leftovers_with_a_hand_command_and_removes_nothing_and_usag
   assert.equal(lines.length, 4, 'the summary and one line per entry');
   const line = name => lines.find(l => l.startsWith(`listed: ${path.join(base, name)} (`));
   assert.match(line('old-run'), /\(30\.0 h old\) — not removed; after checking no scoring run uses it, remove it by hand: rm -rf -- '.*old-run'$/);
-  assert.match(line('testsToDelete-u1000-bench-in-score-0a1b'), /— not removed; check with: bash \.agents\/conventions\/tools\/janitor\.sh --dry-run$/);
+  assert.match(line('testsToDelete-u1000-bench-in-score-0a1b'), /— not removed; check with: bash tools\/shared\/janitor\.sh --dry-run$/);
   assert.equal(line('testsToDelete-u1000-bench-in-score-0a1b').includes('rm -rf'), false, 'a prefixed entry gets the janitor hint, no hand command');
   for (const dir of [old, quirky, owned]) assert.equal(existsSync(dir), true, `${dir} is still there`);
   // the printed word, pasted into a shell, names exactly the folder (shown with printf, never by running the removal)

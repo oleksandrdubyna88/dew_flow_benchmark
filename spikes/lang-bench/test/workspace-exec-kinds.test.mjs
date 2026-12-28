@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { sweepLeftovers } from '../../../.agents/conventions/tools/lib/leftovers-sweep.mjs';
+import { sweepLeftovers } from '../../../tools/shared/lib/leftovers-sweep.mjs';
 import { runBounded } from '../../minigit-bench/lib/run.mjs';
 import { nodeFs, excludedDirs } from '../../minigit-bench/lib/score-deps.mjs';
 import { npmOfflineArgv, openBox } from '../lib/cache-offline.mjs';

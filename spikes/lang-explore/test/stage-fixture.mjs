@@ -3,7 +3,7 @@
 import { createHash } from 'node:crypto';
 import { chmodSync, lstatSync, mkdirSync, readdirSync, readFileSync, readlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { ownedFor } from '../../../.agents/conventions/tools/lib/owned.mjs';
+import { ownedFor } from '../../../tools/shared/lib/owned.mjs';
 import { openSeries, planSession, transition, writeRunMap } from '../../minigit-bench/lib/run-map.mjs';
 import { runMapFileOf } from '../lib/series.mjs';
 import { slotsOf } from '../lib/stage-schedule.mjs';

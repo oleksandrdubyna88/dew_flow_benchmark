@@ -9,7 +9,7 @@
 // S, the largest expected reply body of a suite, is kept apart from registration in `package-NN/s.json` (the plan round's finding 2): one entry per suite tree hash, appended and never dropped.
 import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync } from 'node:fs';
 import path from 'node:path';
-import { ownedFor } from '../../../.agents/conventions/tools/lib/owned.mjs';
+import { ownedFor } from '../../../tools/shared/lib/owned.mjs';
 import { fail, ok } from '../../minigit-bench/lib/result.mjs';
 import { systemClock } from './clock.mjs';
 import { exploreRoot } from './paths.mjs';

@@ -14,7 +14,7 @@ import { backupProblem, keyProblem, makeMountOf, mountOf } from '../lib/heldout-
 import { checkHeldout } from '../lib/heldout-check.mjs';
 import { closeClearFolder, openClearFolder, sweepClearFolder } from '../lib/package-seal.mjs';
 import { mountFor, sealedClosed, world } from './quick-heldout-fixture.mjs';
-import { classifyName, ownedFor } from '../../../.agents/conventions/tools/lib/owned.mjs';
+import { classifyName, ownedFor } from '../../../tools/shared/lib/owned.mjs';
 
 const owned = ownedFor({ token: 'bench' });
 

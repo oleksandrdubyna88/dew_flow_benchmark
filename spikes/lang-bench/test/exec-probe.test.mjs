@@ -5,7 +5,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { before, test } from 'node:test';
-import { cleanupScope } from '../../../.agents/conventions/tools/lib/owned.mjs';
+import { cleanupScope } from '../../../tools/shared/lib/owned.mjs';
 import { allowFor, caseKeysIn } from '../lib/exec-layer/env.mjs';
 import { computeIdentity, LAYER_DIR } from '../lib/exec-layer/identity.mjs';
 import { recordProblems } from '../lib/exec-probe/facts.mjs';

@@ -90,7 +90,7 @@ export async function withClearSuite({ suiteEnc = SUITE_ENC, keyFile = defaultKe
  * Nothing is removed, by age or by name: age only selects, it never authorises a removal (common.test-leftovers § 4), and an owner-blind sweeper,
  * by bare prefix or by age, is what the shared rule's barrier forbids while other repositories start to make owner-form names.
  * What a person does with a listed entry: check that no scoring run uses it, then remove it by hand; for a `testsToDelete…` entry first run
- * `bash .agents/conventions/tools/janitor.sh --dry-run`, which shows whether it is the caller's and abandoned.
+ * `bash tools/shared/janitor.sh --dry-run`, which shows whether it is the caller's and abandoned.
  */
 export function sweepLeftovers({ workRoot = defaultWorkRoot(), nowMs = Date.now(), lstat = lstatSync } = {}) {
   const prefixed = n => /^testsToDelete[-_]/i.test(n); // LISTED only, never removed: the barrier scan flags this line, which deletes nothing

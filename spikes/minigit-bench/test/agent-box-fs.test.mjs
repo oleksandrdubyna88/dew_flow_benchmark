@@ -8,7 +8,7 @@ import { agentBoxPrefix } from '../lib/sandbox.mjs';
 import { runBounded } from '../lib/run.mjs';
 import { TS_DIR, boxOptions, envFor, hostHas, newSession, probe, probeArgv } from './box-helpers.mjs';
 import { homeDir, hostLacks, sandboxGate, spikeDir } from './helpers.mjs';
-import { ownedFor } from '../../../.agents/conventions/tools/lib/owned.mjs';
+import { ownedFor } from '../../../tools/shared/lib/owned.mjs';
 
 const owned = ownedFor({ token: 'bench' });
 

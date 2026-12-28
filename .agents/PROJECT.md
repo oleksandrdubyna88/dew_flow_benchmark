@@ -1,6 +1,3 @@
----
-requires: ["README.md","research/architecture.md"]
----
 # Claude Code — Project Rules for dew_flow_benchmark
 
 These rules apply to **all code in this repository** and override Claude's defaults.
@@ -24,19 +21,19 @@ out.
 ## Commands
 
 ```bash
-# Local builds and test runs are capped and lowered (shared rule common.local-cpu-budget): at most 8
-# test threads (tests/Bench.Tests/xunit.runner.json), BelowNormal (Windows) / nice 19, through the mount's wrapper.
+# Local builds and test runs are capped and lowered: at most 8 test threads
+# (tests/Bench.Tests/xunit.runner.json), BelowNormal (Windows) / nice 19, through tools/shared/low-priority.mjs.
 
-# Build (-m:4 per csharp.dotnet-build)
-node .agents/conventions/tools/low-priority.mjs dotnet build dew_flow_benchmark.slnx -c Release -m:4
+# Build (at most four MSBuild workers: -m:4)
+node tools/shared/low-priority.mjs dotnet build dew_flow_benchmark.slnx -c Release -m:4
 
 # Run tests — ALWAYS via the test project's executable, NEVER `dotnet test`
 # (xUnit v3 / Microsoft Testing Platform: there is no VSTest testhost, so `dotnet test` aborts)
 # `.exe` because this machine is Windows and pwsh does not resolve an extensionless relative path;
 # ubuntu CI runs the same binary without the extension — that is the Linux name, not a different runner.
-node .agents/conventions/tools/low-priority.mjs ./tests/Bench.Tests/bin/Release/net10.0/Bench.Tests.exe
-node .agents/conventions/tools/low-priority.mjs ./tests/Bench.Tests/bin/Release/net10.0/Bench.Tests.exe --filter-method "*SomeTestName*"
-node .agents/conventions/tools/low-priority.mjs ./tests/Bench.Tests/bin/Release/net10.0/Bench.Tests.exe --filter-class "*MatrixOrderTests"
+node tools/shared/low-priority.mjs ./tests/Bench.Tests/bin/Release/net10.0/Bench.Tests.exe
+node tools/shared/low-priority.mjs ./tests/Bench.Tests/bin/Release/net10.0/Bench.Tests.exe --filter-method "*SomeTestName*"
+node tools/shared/low-priority.mjs ./tests/Bench.Tests/bin/Release/net10.0/Bench.Tests.exe --filter-class "*MatrixOrderTests"
 
 # The CLI (same `.exe` note as above)
 # The variant catalog — retrieval configurations as rows, added and retired, never edited
@@ -105,7 +102,7 @@ node .agents/conventions/tools/low-priority.mjs ./tests/Bench.Tests/bin/Release/
 > family's existing extension — `dew_flow_rag_qln · tools/vscode-extension`, which already owns the
 > `dewflow` activity-bar container and renders the cross-repo plan tree a session links itself to. A second
 > extension was written here first and deleted: two panels for one workflow is the duplication
-> [reuse-first](conventions/common/reuse-first.md) exists to prevent, and the plan browser it
+> reuse-first exists to prevent, and the plan browser it
 > would have needed already existed there.
 
 | `tests/Bench.Tests` | xUnit v3 on Microsoft Testing Platform, including the architecture guard |
@@ -171,15 +168,11 @@ A test's name states the guarantee (`First_position_is_balanced_across_the_whole
 never a ticket number. Where a test exists to pin a specific historical defect, reproduce the refuted
 approach in the test so the defect has a shape — see `MatrixOrderTests`.
 
-Full rule: [.agents/conventions/common/testing.md](conventions/common/testing.md).
+## 9. Tasks and documentation
 
-## 9. Plans and documentation
-
-`todo/` holds work not yet done; `research/` documents what exists. A plan carries a `> Status:` line on
-line 2–3, the goal before any solution, verified `file.cs:line` references, a build order, a test plan
-and a Definition of Done. When a plan's work lands, promote it with its **deviations** recorded — what
-shipped differently is the most valuable part. Full rule:
-[.agents/conventions/common/planning-docs.md](conventions/common/planning-docs.md).
+Tasks are tracked as GitHub issues (see `AGENTS.md`): no new plan or todo files. `research/` documents what
+exists. When work lands, record its **deviations** from the issue there — what shipped differently is the
+most valuable part.
 
 **Cross-repository citations are paths, not links.** A relative link that resolves on one machine is
 worse than a citation naming its source.
@@ -190,8 +183,7 @@ Central package management (`Directory.Packages.props`), monthly bump to the lat
 preview. Before adding any package, establish its **licence** and its maintenance state; a package from
 a private individual always needs the operator's approval first. Two pins are load-bearing and
 documented in place: **FluentAssertions stays at 7.2.2** (8.x moved to a non-commercial licence), and
-Aspire SDK + Hosting packages move as a matched pair. Full rule:
-[.agents/conventions/csharp/nuget-packages.md](conventions/csharp/nuget-packages.md).
+Aspire SDK + Hosting packages move as a matched pair.
 
 ## 11. Security
 
@@ -217,5 +209,5 @@ English. No mixed-language chrome.
 - [ ] `dotnet build dew_flow_benchmark.slnx -c Release -m:4` — **0 warnings** (warnings are errors here).
 - [ ] The test executable runs green; new behaviour has tests; a fix has a test that was watched failing.
 - [ ] The architecture guard still passes — no layer reached where it must not.
-- [ ] Any plan the work finished was promoted with its deviations recorded.
+- [ ] The issue the work finished says what shipped, and `research/` records it with its deviations.
 - [ ] A guard removed or weakened is explained against [research/MEASURED_LESSONS.md](../research/MEASURED_LESSONS.md); most of them cost a wrong number to learn.

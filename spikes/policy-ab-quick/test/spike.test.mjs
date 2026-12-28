@@ -16,7 +16,7 @@ import { parseStruck, strikeTargets } from '../lib/strike.mjs';
 import { parseNdjson, summarize } from '../lib/summary.mjs';
 import { scrub } from '../lib/scrub.mjs';
 import { auditRecord } from '../hooks/audit.mjs';
-import { ownedFor } from '../../../.agents/conventions/tools/lib/owned.mjs';
+import { ownedFor } from '../../../tools/shared/lib/owned.mjs';
 
 const owned = ownedFor({ token: 'bench' });
 

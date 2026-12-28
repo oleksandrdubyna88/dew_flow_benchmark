@@ -11,7 +11,7 @@ import { runBounded } from '../../minigit-bench/lib/run.mjs';
 import { agentBoxPrefix, agentEnv, dummyToken, sessionLayout } from '../../minigit-bench/lib/sandbox.mjs';
 import { nodeDir, probeArgv } from '../../minigit-bench/test/box-helpers.mjs';
 import { hostLacks, sandboxGate, tmpDir } from '../../minigit-bench/test/helpers.mjs';
-import { ownedFor } from '../../../.agents/conventions/tools/lib/owned.mjs';
+import { ownedFor } from '../../../tools/shared/lib/owned.mjs';
 import { loadExplore } from '../lib/inputs.mjs';
 import { quickExplore, quickPaths } from '../lib/quick.mjs';
 import { PLACE, boxArgvs, judgeDotnet } from '../lib/score.mjs';

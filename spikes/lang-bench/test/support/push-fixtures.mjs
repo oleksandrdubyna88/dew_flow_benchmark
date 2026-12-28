@@ -6,7 +6,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-const MOUNT_OWNED = new URL('../../../../.agents/conventions/tools/lib/owned.mjs', import.meta.url);
+const MOUNT_OWNED = new URL('../../../../tools/shared/lib/owned.mjs', import.meta.url);
 const owned = await import(MOUNT_OWNED.href).then(m => m.ownedFor({ token: 'bench' }), () => null);
 
 /** A new empty folder, removed when the test `t` ends: from the owned-name helper when the conventions mount is present. */

@@ -62,7 +62,7 @@ function recordInto(stacksFile, trees) {
 }
 
 async function ownedHelper() {
-  const url = new URL('../../.agents/conventions/tools/lib/owned.mjs', import.meta.url);
+  const url = new URL('../../tools/shared/lib/owned.mjs', import.meta.url);
   try {
     const owned = await import(url.href);
     return { ok: true, helper: owned.ownedFor({ token: 'bench' }), scope: owned.cleanupScope() };

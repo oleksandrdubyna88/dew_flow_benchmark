@@ -13,7 +13,7 @@ import { casesTreeHash } from '../lib/heldout-quick.mjs';
 import { closeClearFolder, openClearFolder, sweepClearFolder } from '../lib/package-seal.mjs';
 import { seriesLockProblem } from '../lib/pass-locks.mjs';
 import { sealedClosed } from './quick-heldout-fixture.mjs';
-import { classifyName, ownedFor } from '../../../.agents/conventions/tools/lib/owned.mjs';
+import { classifyName, ownedFor } from '../../../tools/shared/lib/owned.mjs';
 
 const owned = ownedFor({ token: 'bench' });
 const NAME = '.clear.lock';

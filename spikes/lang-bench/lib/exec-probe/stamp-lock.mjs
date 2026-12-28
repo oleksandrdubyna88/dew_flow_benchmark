@@ -9,7 +9,7 @@
 // Every failure is a value (`{ ok: false, error }`), never a throw: the caller turns it into a record that says exit 2.
 import * as fs from 'node:fs';
 import path from 'node:path';
-import { processProbe } from '../../../../.agents/conventions/tools/lib/owned.mjs';
+import { processProbe } from '../../../../tools/shared/lib/owned.mjs';
 import { besideTmpPath, dropTmpFolder, ownId, writeTmp } from './tmp-files.mjs';
 
 export const LOCK_NAME = '.stamp.lock';

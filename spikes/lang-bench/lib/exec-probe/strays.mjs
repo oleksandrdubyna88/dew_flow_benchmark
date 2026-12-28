@@ -3,7 +3,7 @@
 // file's name. A live probe's files and every file outside a tmp folder are never touched. An emptied tmp folder is removed (`specs.d` must hold no stray folder). Nothing here throws.
 import * as fs from 'node:fs';
 import path from 'node:path';
-import { processProbe } from '../../../../.agents/conventions/tools/lib/owned.mjs';
+import { processProbe } from '../../../../tools/shared/lib/owned.mjs';
 import { dropTmpFolder, parseTmpName, TMP_DIR, whyUnsafeFolder } from './tmp-files.mjs';
 
 const isDead = (owner, probe) => {

@@ -13,7 +13,7 @@ import { makeReservation, reserveRecord } from '../lib/exec-probe/record-path.mj
 import { stopCleanly } from '../lib/exec-probe/stop.mjs';
 import { endArguments, newState, stopArguments } from '../lib/exec-probe/wiring.mjs';
 import { checkRecord } from '../lib/specs-record.mjs';
-import { processProbe } from '../../../.agents/conventions/tools/lib/owned.mjs';
+import { processProbe } from '../../../tools/shared/lib/owned.mjs';
 import { owned } from './support/owned.mjs';
 
 const REAL_INPUTS = fileURLToPath(new URL('../inputs', import.meta.url));

@@ -4,7 +4,7 @@
 import { spawnSync } from 'node:child_process';
 import { after, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { cleanupScope } from '../../../../.agents/conventions/tools/lib/owned.mjs';
+import { cleanupScope } from '../../../../tools/shared/lib/owned.mjs';
 import { owned } from './owned.mjs';
 
 const spikeDir = fileURLToPath(new URL('../..', import.meta.url));

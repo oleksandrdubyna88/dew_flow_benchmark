@@ -6,7 +6,7 @@ import { existsSync, readFileSync, utimesSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { ownedFor, parseOwner } from '../../../.agents/conventions/tools/lib/owned.mjs';
+import { ownedFor, parseOwner } from '../../../tools/shared/lib/owned.mjs';
 
 const owned = ownedFor({ token: 'bench' });
 const here = path.dirname(fileURLToPath(import.meta.url));

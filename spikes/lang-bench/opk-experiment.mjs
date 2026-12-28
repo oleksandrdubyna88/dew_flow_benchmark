@@ -29,7 +29,7 @@ const MODES = ['medium-buffers', 'medium-objects'];
 const LIMITS = [256, 512];
 const say = text => process.stderr.write(`opk-experiment: ${text}\n`);
 
-const url = new URL('../../.agents/conventions/tools/lib/owned.mjs', import.meta.url);
+const url = new URL('../../tools/shared/lib/owned.mjs', import.meta.url);
 const owned = (await import(url.href)).ownedFor({ token: 'bench' });
 const cleanupScope = (await import(url.href)).cleanupScope;
 const dirs = toolchainsOf(spike, storeDirs, os.homedir());

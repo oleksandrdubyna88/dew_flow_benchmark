@@ -14,7 +14,7 @@ import { sanitiseCapture } from '../capture/capture-files.mjs';
 import { defaultWorkRoot, heldoutSrcDir } from '../lib/heldout-run.mjs';
 import { hostLacks, spikeDir, tmpDir } from './helpers.mjs';
 import { parseLines } from './synth.mjs';
-import { ownedFor } from '../../../.agents/conventions/tools/lib/owned.mjs';
+import { ownedFor } from '../../../tools/shared/lib/owned.mjs';
 
 const owned = ownedFor({ token: 'bench' });
 

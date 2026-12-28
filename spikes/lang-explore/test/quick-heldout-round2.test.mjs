@@ -13,7 +13,7 @@ import { main } from '../explore.mjs';
 import { backupProblem, makeBackup } from '../lib/heldout-key.mjs';
 import { closeClearFolder, openClearFolder, sweepClearFolder } from '../lib/package-seal.mjs';
 import { sealedClosed, world } from './quick-heldout-fixture.mjs';
-import { ownedFor } from '../../../.agents/conventions/tools/lib/owned.mjs';
+import { ownedFor } from '../../../tools/shared/lib/owned.mjs';
 
 const owned = ownedFor({ token: 'bench' });
 

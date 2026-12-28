@@ -9,7 +9,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
-import { cleanupScope, ownedFor } from '../../.agents/conventions/tools/lib/owned.mjs';
+import { cleanupScope, ownedFor } from '../../tools/shared/lib/owned.mjs';
 import { fail, ok } from '../minigit-bench/lib/result.mjs';
 import { runBounded } from '../minigit-bench/lib/run.mjs';
 import { astProof, proofHolds, proofLine } from './lib/runner-ast-proof.mjs';

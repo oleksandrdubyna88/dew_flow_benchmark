@@ -15,7 +15,7 @@
 import { closeSync, fstatSync, linkSync, lstatSync, mkdirSync, openSync, renameSync, rmSync, writeSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import path from 'node:path';
-import { formatOwner, ownerState, parseOwner, processProbe, readClaimText, runRecord } from '../../../.agents/conventions/tools/lib/owned.mjs';
+import { formatOwner, ownerState, parseOwner, processProbe, readClaimText, runRecord } from '../../../tools/shared/lib/owned.mjs';
 import { fail, ok } from '../../minigit-bench/lib/result.mjs';
 
 const sayOnStderr = line => process.stderr.write(`${line}\n`);

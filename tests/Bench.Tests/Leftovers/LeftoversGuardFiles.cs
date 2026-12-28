@@ -40,11 +40,12 @@ internal static class GuardFiles
     private static SourceFile? Read(string root, string path)
     {
         var relative = RelativeTo(root, path);
-        return LeftoversGuard.ExcludedFiles.Contains(relative) || KindOf(relative) is not { } kind ? null : new SourceFile(relative, path, kind);
+        // tools/shared is the Node half of the helper (its janitor makes temp paths on purpose): not scanned, as before it was copied here.
+        return relative.StartsWith("tools/shared/", StringComparison.Ordinal) || LeftoversGuard.ExcludedFiles.Contains(relative) || KindOf(relative) is not { } kind ? null : new SourceFile(relative, path, kind);
     }
 
     /// <summary>Every file below <paramref name="dir"/>, except under a folder named <c>bin</c>, <c>obj</c>, <c>node_modules</c>,
-    /// <c>.git</c>, <c>.claude</c> (the mounted conventions are another repository), <c>.http-artifacts</c> or <c>logs</c>. A link to
+    /// <c>.git</c>, <c>.claude</c>, <c>.agents</c>, <c>.http-artifacts</c> or <c>logs</c>. A link to
     /// a folder is not entered.</summary>
     internal static IEnumerable<string> Walk(string dir) =>
         Directory.EnumerateFiles(dir).Concat(Directory.EnumerateDirectories(dir).Where(Enterable).SelectMany(Walk));

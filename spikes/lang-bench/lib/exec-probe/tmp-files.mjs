@@ -3,7 +3,7 @@
 // `--out` folder) and tell a dead probe's file from a live one's (a dead pid, or a live pid with another start time: pid reuse).
 import * as fs from 'node:fs';
 import path from 'node:path';
-import { processProbe } from '../../../../.agents/conventions/tools/lib/owned.mjs';
+import { processProbe } from '../../../../tools/shared/lib/owned.mjs';
 
 export const TMP_DIR = '.exec-probe-tmp';
 const NAME = /^.+\.(?:link|mark|stamp|restore|record)-(\d+)-(\d+|-)$/;

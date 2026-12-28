@@ -2,15 +2,13 @@
 // it runs lowered (common.local-cpu-budget), and a Python unit starts from a Node test file under `python3 -I`, standard library only.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, readdirSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 const spikeDir = fileURLToPath(new URL('..', import.meta.url));
-const mount = path.join(spikeDir, '..', '..', '.agents', 'conventions');
-const lowered = !process.env.CI && existsSync(mount) && readdirSync(mount).length > 0;
+const lowered = !process.env.CI;
 const pythonProbe = spawnSync('python3', ['-I', '-c', 'pass'], { encoding: 'utf8' });
 // A test that needs a toolchain skips with its reason; BENCH_REQUIRE_SANDBOX=1 (the epic's completion run) turns the skip into a failure.
 const needsPython = pythonProbe.error && process.env.BENCH_REQUIRE_SANDBOX !== '1' ? `python3 is not on PATH (${pythonProbe.error.code})` : false;
@@ -23,7 +21,7 @@ test('The_runner_refuses_a_test_glob_that_matches_no_file_instead_of_passing_ove
   assert.match(result.stderr, /no test file matches test\/no-such-file-\*\.test\.mjs/);
 });
 
-test('A_Node_test_started_by_the_runner_runs_at_lowered_priority', { skip: lowered ? false : 'CI, or the conventions mount is absent: nothing is lowered' }, () => {
+test('A_Node_test_started_by_the_runner_runs_at_lowered_priority', { skip: lowered ? false : 'CI: nothing is lowered' }, () => {
   assert.ok(os.getPriority(0) >= 19 || process.platform === 'win32' && os.getPriority(0) > 0, `priority ${os.getPriority(0)}: run this through run-tests.mjs`);
 });
 

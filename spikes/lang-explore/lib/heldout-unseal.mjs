@@ -3,8 +3,8 @@
 // is atomic, and a reader sees no `cases/` or the whole one, never half of one. A temporary folder is made only by a holder of the task's lock, so the next holder removes any it finds, with no liveness test of its maker.
 import { chmodSync, lstatSync, readdirSync, renameSync } from 'node:fs';
 import path from 'node:path';
-import { cleanupScope, removeClaim, writeOwner } from '../../../.agents/conventions/tools/lib/owned.mjs';
-import { ownedFor } from '../../../.agents/conventions/tools/lib/owned.mjs';
+import { cleanupScope, removeClaim, writeOwner } from '../../../tools/shared/lib/owned.mjs';
+import { ownedFor } from '../../../tools/shared/lib/owned.mjs';
 import { fail, ok } from '../../minigit-bench/lib/result.mjs';
 import { removeUnder } from '../../policy-ab-quick/lib/safe-rm.mjs';
 import { casesTreeHash } from './heldout-quick.mjs';

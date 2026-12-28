@@ -235,7 +235,7 @@ test('The_stage_harness_identity_moves_with_a_byte_of_lang_explore_lang_bench_or
     assert.equal(await identity(), still, `${file} is no part of the harness`);
   }
   assert.deepEqual(STAGE_HARNESS_DIRS.slice(0, 6), ['spikes/minigit-bench/lib', 'spikes/minigit-bench/harness', 'spikes/minigit-bench/capture', 'spikes/minigit-bench/prereg', 'spikes/policy-ab-quick/lib', 'spikes/policy-ab-quick/hooks'], 'v1\'s six folders first');
-  assert.deepEqual(STAGE_HARNESS_DIRS.slice(6), ['spikes/lang-explore/lib', 'spikes/lang-explore/prereg', 'spikes/lang-explore/rehearsal', 'spikes/lang-explore/runner', 'spikes/lang-explore/templates', 'spikes/lang-bench/lib', 'spikes/lang-bench/runner', 'spikes/lang-bench/templates', 'spikes/lang-bench/tools', '.agents/conventions'], 'the plan\'s list, and the two folders of the olympiad judge and templates that no identity of PR 4 reads');
+  assert.deepEqual(STAGE_HARNESS_DIRS.slice(6), ['spikes/lang-explore/lib', 'spikes/lang-explore/prereg', 'spikes/lang-explore/rehearsal', 'spikes/lang-explore/runner', 'spikes/lang-explore/templates', 'spikes/lang-bench/lib', 'spikes/lang-bench/runner', 'spikes/lang-bench/templates', 'spikes/lang-bench/tools', 'tools/shared', '.agents/conventions'], 'the plan\'s list, and the two folders of the olympiad judge and templates that no identity of PR 4 reads');
   assert.deepEqual(STAGE_HARNESS_TOP_DIRS, ['spikes/minigit-bench/', 'spikes/lang-explore/', 'spikes/lang-bench/']);
 });
 
@@ -705,7 +705,8 @@ test('Stage_sync_refuses_while_a_Stage_1_series_of_the_explore_root_holds_its_se
 
 test('The_shared_rules_submodule_and_lang_bench_tools_are_in_the_stage_harness_identity_by_name', () => {
   assert.ok(STAGE_HARNESS_DIRS.includes('spikes/lang-bench/tools'), 'the harness imports it (workspace-quick.mjs, freeze-plan.mjs)');
-  assert.ok(STAGE_HARNESS_DIRS.includes('.agents/conventions'), 'the scoring code imports the submodule (owned.mjs, pass-seams.mjs, package-quick.mjs): its commit is part of the identity');
+  assert.ok(STAGE_HARNESS_DIRS.includes('tools/shared'), 'the scoring code imports it (lib/owned.mjs)');
+  assert.ok(STAGE_HARNESS_DIRS.includes('.agents/conventions'), 'a tree that still mounts the submodule keeps its commit in the identity');
 });
 
 test('A_paid_launch_refuses_a_submodule_that_is_not_at_the_commit_the_superproject_records_or_has_local_changes', async () => {

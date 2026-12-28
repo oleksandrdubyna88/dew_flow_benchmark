@@ -4,7 +4,7 @@
 // names one whose owner still runs or cannot be judged and leaves it, and then runs the step again from its inputs; the outputs are deterministic, so a re-run gives the same bytes.
 import { closeSync, existsSync, fsyncSync, openSync, readdirSync, readFileSync, renameSync, rmSync, writeSync } from 'node:fs';
 import path from 'node:path';
-import { ownedFor } from '../../../.agents/conventions/tools/lib/owned.mjs';
+import { ownedFor } from '../../../tools/shared/lib/owned.mjs';
 import { fail, ok } from '../../minigit-bench/lib/result.mjs';
 
 const owned = ownedFor({ token: 'bench' });

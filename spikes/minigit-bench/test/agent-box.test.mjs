@@ -5,7 +5,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { hiddenPaths, isolation, scoreBoxArgv, tmpfs } from '../lib/bwrap.mjs';
 import { runBounded } from '../lib/run.mjs';
-import { ownedFor } from '../../../.agents/conventions/tools/lib/owned.mjs';
+import { ownedFor } from '../../../tools/shared/lib/owned.mjs';
 
 const owned = ownedFor({ token: 'bench' });
 import {

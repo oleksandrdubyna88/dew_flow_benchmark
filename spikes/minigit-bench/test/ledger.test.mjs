@@ -6,7 +6,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { appendChargeOnce, appendLedger, readLedger } from '../lib/ledger.mjs';
 import { spendTotals } from '../lib/spend-gate.mjs';
-import { ownedFor } from '../../../.agents/conventions/tools/lib/owned.mjs';
+import { ownedFor } from '../../../tools/shared/lib/owned.mjs';
 
 const owned = ownedFor({ token: 'bench' });
 

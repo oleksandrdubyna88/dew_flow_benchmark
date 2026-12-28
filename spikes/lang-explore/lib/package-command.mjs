@@ -10,7 +10,7 @@
 // Exit 0 green | 1 an item red | 3 a resumable halt (the lock, the machine not quiet, an environment halt) | 4 usage or a refusal | 5 a failure.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { cleanupScope } from '../../../.agents/conventions/tools/lib/owned.mjs';
+import { cleanupScope } from '../../../tools/shared/lib/owned.mjs';
 import { fail, ok } from '../../minigit-bench/lib/result.mjs';
 import { systemClock } from './clock.mjs';
 import { heldoutAware } from './heldout-commands.mjs';

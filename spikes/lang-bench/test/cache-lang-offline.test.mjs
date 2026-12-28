@@ -7,7 +7,7 @@ import { cpSync, existsSync, readFileSync, readdirSync, lstatSync, writeFileSync
 import path from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { sweepLeftovers } from '../../../.agents/conventions/tools/lib/leftovers-sweep.mjs';
+import { sweepLeftovers } from '../../../tools/shared/lib/leftovers-sweep.mjs';
 import { treeHash } from '../../minigit-bench/lib/cache-snapshot.mjs';
 import { NPM_OFFLINE_ENV, NPMRC_OFFLINE, npmOfflineArgv, offlineNugetConfig, openBox, outsideManifest, usedNpm, usedNuget } from '../lib/cache-offline.mjs';
 import { nugetLicence, npmLicences } from '../lib/package-metadata.mjs';

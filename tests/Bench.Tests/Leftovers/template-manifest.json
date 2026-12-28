@@ -28,19 +28,20 @@
         {"old":"namespace Mcp.Tests.Leftovers;","new":"namespace Bench.Tests.Leftovers;","count":1}
     ] },
     { "upstream": "tests/Mcp.Tests/Leftovers/LeftoversAuditException.cs", "target": "tests/Bench.Tests/Leftovers/LeftoversAuditException.cs", "blob": "dd5860bb1e5eadc3eb0bf3fc64bdfe8bd9620fc1", "replace": [
-        {"old":"namespace Mcp.Tests.Leftovers;","new":"namespace Bench.Tests.Leftovers;","count":1}
+        {"old":"namespace Mcp.Tests.Leftovers;","new":"namespace Bench.Tests.Leftovers;","count":1},
+        {"old":"bash .agents/conventions/tools/janitor.sh --token","new":"bash tools/shared/janitor.sh --token","count":1,"reason":"dew_flow_conventions is retired: the shared tools are this repository's own copy in tools/shared"}
     ] },
     { "upstream": "tests/Mcp.Tests/Leftovers/LeftoversAuditTests.cs", "target": "tests/Bench.Tests/Leftovers/LeftoversAuditTests.cs", "blob": "2e258e84b57fabfe2c0b8d78db859f115cba0ad1", "replace": [
         {"old":"namespace Mcp.Tests.Leftovers;","new":"namespace Bench.Tests.Leftovers;","count":1},
         {"old":"mcp tests:","new":"bench tests:","count":7,"reason":"the audit message starts with the repository token (rule §1)"},
-        {"old":"--token mcp --dry-run","new":"--token bench --dry-run","count":1,"reason":"the remedy line names the janitor call with the repository token"}
+        {"old":"--token mcp --dry-run","new":"--token bench --dry-run","count":1,"reason":"the remedy line names the janitor call with the repository token"},
+        {"old":"bash .agents/conventions/tools/janitor.sh --token","new":"bash tools/shared/janitor.sh --token","count":1,"reason":"dew_flow_conventions is retired: the shared tools are this repository's own copy in tools/shared"}
     ] },
     { "upstream": "tests/Mcp.Tests/Leftovers/LeftoversGuard.cs", "target": "tests/Bench.Tests/Leftovers/LeftoversGuard.cs", "blob": "529646e32d820b8f576338c023de66a3f407e3cb", "replace": [
         {"old":"namespace Mcp.Tests.Leftovers;","new":"namespace Bench.Tests.Leftovers;","count":1},
-        {"old":"tests/Mcp.Tests/","new":"tests/Bench.Tests/","count":5,"reason":"the helper's own folder: HelperFile, HelperFolder and the three FoldingAllowances name this repository's test project"}
-    ] },
-    { "upstream": "tests/Mcp.Tests/Leftovers/LeftoversGuardDifferentialTests.cs", "target": "tests/Bench.Tests/Leftovers/LeftoversGuardDifferentialTests.cs", "blob": "2d308cd35b31b8973243e428341d3410fe61bf68", "replace": [
-        {"old":"namespace Mcp.Tests.Leftovers;","new":"namespace Bench.Tests.Leftovers;","count":1}
+        {"old":"tests/Mcp.Tests/","new":"tests/Bench.Tests/","count":5,"reason":"the helper's own folder: HelperFile, HelperFolder and the three FoldingAllowances name this repository's test project"},
+        {"old":"(<c>tools/lib/sweeper-scan.mjs</c> of the mounted conventions)","new":"(<c>tools/shared/lib/sweeper-scan.mjs</c>)","count":1,"reason":"dew_flow_conventions is retired: the shared tools are this repository's own copy in tools/shared"},
+        {"old":"mounted conventions' classifier (read from","new":"classifier of <c>tools/shared</c> (read from","count":1,"reason":"dew_flow_conventions is retired: the shared tools are this repository's own copy in tools/shared"}
     ] },
     { "upstream": "tests/Mcp.Tests/Leftovers/LeftoversGuardDocker.cs", "target": "tests/Bench.Tests/Leftovers/LeftoversGuardDocker.cs", "blob": "4c686d18a1a1f0f6410a8083549a4d82f3ce6483", "replace": [
         {"old":"namespace Mcp.Tests.Leftovers;","new":"namespace Bench.Tests.Leftovers;","count":1}
@@ -49,7 +50,9 @@
         {"old":"namespace Mcp.Tests.Leftovers;","new":"namespace Bench.Tests.Leftovers;","count":1}
     ] },
     { "upstream": "tests/Mcp.Tests/Leftovers/LeftoversGuardFiles.cs", "target": "tests/Bench.Tests/Leftovers/LeftoversGuardFiles.cs", "blob": "952cf1d6469997c08f51fccbd495028ba891d32f", "replace": [
-        {"old":"namespace Mcp.Tests.Leftovers;","new":"namespace Bench.Tests.Leftovers;","count":1}
+        {"old":"namespace Mcp.Tests.Leftovers;","new":"namespace Bench.Tests.Leftovers;","count":1},
+        {"old":"        return LeftoversGuard.ExcludedFiles.Contains(relative) || KindOf(relative) is not { } kind ? null : new SourceFile(relative, path, kind);","new":"        // tools/shared is the Node half of the helper (its janitor makes temp paths on purpose): not scanned, as before it was copied here.\n        return relative.StartsWith(\"tools/shared/\", StringComparison.Ordinal) || LeftoversGuard.ExcludedFiles.Contains(relative) || KindOf(relative) is not { } kind ? null : new SourceFile(relative, path, kind);","count":1,"reason":"dew_flow_conventions is retired: the shared tools are this repository's own copy in tools/shared"},
+        {"old":"<c>.claude</c> (the mounted conventions are another repository)","new":"<c>.claude</c>, <c>.agents</c>","count":1,"reason":"dew_flow_conventions is retired: the shared tools are this repository's own copy in tools/shared"}
     ] },
     { "upstream": "tests/Mcp.Tests/Leftovers/LeftoversGuardLiterals.cs", "target": "tests/Bench.Tests/Leftovers/LeftoversGuardLiterals.cs", "blob": "f1df96b7d192b676cb945f2a1e77c558176a7069", "replace": [
         {"old":"namespace Mcp.Tests.Leftovers;","new":"namespace Bench.Tests.Leftovers;","count":1}
@@ -58,7 +61,10 @@
         {"old":"namespace Mcp.Tests.Leftovers;","new":"namespace Bench.Tests.Leftovers;","count":1}
     ] },
     { "upstream": "tests/Mcp.Tests/Leftovers/LeftoversGuardScripts.cs", "target": "tests/Bench.Tests/Leftovers/LeftoversGuardScripts.cs", "blob": "7f073f94893bba9a0be893bb9e675b6f319750ff", "replace": [
-        {"old":"namespace Mcp.Tests.Leftovers;","new":"namespace Bench.Tests.Leftovers;","count":1}
+        {"old":"namespace Mcp.Tests.Leftovers;","new":"namespace Bench.Tests.Leftovers;","count":1},
+        {"old":"\".agents/conventions/tools/lib/sweeper-scan.mjs\"","new":"\"tools/shared/lib/sweeper-scan.mjs\"","count":1,"reason":"dew_flow_conventions is retired: the shared tools are this repository's own copy in tools/shared"},
+        {"old":"the mounted conventions' own <c>classifyLines</c>","new":"<c>tools/shared</c>'s own <c>classifyLines</c>","count":1,"reason":"dew_flow_conventions is retired: the shared tools are this repository's own copy in tools/shared"},
+        {"old":"implementation the machine scan and the rule checks share)","new":"implementation of that verdict)","count":1,"reason":"dew_flow_conventions is retired: the shared tools are this repository's own copy in tools/shared"}
     ] },
     { "upstream": "tests/Mcp.Tests/Leftovers/LeftoversGuardScriptsTests.cs", "target": "tests/Bench.Tests/Leftovers/LeftoversGuardScriptsTests.cs", "blob": "9726f4fe8eef95bc865fa220a69024b70ac26f77", "replace": [
         {"old":"namespace Mcp.Tests.Leftovers;","new":"namespace Bench.Tests.Leftovers;","count":1}
@@ -66,17 +72,31 @@
     { "upstream": "tests/Mcp.Tests/Leftovers/LeftoversGuardTests.cs", "target": "tests/Bench.Tests/Leftovers/LeftoversGuardTests.cs", "blob": "951b43af34c791a87162c71e350858321d1b0808", "replace": [
         {"old":"namespace Mcp.Tests.Leftovers;","new":"namespace Bench.Tests.Leftovers;","count":1},
         {"old":"tests/Mcp.Tests/","new":"tests/Bench.Tests/","count":11,"reason":"the guard's fixtures name the helper's folder in this repository's test project"},
-        {"old":"RepositoryIdentity.Row","new":"OwnedToken.RepoRow","count":1,"reason":"RepositoryIdentity is an mcp type outside the folder; the identity row is OwnedToken.RepoRow here"}
+        {"old":"RepositoryIdentity.Row","new":"OwnedToken.RepoRow","count":1,"reason":"RepositoryIdentity is an mcp type outside the folder; the identity row is OwnedToken.RepoRow here"},
+        {"old":"through the real mount, so each expected count is what the mount's own scan prints for the same text.","new":"from <c>tools/shared</c>, so each expected count is what that classifier's own scan prints for the same text.","count":1,"reason":"dew_flow_conventions is retired: the shared tools are this repository's own copy in tools/shared"},
+        {"old":"live in one table, GuardScenarios, which the differential test against the mounted Node guard reads too.","new":"live in one table, GuardScenarios, apart from these rows.","count":1,"reason":"dew_flow_conventions is retired: the shared tools are this repository's own copy in tools/shared"},
+        {"old":"Path.Combine(mount, \".agents\", \"conventions\", \"tools\", \"lib\")","new":"Path.Combine(mount, \"tools\", \"shared\", \"lib\")","count":1,"reason":"dew_flow_conventions is retired: the shared tools are this repository's own copy in tools/shared"},
+        {"old":"Path.Combine(RepositoryRoot.Path, \".agents\", \"conventions\", \"tools\", \"lib\")","new":"Path.Combine(RepositoryRoot.Path, \"tools\", \"shared\", \"lib\")","count":1,"reason":"dew_flow_conventions is retired: the shared tools are this repository's own copy in tools/shared"},
+        {"old":"because_an_uninitialised_submodule_registers_nothing","new":"because_a_missing_table_registers_nothing","count":1,"reason":"dew_flow_conventions is retired: the shared tools are this repository's own copy in tools/shared"},
+        {"old":"Contain(\"git submodule update --init\")","new":"Contain(\"restore tools/shared\")","count":1,"reason":"dew_flow_conventions is retired: the shared tools are this repository's own copy in tools/shared"},
+        {"old":"Path.Combine(root, \".agents\", \"conventions\", ","new":"Path.Combine(root, \"tools\", \"shared\", ","count":2,"reason":"dew_flow_conventions is retired: the shared tools are this repository's own copy in tools/shared"},
+        {"old":"    // The shared selector (`resolveRule` of the mounted tools/leftovers-check.mjs) picks by EXISTENCE, the detail first; the guard picks by\n    // CONTENT. They agree on every mount but one: the detail PRESENT WITHOUT a `## Tokens` section and the core WITH one — the shared tool\n    // names the detail, the guard names the core (the file that holds the table). That case is asserted as a difference, on purpose.\n    // A mount with no rule file at all makes the shared tool fall back to the files beside the tool — outside the fixture (\"outside\").\n    [Theory]\n    [InlineData(\"split\", DetailName, DetailName)]\n    [InlineData(\"presplit\", CoreName, CoreName)]\n    [InlineData(\"both\", DetailName, DetailName)]\n    [InlineData(\"detail-without-table\", DetailName, CoreName)]\n    [InlineData(\"neither\", DetailName, \"finding\")]\n    [InlineData(\"no-files\", \"outside\", \"finding\")]\n    public void The_guards_choice_is_the_mounted_selectors_except_where_the_guard_reads_by_content(string kind, string shared, string guard)\n    {\n        var root = kind switch\n        {\n            \"split\" => MountWith(\"c-split\", (CoreName, \"# core\\n\"), (DetailName, Rule(McpRow))),\n            \"presplit\" => MountWith(\"c-presplit\", (CoreName, Rule(McpRow))),\n            \"both\" => MountWith(\"c-both\", (CoreName, Rule(McpRow)), (DetailName, Rule(McpRow))),\n            \"detail-without-table\" => MountWith(\"c-dnt\", (DetailName, \"# detail\\n\"), (CoreName, Rule(McpRow))),\n            \"neither\" => MountWith(\"c-neither\", (CoreName, \"# core\\n\"), (DetailName, \"# detail\\n\")),\n            _ => _owned.Dir(\"c-nofiles\"),\n        };\n        var mount = Path.Combine(root, \".agents\", \"conventions\");\n\n        var picked = MountedSelectorPick(mount);\n        var found = LeftoversGuard.RegisteredTokenFindings(root, \"mcp\", \"nobody\").Should().ContainSingle().Subject;\n        var chosen = found.Text.Contains(\"neither\", StringComparison.Ordinal) ? \"finding\" : found.File;\n\n        picked.Should().Be(shared, \"the mounted resolveRule's answer for this mount\");\n        chosen.Should().Be(guard);\n        if (kind == \"detail-without-table\") chosen.Should().NotBe(picked, \"this is the one deliberate difference: by content, not by existence\");\n        else if (guard != \"finding\") chosen.Should().Be(picked);\n    }\n\n    /// <summary>The mounted <c>resolveRule(mount)</c> through <c>node</c>: the module URL and the mount travel in <c>process.argv</c>, never in the\n    /// program text. Returns the rule name under the mount, or \"outside\" when it fell back to the files beside the tool. node missing, a\n    /// non-zero exit: the test FAILS with the reason.</summary>\n    private static string MountedSelectorPick(string mount)\n    {\n        const string program = \"\"\"\n            const [module, repo] = process.argv.slice(1);\n            const { resolveRule } = await import(module);\n            console.log(resolveRule(repo) ?? \"\");\n            \"\"\";\n        var module = new Uri(Path.GetFullPath(Path.Combine(RepositoryRoot.Path, \".agents/conventions/tools/leftovers-check.mjs\"))).AbsoluteUri;\n        var picked = RunNode(program, [module, mount], TimeSpan.FromMinutes(2)).Trim().Replace('\\\\', '/');\n        var prefix = mount.Replace('\\\\', '/').TrimEnd('/') + \"/\";\n        return picked.StartsWith(prefix, StringComparison.Ordinal) ? picked[prefix.Length..] : \"outside\";\n    }\n\n","new":"    // The cross-check against the shared Node guard's rule selector went with that guard (dew_flow_conventions is retired).\n\n","count":1,"reason":"dew_flow_conventions is retired: the shared tools are this repository's own copy in tools/shared"}
     ] },
     { "upstream": "tests/Mcp.Tests/Leftovers/LeftoversGuardText.cs", "target": "tests/Bench.Tests/Leftovers/LeftoversGuardText.cs", "blob": "85de20435e978094c49a009b266f4f509d4dd86d", "replace": [
         {"old":"namespace Mcp.Tests.Leftovers;","new":"namespace Bench.Tests.Leftovers;","count":1}
     ] },
     { "upstream": "tests/Mcp.Tests/Leftovers/LeftoversGuardTokens.cs", "target": "tests/Bench.Tests/Leftovers/LeftoversGuardTokens.cs", "blob": "ce039ff11e963932ba8dcb331fcb5c54865f443b", "replace": [
         {"old":"namespace Mcp.Tests.Leftovers;","new":"namespace Bench.Tests.Leftovers;","count":1},
-        {"old":"tests/Mcp.Tests/","new":"tests/Bench.Tests/","count":1,"reason":"TokenFile names the helper's file in this repository's test project"}
+        {"old":"tests/Mcp.Tests/","new":"tests/Bench.Tests/","count":1,"reason":"TokenFile names the helper's file in this repository's test project"},
+        {"old":"Path.Combine(repoRoot, \".agents\", \"conventions\")","new":"Path.Combine(repoRoot, \"tools\", \"shared\")","count":1,"reason":"dew_flow_conventions is retired: the shared tools are this repository's own copy in tools/shared"},
+        {"old":"an uninitialised submodule registers nothing, run `git submodule update --init .agents/conventions`","new":"a missing table registers nothing, restore tools/shared/common","count":1,"reason":"dew_flow_conventions is retired: the shared tools are this repository's own copy in tools/shared"},
+        {"old":"(the reference is\n    /// <c>resolveRule</c> of the mounted <c>tools/leftovers-check.mjs</c>, which picks by existence; the two differ only where the detail\n    /// exists without a table): <c>","new":"(picked by content, not by\n    /// existence): <c>","count":1,"reason":"dew_flow_conventions is retired: the shared tools are this repository's own copy in tools/shared"}
     ] },
     { "upstream": "tests/Mcp.Tests/Leftovers/LeftoversJanitorTests.cs", "target": "tests/Bench.Tests/Leftovers/LeftoversJanitorTests.cs", "blob": "0133885cf5f5c21944b3bf68c1c9359062399faa", "replace": [
-        {"old":"namespace Mcp.Tests.Leftovers;","new":"namespace Bench.Tests.Leftovers;","count":1}
+        {"old":"namespace Mcp.Tests.Leftovers;","new":"namespace Bench.Tests.Leftovers;","count":1},
+        {"old":"\".agents/conventions/tools/janitor.sh\"","new":"\"tools/shared/janitor.sh\"","count":1,"reason":"dew_flow_conventions is retired: the shared tools are this repository's own copy in tools/shared"},
+        {"old":"{Janitor} is mounted (git submodule update --init .agents/conventions)","new":"{Janitor} is part of this repository","count":1,"reason":"dew_flow_conventions is retired: the shared tools are this repository's own copy in tools/shared"},
+        {"old":"stop and report to the conventions owner — never adjust the C# format to pass.","new":"stop and find which one changed — never adjust the C# format to pass.","count":1,"reason":"dew_flow_conventions is retired: the shared tools are this repository's own copy in tools/shared"}
     ] },
     { "upstream": "tests/Mcp.Tests/Leftovers/LeftoversRepositoryGuardTests.cs", "target": "tests/Bench.Tests/Leftovers/LeftoversRepositoryGuardTests.cs", "blob": "956f18ffca4793673525f46742edc5ec18b3c428", "replace": [
         {"old":"namespace Mcp.Tests.Leftovers;","new":"namespace Bench.Tests.Leftovers;","count":1},
@@ -152,7 +172,11 @@
         {"old":"namespace Mcp.Tests.Leftovers;","new":"namespace Bench.Tests.Leftovers;","count":1}
     ] },
     { "upstream": "tests/Mcp.Tests/Leftovers/OwnerVectors.cs", "target": "tests/Bench.Tests/Leftovers/OwnerVectors.cs", "blob": "3c89eb78825aad01267b76f8c240ed8716a34e0e", "replace": [
-        {"old":"namespace Mcp.Tests.Leftovers;","new":"namespace Bench.Tests.Leftovers;","count":1}
+        {"old":"namespace Mcp.Tests.Leftovers;","new":"namespace Bench.Tests.Leftovers;","count":1},
+        {"old":"\".agents\", \"conventions\", \"tools\", \"fixtures\"","new":"\"tools\", \"shared\", \"fixtures\"","count":1,"reason":"dew_flow_conventions is retired: the shared tools are this repository's own copy in tools/shared"},
+        {"old":"/// <summary>The conformance vectors of the conventions, read from the mounted submodule.","new":"/// <summary>The conformance vectors of the helper, read from <c>tools/shared</c>.","count":1,"reason":"dew_flow_conventions is retired: the shared tools are this repository's own copy in tools/shared"},
+        {"old":"implementations — the conventions' Node helper and shell janitor, and this one","new":"implementations — the Node helper and shell janitor of <c>tools/shared</c>, and this one","count":1,"reason":"dew_flow_conventions is retired: the shared tools are this repository's own copy in tools/shared"},
+        {"old":"A missing or unreadable file FAILS the test that needs it: an uninitialised\n/// submodule is a broken setup, not a clean one.","new":"A missing or unreadable file FAILS the test that needs it: that is a\n/// broken setup, not a clean one.","count":1,"reason":"dew_flow_conventions is retired: the shared tools are this repository's own copy in tools/shared"}
     ] },
     { "upstream": "tests/Mcp.Tests/Leftovers/PosixFifo.cs", "target": "tests/Bench.Tests/Leftovers/PosixFifo.cs", "blob": "c63b7c6115f26f96b3983b0e03e3ac2e0d6503e2", "replace": [
         {"old":"namespace Mcp.Tests.Leftovers;","new":"namespace Bench.Tests.Leftovers;","count":1}

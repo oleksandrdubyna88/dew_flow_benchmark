@@ -10,7 +10,7 @@ import { cleanup } from '../../lang-bench/lib/exec-layer/cleanup.mjs';
 import { openRun } from '../../lang-bench/lib/exec-layer/run.mjs';
 import { needs } from '../../lang-bench/test/support/exec-layer-host.mjs';
 import { layerOptions, MIB } from '../../lang-bench/test/support/exec-tree.mjs';
-import { ownedFor } from '../../../.agents/conventions/tools/lib/owned.mjs';
+import { ownedFor } from '../../../tools/shared/lib/owned.mjs';
 import { PINNED_TASK_SHA } from '../../lang-bench/lib/task-repo.mjs';
 import { REPO } from '../lib/paths.mjs';
 import { certifyOnHost, hostProbe, memoryCertification } from '../lib/stage-certify.mjs';

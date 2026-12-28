@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { chmodSync, cpSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { ownedFor } from '../../../.agents/conventions/tools/lib/owned.mjs';
+import { ownedFor } from '../../../tools/shared/lib/owned.mjs';
 import { homeDir, sandboxGate } from '../../minigit-bench/test/helpers.mjs';
 import { coaiRig, hostGit, markers, waitFor } from './coai-box-fixture.mjs';
 import { controlArgv } from './coai-race-fixture.mjs';

@@ -4,7 +4,7 @@
 import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
-import { cleanupScope, ownedFor } from '../../../.agents/conventions/tools/lib/owned.mjs';
+import { cleanupScope, ownedFor } from '../../../tools/shared/lib/owned.mjs';
 import { fail, ok } from '../../minigit-bench/lib/result.mjs';
 import { isFrozen } from '../../lang-bench/lib/frozen-set.mjs';
 import { treeHash } from './build-commit.mjs';

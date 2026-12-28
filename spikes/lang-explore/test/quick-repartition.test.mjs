@@ -6,7 +6,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, readdirSync, renameSync, symlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { formatOwner, ownedFor, thisOwner, writeOwner } from '../../../.agents/conventions/tools/lib/owned.mjs';
+import { formatOwner, ownedFor, thisOwner, writeOwner } from '../../../tools/shared/lib/owned.mjs';
 import { tmpDir } from '../../minigit-bench/test/helpers.mjs';
 import { EXIT } from '../lib/commands.mjs';
 import { RESULT_DIR, repartitionSeries, sumCheck } from '../lib/repartition.mjs';
