@@ -13,6 +13,7 @@
     <PackageReference Include="Microsoft.AspNetCore.Components.Web" />
     <!-- The one call a host makes is AddBenchUi(); the abstractions are what lets this library register
          its own services without knowing which container it lands in. -->
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
   </ItemGroup>
 

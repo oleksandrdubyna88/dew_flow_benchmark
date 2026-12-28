@@ -26,6 +26,7 @@
   <ItemGroup>
     <!-- The shipped briefs and the worked example travel beside the binary. Declared once, as globs, so no later
          story edits this file to add a template or an example. -->
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
     <Content Include="..\briefs\*.template.md" Link="briefs\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\examples\*.json" Link="examples\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <!-- The Windows keep-awake scripts (E5.S2, D12): byte for byte the harness's three, run by pwsh.exe from WSL. -->
