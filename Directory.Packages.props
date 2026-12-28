@@ -50,7 +50,7 @@
          asserted as MARKUP rather than by trusting that a table which compiles also displays. Version
          matched to the sibling console (dew_flow_rag_qln), which pins the same 2.9.0 — one family, one
          renderer. It carries no test-framework dependency of its own; xunit.v3 above stays the runner. -->
-    <PackageVersion Include="bunit" Version="2.15.2" />
+    <PackageVersion Include="bunit" Version="2.16.3" />
   </ItemGroup>
 
 </Project>
