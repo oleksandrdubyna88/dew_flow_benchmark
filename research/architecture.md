@@ -1500,29 +1500,21 @@ Stated because a description that quietly implies more than is built is the same
 
 ## Agent instructions and the Claude adapter (2026-11-11)
 
-The family's shared rules are the `dew_flow_conventions` submodule at `.agents/conventions`, pinned at its `release`,
-and read through its resolver (`.agents/conventions/tools/rules.mjs`) as `AGENTS.md` and `.agents/conventions/ENTRY.md`
-say. This repository's own instructions are `.agents/PROJECT.md`; the root `CLAUDE.md` only imports `AGENTS.md`.
+This repository's own instructions are `.agents/PROJECT.md`; `AGENTS.md` says to read them, and the root `CLAUDE.md`
+only imports `AGENTS.md`. The `dew_flow_conventions` submodule that used to supply shared rules was removed on
+2026-12-28; the tools that tests and CI run are this repository's own copies in `tools/shared`.
 
-Claude Code gets its rules through the **adapter** in `.claude/` (story 3.B of the conventions plan, 2026-11-11): five
-hook files byte-identical to the release's `settings/hooks`, registered in `.claude/settings.json`, which is the
-family template; its permissions are the ones this repository had before.
-- `load-instructions.mjs` (SessionStart) puts the resolver's every-task rules into the session, or says INCOMPLETE,
-  with the restore commands, when the mount is missing.
-- `ensure-user-guard.mjs` (SessionStart) installs the user-level subagent-model guard into `~/.claude`.
+The Claude Code adapter in `.claude/` is `settings.json` (the permissions and one hook):
 - `build-flags.mjs` (PreToolUse on Bash/PowerShell) refuses `dotnet build`, `msbuild`, `publish`, `pack` or `restore`
   without the worker-pool limit (`-m:4`). It reads only the command text an agent runs: a script the command calls is
   not inspected, and CI runs no hooks. Every documented build line carries the limit.
-- `subagent-model.mjs` (PreToolUse on Agent/Task) refuses a subagent launch without a model alias.
+
+The session-start and subagent-launch hooks that came with the shared rules were removed on 2026-12-28.
 
 **With the session traces.** `bench sessions install` writes its measurement hooks into `.claude/settings.local.json`
 (`hosts/Cli/SessionHooks.cs`). Claude Code merges the hooks of both files and runs all of them, so nothing is
 duplicated. One effect is visible in a trace: a call that `build-flags.mjs` refuses gets its `PreToolUse` event and no
 `PostToolUse`, because the tool never runs, so it shows as a call without an end.
-
-The hooks are the conventions repository's code, tested there. CI's plans job runs `adapter-check`, which fails when a
-copy drifts or a registration is missing, and `pin-check`, which fails when the pin lags `release`. A pin bump recopies
-the hooks.
 
 ## Local test runs are capped and lowered (2026-10-11)
 
