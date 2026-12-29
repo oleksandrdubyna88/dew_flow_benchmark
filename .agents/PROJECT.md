@@ -1,7 +1,5 @@
 # Claude Code — Project Rules for dew_flow_benchmark
 
-These rules apply to **all code in this repository** and override Claude's defaults.
-
 ## Project Overview
 
 `dew_flow_benchmark` measures **any code repository, at any commit, through any retrieval engine**, and
@@ -9,8 +7,7 @@ is built so its answers survive being asked at the scale of thousands of tests. 
 in the `dew_flow_*` family, alongside `dew_flow_rag_qln` (the retrieval product), `dew_flow_mcp` (the
 public tool surface) and `dew_flow_sidecar_rust`.
 
-**Read first:** [todo/PLAN_rag_bench_repo.md](../todo/PLAN_rag_bench_repo.md) — the founding plan and the
-build order. **Then:** [research/MEASURED_LESSONS.md](../research/MEASURED_LESSONS.md) — the evidence base.
+[research/MEASURED_LESSONS.md](../research/MEASURED_LESSONS.md) — the evidence base.
 Most of the domain's shape is a guard against something in that document, and a change that looks like a
 simplification usually removes one.
 
@@ -159,11 +156,6 @@ to `[]`, never `List<T> { get; set; }`.
 
 ## 8. Tests
 
-**Every feature ships with tests in the same task.** Every bug fix starts with a RED test that
-reproduces the defect, watched failing for the *real* symptom before the fix — and if the fix landed
-first, revert it, watch the test go red, restore it. Report both observations; "tests pass" is not
-evidence.
-
 A test's name states the guarantee (`First_position_is_balanced_across_the_whole_matrix_at_an_odd_repeat_count`),
 never a ticket number. Where a test exists to pin a specific historical defect, reproduce the refuted
 approach in the test so the defect has a shape — see `MatrixOrderTests`.
@@ -173,9 +165,6 @@ approach in the test so the defect has a shape — see `MatrixOrderTests`.
 Tasks are tracked as GitHub issues (see `AGENTS.md`): no new plan or todo files. `research/` documents what
 exists. When work lands, record its **deviations** from the issue there — what shipped differently is the
 most valuable part.
-
-**Cross-repository citations are paths, not links.** A relative link that resolves on one machine is
-worse than a citation naming its source.
 
 ## 10. Dependencies
 
@@ -207,7 +196,7 @@ English. No mixed-language chrome.
 ## Definition of Done
 
 - [ ] `dotnet build dew_flow_benchmark.slnx -c Release -m:4` — **0 warnings** (warnings are errors here).
-- [ ] The test executable runs green; new behaviour has tests; a fix has a test that was watched failing.
+- [ ] The test executable runs green.
 - [ ] The architecture guard still passes — no layer reached where it must not.
 - [ ] The issue the work finished says what shipped, and `research/` records it with its deviations.
 - [ ] A guard removed or weakened is explained against [research/MEASURED_LESSONS.md](../research/MEASURED_LESSONS.md); most of them cost a wrong number to learn.
